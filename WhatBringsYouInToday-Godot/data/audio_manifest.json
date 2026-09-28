@@ -1,0 +1,272 @@
+{
+  "version": 1,
+  "gm_muzak_config": {
+    "start_on_probability": 0.55,
+    "gm_remember_check_min_sec": 35.0,
+    "gm_remember_check_max_sec": 75.0,
+    "gm_remember_probability": 0.45,
+    "gm_accidentally_kill_probability": 0.12
+  },
+  "ambient_chaos_config": {
+    "min_interval_sec": 8.0,
+    "max_interval_sec": 22.0,
+    "weights": {
+      "cart_roll": 0.34,
+      "scanner_beep": 0.28,
+      "cart_crash_cart": 0.16,
+      "cart_crash_shelf": 0.10,
+      "pa_chime": 0.12
+    }
+  },
+  "muzak": [
+    {
+      "id": "muzak_bossa_aisle",
+      "path": "res://assets/audio/muzak/muzak_bossa_aisle.ogg",
+      "volume_db": -16.0,
+      "loop": true,
+      "creator": "Antigravity (AI-synthesized via Python/NumPy/SciPy)",
+      "license": "Original / Project Asset (CC0)"
+    },
+    {
+      "id": "muzak_smooth_electronics",
+      "path": "res://assets/audio/muzak/muzak_smooth_electronics.ogg",
+      "volume_db": -16.0,
+      "loop": true,
+      "creator": "Antigravity (AI-synthesized via Python/NumPy/SciPy)",
+      "license": "Original / Project Asset (CC0)"
+    }
+  ],
+  "ambience": {
+    "fluorescent_hum": {
+      "path": "res://assets/audio/ambience/fluorescent_hum.ogg",
+      "volume_db": -22.0,
+      "loop": true,
+      "creator": "Antigravity (AI-synthesized via Python/NumPy/SciPy)",
+      "license": "Original / Project Asset (CC0)"
+    },
+    "clock_tick": {
+      "path": "res://assets/audio/ambience/clock_tick_loop.ogg",
+      "volume_db": -20.0,
+      "loop": true,
+      "creator": "Saaabaaato (Wikimedia Commons: File:Clock (tic tac).ogg)",
+      "license": "CC0 1.0 Public Domain"
+    },
+    "chatter_light": {
+      "path": "res://assets/audio/ambience/shopper_chatter_light.ogg",
+      "volume_db": -17.0,
+      "loop": true,
+      "creator": "natalie (Wikimedia Commons: File:Shopping mall less crowded.ogg)",
+      "license": "Public Domain"
+    },
+    "chatter_busy": {
+      "path": "res://assets/audio/ambience/shopper_chatter_busy.ogg",
+      "volume_db": -15.0,
+      "loop": true,
+      "creator": "thore (Wikimedia Commons: File:1 minute at the alexa mall in berlin.ogg)",
+      "license": "Public Domain"
+    }
+  },
+  "sfx": {
+    "door_whoosh_open": {
+      "path": "res://assets/audio/sfx/door_whoosh_open.wav",
+      "volume_db": -10.0,
+      "creator": "ezwa (Wikimedia Commons: File:Sliding door of veranda opening.ogg) + Antigravity AI pneumatic/servo layer",
+      "license": "Public Domain / CC0"
+    },
+    "door_whoosh_close": {
+      "path": "res://assets/audio/sfx/door_whoosh_close.wav",
+      "volume_db": -11.0,
+      "creator": "ezwa (Wikimedia Commons: File:Sliding door of veranda opening.ogg) + Antigravity AI pneumatic/bumper layer",
+      "license": "Public Domain / CC0"
+    },
+    "door_chime": {
+      "path": "res://assets/audio/sfx/door_chime.wav",
+      "volume_db": -9.0,
+      "creator": "Antigravity (AI-synthesized via Python/NumPy/SciPy)",
+      "license": "Original / Project Asset (CC0)"
+    },
+    "walkie_chirp": {
+      "path": "res://assets/audio/sfx/walkie_chirp.wav",
+      "volume_db": -9.0,
+      "creator": "Oreocooke (Wikimedia Commons: File:Static B.wav) + Antigravity AI PTT chirp",
+      "license": "CC0 1.0 Public Domain"
+    },
+    "walkie_urgent": {
+      "path": "res://assets/audio/sfx/walkie_urgent.wav",
+      "volume_db": -8.0,
+      "creator": "Oreocooke (Wikimedia Commons: File:Static B.wav) + Antigravity AI alert chirp",
+      "license": "CC0 1.0 Public Domain"
+    },
+    "walkie_roger": {
+      "path": "res://assets/audio/sfx/walkie_roger.wav",
+      "volume_db": -11.0,
+      "creator": "Oreocooke (Wikimedia Commons: File:Static B.wav) + Antigravity AI roger beep",
+      "license": "CC0 1.0 Public Domain"
+    },
+    "muzak_pa_click_on": {
+      "path": "res://assets/audio/muzak/muzak_pa_click_on.wav",
+      "volume_db": -10.0,
+      "creator": "Antigravity (AI-synthesized via Python/NumPy/SciPy)",
+      "license": "Original / Project Asset (CC0)"
+    },
+    "muzak_pa_click_off": {
+      "path": "res://assets/audio/muzak/muzak_pa_click_off.wav",
+      "volume_db": -10.0,
+      "creator": "Antigravity (AI-synthesized via Python/NumPy/SciPy)",
+      "license": "Original / Project Asset (CC0)"
+    },
+    "cart_roll_1": {
+      "path": "res://assets/audio/sfx/cart_roll_1.wav",
+      "volume_db": -15.0,
+      "creator": "Antigravity (AI-synthesized via Python/NumPy/SciPy)",
+      "license": "Original / Project Asset (CC0)"
+    },
+    "cart_roll_2": {
+      "path": "res://assets/audio/sfx/cart_roll_2.wav",
+      "volume_db": -15.0,
+      "creator": "Antigravity (AI-synthesized via Python/NumPy/SciPy)",
+      "license": "Original / Project Asset (CC0)"
+    },
+    "cart_crash_cart": {
+      "path": "res://assets/audio/sfx/cart_crash_cart.wav",
+      "volume_db": -14.0,
+      "creator": "Antigravity (AI-synthesized via Python/NumPy/SciPy)",
+      "license": "Original / Project Asset (CC0)"
+    },
+    "cart_crash_shelf": {
+      "path": "res://assets/audio/sfx/cart_crash_shelf.wav",
+      "volume_db": -13.0,
+      "creator": "Antigravity (AI-synthesized via Python/NumPy/SciPy)",
+      "license": "Original / Project Asset (CC0)"
+    },
+    "scanner_beep": {
+      "path": "res://assets/audio/sfx/scanner_beep.wav",
+      "volume_db": -17.0,
+      "creator": "Antigravity (AI-synthesized via Python/NumPy/SciPy)",
+      "license": "Original / Project Asset (CC0)"
+    },
+    "pa_chime": {
+      "path": "res://assets/audio/sfx/pa_chime.wav",
+      "volume_db": -14.0,
+      "creator": "Antigravity (AI-synthesized via Python/NumPy/SciPy)",
+      "license": "Original / Project Asset (CC0)"
+    },
+    "ui_click": {
+      "path": "res://assets/audio/sfx/ui_click.wav",
+      "volume_db": -12.0,
+      "creator": "Antigravity (AI-synthesized via Python/NumPy/SciPy)",
+      "license": "Original / Project Asset (CC0)"
+    },
+    "ui_confirm": {
+      "path": "res://assets/audio/sfx/ui_confirm.wav",
+      "volume_db": -10.0,
+      "creator": "Antigravity (AI-synthesized via Python/NumPy/SciPy)",
+      "license": "Original / Project Asset (CC0)"
+    },
+    "ui_wrong": {
+      "path": "res://assets/audio/sfx/ui_wrong.wav",
+      "volume_db": -10.0,
+      "creator": "Antigravity (AI-synthesized via Python/NumPy/SciPy)",
+      "license": "Original / Project Asset (CC0)"
+    },
+    "ambush_sting": {
+      "path": "res://assets/audio/sfx/ambush_sting.wav",
+      "volume_db": -9.0,
+      "creator": "Antigravity (AI-synthesized via Python/NumPy/SciPy)",
+      "license": "Original / Project Asset (CC0)"
+    }
+  },
+  "voices": {
+    "player": {
+      "volume_db": -11.0,
+      "min_interval_ms": 58,
+      "pitch_jitter": 0.06,
+      "clips": [
+        "res://assets/audio/voices/voice_player_0.wav",
+        "res://assets/audio/voices/voice_player_1.wav",
+        "res://assets/audio/voices/voice_player_2.wav",
+        "res://assets/audio/voices/voice_player_3.wav"
+      ],
+      "creator": "Antigravity (AI-synthesized formant syllables)",
+      "license": "Original / Project Asset (CC0)"
+    },
+    "dale": {
+      "volume_db": -10.0,
+      "min_interval_ms": 65,
+      "pitch_jitter": 0.05,
+      "clips": [
+        "res://assets/audio/voices/voice_dale_0.wav",
+        "res://assets/audio/voices/voice_dale_1.wav",
+        "res://assets/audio/voices/voice_dale_2.wav",
+        "res://assets/audio/voices/voice_dale_3.wav"
+      ],
+      "creator": "Antigravity (AI-synthesized formant syllables)",
+      "license": "Original / Project Asset (CC0)"
+    },
+    "mod": {
+      "volume_db": -10.0,
+      "min_interval_ms": 52,
+      "pitch_jitter": 0.06,
+      "clips": [
+        "res://assets/audio/voices/voice_mod_0.wav",
+        "res://assets/audio/voices/voice_mod_1.wav",
+        "res://assets/audio/voices/voice_mod_2.wav",
+        "res://assets/audio/voices/voice_mod_3.wav"
+      ],
+      "creator": "Antigravity (AI-synthesized formant syllables)",
+      "license": "Original / Project Asset (CC0)"
+    },
+    "karen": {
+      "volume_db": -11.0,
+      "min_interval_ms": 50,
+      "pitch_jitter": 0.08,
+      "clips": [
+        "res://assets/audio/voices/voice_karen_0.wav",
+        "res://assets/audio/voices/voice_karen_1.wav",
+        "res://assets/audio/voices/voice_karen_2.wav",
+        "res://assets/audio/voices/voice_karen_3.wav"
+      ],
+      "creator": "Antigravity (AI-synthesized formant syllables)",
+      "license": "Original / Project Asset (CC0)"
+    },
+    "shopper_low": {
+      "volume_db": -10.5,
+      "min_interval_ms": 62,
+      "pitch_jitter": 0.06,
+      "clips": [
+        "res://assets/audio/voices/voice_shopper_low_0.wav",
+        "res://assets/audio/voices/voice_shopper_low_1.wav",
+        "res://assets/audio/voices/voice_shopper_low_2.wav",
+        "res://assets/audio/voices/voice_shopper_low_3.wav"
+      ],
+      "creator": "Antigravity (AI-synthesized formant syllables)",
+      "license": "Original / Project Asset (CC0)"
+    },
+    "shopper_mid": {
+      "volume_db": -11.0,
+      "min_interval_ms": 56,
+      "pitch_jitter": 0.07,
+      "clips": [
+        "res://assets/audio/voices/voice_shopper_mid_0.wav",
+        "res://assets/audio/voices/voice_shopper_mid_1.wav",
+        "res://assets/audio/voices/voice_shopper_mid_2.wav",
+        "res://assets/audio/voices/voice_shopper_mid_3.wav"
+      ],
+      "creator": "Antigravity (AI-synthesized formant syllables)",
+      "license": "Original / Project Asset (CC0)"
+    },
+    "shopper_high": {
+      "volume_db": -11.5,
+      "min_interval_ms": 52,
+      "pitch_jitter": 0.07,
+      "clips": [
+        "res://assets/audio/voices/voice_shopper_high_0.wav",
+        "res://assets/audio/voices/voice_shopper_high_1.wav",
+        "res://assets/audio/voices/voice_shopper_high_2.wav",
+        "res://assets/audio/voices/voice_shopper_high_3.wav"
+      ],
+      "creator": "Antigravity (AI-synthesized formant syllables)",
+      "license": "Original / Project Asset (CC0)"
+    }
+  }
+}

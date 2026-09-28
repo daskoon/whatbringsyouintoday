@@ -1,0 +1,133 @@
+{
+  "version": 1,
+  "note": "Curveball-free training encounters for Days 1 & 2 (referenced by story/INTRODUCTION.md and data/story/intro_manifest.json).",
+  "day1_dale_demo": [
+    {
+      "id": "demo_optical_wire",
+      "name": "Cable Guy",
+      "sprite": "res://assets/sprites/customer_cap.png",
+      "podium_art": "res://assets/podium/customers/tutorial_cable_guy.png",
+      "greeting": "Morning! Looking for a six-foot digital optical audio wire — the little square plug with the red light?",
+      "dale_callout": "Optical cable — you're headed to Home Theater, straight back, Aisle 6, left side halfway down, third peg from the top. Black box.",
+      "reply": "Whoa, third peg? Thanks man!",
+      "correct_department": "Home Theater"
+    },
+    {
+      "id": "demo_car_radio",
+      "name": "Truck Owner",
+      "sprite": "res://assets/sprites/customer_suit.png",
+      "podium_art": "res://assets/podium/customers/tutorial_car_radio.png",
+      "greeting": "Hey, do you guys still sell single-DIN car radios? My truck's dash stereo finally died.",
+      "dale_callout": "Sure do! Portable Audio — hang a right past the headphones, Aisle 11, back wall. Trailblazer Audio decks are eye-level, wiring harnesses right underneath.",
+      "reply": "Awesome, appreciate it.",
+      "correct_department": "Portable Audio"
+    },
+    {
+      "id": "demo_hard_drive",
+      "name": "Photo Backup Mom",
+      "sprite": "res://assets/sprites/customer_pink.png",
+      "podium_art": "res://assets/podium/customers/tutorial_hard_drive.png",
+      "greeting": "Hi! I need one of those little plug-in external hard drives to back up my family photos? Like two terabytes?",
+      "dale_callout": "Easy — Computers, straight through the center and hang a left. Aisle 3, mid-bay. Look for the EastByte drives in the blue boxes — let me radio someone to unlock it for you.",
+      "reply": "You guys are so organized! Thank you!",
+      "correct_department": "Computers"
+    }
+  ],
+  "day1_break_solo": [
+    {
+      "id": "break_printer_ink",
+      "name": "Printer Ink Guy",
+      "sprite": "res://assets/sprites/customer_cap.png",
+      "podium_art": "res://assets/podium/customers/tutorial_ink_guy.png",
+      "greeting": "Hey there! Just grabbing replacement ink for my H-Pee desk printer — number 64 black. Where do you keep printer ink?",
+      "correct_department": "Computers",
+      "walkie_query_label": "Ask Floor: H-Pee Printer Ink",
+      "player_walkie_ask": "Uh, hey floor — quick check from Host. Where's the H-Pee printer ink?",
+      "floor_walkie_reply_sender": "COMPUTERS",
+      "floor_walkie_reply": "Got you, rookie — Computers, back wall next to the printers, Aisle 5!",
+      "correct_reply": "Computers, Aisle 5 — awesome, thank you!",
+      "gentle_retry_hint": "Hmm, let's check with the floor on the walkie just to be sure — no rush."
+    },
+    {
+      "id": "break_tv_mount",
+      "name": "Wall Mount Shopper",
+      "sprite": "res://assets/sprites/customer_suit.png",
+      "podium_art": "res://assets/podium/customers/basement_dad.png",
+      "greeting": "Hi! I'm looking for a tilting wall mount for a 55-inch Sunsung TV. Heavy-duty kind.",
+      "correct_department": "Home Theater",
+      "walkie_query_label": "Ask Floor: 55-inch TV Mounts",
+      "player_walkie_ask": "Host to floor — where do we stock the 55-inch TV mounts?",
+      "floor_walkie_reply_sender": "HOME THEATER",
+      "floor_walkie_reply": "Home Theater, right past the display TVs, Aisle 8. Send 'em back!",
+      "correct_reply": "Home Theater, got it. Thanks!",
+      "gentle_retry_hint": "Try checking on the walkie — Home Theater team will point you straight to the aisle."
+    },
+    {
+      "id": "break_green_email_pickup",
+      "name": "Polite Pickup Shopper",
+      "sprite": "res://assets/sprites/customer_pink.png",
+      "podium_art": "res://assets/podium/customers/impatient_shopper.png",
+      "greeting": "Hello! I got the green email that my online order is ready to pick up — where do I go?",
+      "correct_department": "Store Pickup",
+      "walkie_query_label": "Ask Floor: Ready Online Order",
+      "player_walkie_ask": "Host to Pickup — guest has the ready email, send her straight over?",
+      "floor_walkie_reply_sender": "STORE PICKUP",
+      "floor_walkie_reply": "Send her straight right to Store Pickup! Green email means she's good to go.",
+      "correct_reply": "Right over there? Perfect, thanks so much!",
+      "gentle_retry_hint": "Online pickups go right to the Store Pickup counter on your right."
+    },
+    {
+      "id": "break_sport_earbuds",
+      "name": "Jogger Kid",
+      "sprite": "res://assets/sprites/customer_cap.png",
+      "podium_art": "res://assets/podium/customers/tutorial_cable_guy.png",
+      "greeting": "Yo, where are the wireless workout earbuds? The ones that hook over your ear?",
+      "correct_department": "Portable Audio",
+      "walkie_query_label": "Ask Floor: Workout Earbuds",
+      "player_walkie_ask": "Hey team, quick location check on sport earbuds?",
+      "floor_walkie_reply_sender": "PORTABLE AUDIO",
+      "floor_walkie_reply": "Portable Audio, left side of the main floor, Aisle 10!",
+      "correct_reply": "Bet, appreciate you.",
+      "gentle_retry_hint": "Key the walkie if you're not sure — Audio team's standing right by them."
+    }
+  ],
+  "day2_training": [
+    {
+      "id": "day2_just_looking",
+      "name": "Brisk Browser",
+      "sprite": "res://assets/sprites/customer_suit.png",
+      "podium_art": "res://assets/podium/customers/tutorial_browser.png",
+      "type": "no_route_browse",
+      "greeting": "Oh, I'm just looking!",
+      "dale_note": "Corporate says chase 'em with a Better Buy Card flyer. Real world? Say 'holler if you need anything,' let 'em breathe, and keep your eyes on the door."
+    },
+    {
+      "id": "day2_hdmi_recall",
+      "name": "Living Room Dad",
+      "sprite": "res://assets/sprites/customer_cap.png",
+      "podium_art": "res://assets/podium/customers/basement_dad.png",
+      "greeting": "Morning! Need a ten-foot HDMI cord for my living room TV.",
+      "correct_department": "Home Theater",
+      "walkie_query_label": "Ask Floor: 10ft HDMI Cable",
+      "player_walkie_ask": "Quick check — HDMI cords are back in Home Theater Aisle 6, right?",
+      "floor_walkie_reply_sender": "HOME THEATER",
+      "floor_walkie_reply": "Yep! Right next to the optical cables on Aisle 6.",
+      "correct_reply": "Home Theater, awesome. Have a good one!",
+      "dale_correct": "Boom. You didn't even break a sweat on that one."
+    },
+    {
+      "id": "day2_laptop_repair",
+      "name": "Grad Student",
+      "sprite": "res://assets/sprites/customer_pink.png",
+      "podium_art": "res://assets/podium/customers/panicked_aunt.png",
+      "greeting": "Hi! I have an 11:00 appointment to drop off my Dull laptop — the fan sounds like a lawnmower.",
+      "correct_department": "Tech Bench",
+      "walkie_query_label": "Ask Floor: Laptop Repair Check-In",
+      "player_walkie_ask": "Host to Tech Bench — 11:00 laptop check-in heading your way?",
+      "floor_walkie_reply_sender": "TECH BENCH",
+      "floor_walkie_reply": "Copy! Send 'em right past Store Pickup to the Tech Bench counter!",
+      "correct_reply": "Tech Bench counter, got it. Thank you!",
+      "dale_correct": "Clean call. Funny seeing Tech Bench from this side of the door, huh?"
+    }
+  ]
+}

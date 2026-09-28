@@ -1,0 +1,55 @@
+{
+  "ambushes": [
+    {
+      "id": "hdmi_wifi",
+      "speaker": "Aisle Customer",
+      "sprite": "res://assets/sprites/customer_suit.png",
+      "room": "portable_audio",
+      "prompt": "Hey! Do you work here? ...Wait, obviously you do. Quick question: which of these HDMI cables gives me faster Wi-Fi?",
+      "choices": [
+        {
+          "label": "Explain politely (burns time)",
+          "time_cost": 12,
+          "reply": "Ohhh, so it's NOT the gold-plated one? Wait, let me call my son real quick...",
+          "dale_line": "Why are you giving a lecture in Portable Audio? Door's empty."
+        },
+        {
+          "label": "\"Let me radio a specialist\" (bail fast)",
+          "time_cost": 4,
+          "reply": "Okay, I'll wait right here! Don't forget about me!",
+          "dale_line": "Smooth escape. Now get back up front before MOD notices."
+        }
+      ]
+    },
+    {
+      "id": "printer_ink_trap",
+      "speaker": "Lost Shopper",
+      "sprite": "res://assets/sprites/customer_cap.png",
+      "room": "computers",
+      "prompt": "Excuse me! I need ink for my printer. No, I don't know the model. It's... beige? I bought it at Mears in 2011.",
+      "choices": [
+        {
+          "label": "Try to look it up together (burns time)",
+          "time_cost": 14,
+          "reply": "Wait, maybe it's an H-Pee? Or a Cousin? Let me scroll through 400 photos of my dog...",
+          "dale_line": "Mears in 2011?! Brother, abandon ship and come back to the podium!"
+        },
+        {
+          "label": "Point to ink wall & keep moving",
+          "time_cost": 4,
+          "reply": "Alright, I'll check the numbers! Thanks!",
+          "dale_line": "Good call not getting sucked into the Mears printer vortex."
+        }
+      ]
+    }
+  ],
+  "management_tasks": [
+    {
+      "id": "cover_pickup",
+      "title": "MOD: Cover Store Pickup (Karen waiting)",
+      "room": "store_pickup",
+      "radio_call": "MOD: Host, Pickup is slammed and Karen's tapping her foot. Can you leave the desk for a sec and hand off her order?",
+      "complete_line": "MOD: Appreciate it, Host! Now hustle back to the front doors."
+    }
+  ]
+}
