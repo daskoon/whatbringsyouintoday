@@ -13,6 +13,12 @@ const COL_TEXT := Color("#F2F4F8")
 const COL_MUTED := Color("#A5B0C4")
 const COL_BORDER := Color("#0B0E14")
 
+# Inner-thought / internal monologue slate-blue styling
+const COL_THOUGHT_BG := Color(0.08, 0.11, 0.17, 0.96)
+const COL_THOUGHT_BORDER := Color("#5B7396")
+const COL_THOUGHT_SPEAKER := Color("#9DB4D8")
+const COL_THOUGHT_TEXT := Color("#D0DDF2")
+
 static func make_box(bg: Color, border: Color = COL_BORDER, border_w: int = 3, pad: int = 10) -> StyleBoxFlat:
 	var sb := StyleBoxFlat.new()
 	sb.bg_color = bg

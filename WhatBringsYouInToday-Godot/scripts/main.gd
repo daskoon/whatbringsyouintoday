@@ -2,14 +2,21 @@ extends Control
 
 var _podium_view: Control
 var _floor_view: Control
+var _cart_lot_view: Control
+var _prev_mode: String = ""
 
 var _clock_label: Label
 var _mode_label: Label
 var _objective_label: Label
 var _stats_label: Label
+var _btn_cart_lot: Button
+var _radio_status_label: Label
 var _walkie_feed: VBoxContainer
 var _walkie_scroll: ScrollContainer
 var _map_overlay: ColorRect
+
+var _ptt_cycle_idx: int = 0
+
 
 func _ready() -> void:
 	_build_shell()
@@ -23,6 +30,7 @@ func _ready() -> void:
 		_append_walkie_entry(entry)
 	_refresh_hud()
 	_on_mode_changed(ShiftState.mode)
+
 
 func _build_shell() -> void:
 	# Background
@@ -39,36 +47,44 @@ func _build_shell() -> void:
 	add_child(top_bar)
 
 	var top_row := HBoxContainer.new()
-	top_row.add_theme_constant_override("separation", 14)
+	top_row.add_theme_constant_override("separation", 12)
 	top_bar.add_child(top_row)
 
 	_clock_label = Label.new()
-	_clock_label.custom_minimum_size = Vector2(96, 0)
+	_clock_label.custom_minimum_size = Vector2(168, 0)
 	_clock_label.add_theme_color_override("font_color", UiTheme.COL_YELLOW)
-	_clock_label.add_theme_font_size_override("font_size", 18)
+	_clock_label.add_theme_font_size_override("font_size", 16)
 	top_row.add_child(_clock_label)
 
 	_mode_label = Label.new()
-	_mode_label.custom_minimum_size = Vector2(180, 0)
-	_mode_label.add_theme_font_size_override("font_size", 14)
+	_mode_label.custom_minimum_size = Vector2(166, 0)
+	_mode_label.add_theme_font_size_override("font_size", 13)
 	top_row.add_child(_mode_label)
 
 	_objective_label = Label.new()
 	_objective_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_objective_label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	_objective_label.add_theme_color_override("font_color", UiTheme.COL_TEXT)
-	_objective_label.add_theme_font_size_override("font_size", 14)
+	_objective_label.add_theme_font_size_override("font_size", 13)
 	top_row.add_child(_objective_label)
 
 	_stats_label = Label.new()
-	_stats_label.custom_minimum_size = Vector2(190, 0)
+	_stats_label.custom_minimum_size = Vector2(246, 0)
 	_stats_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	_stats_label.add_theme_color_override("font_color", UiTheme.COL_MUTED)
-	_stats_label.add_theme_font_size_override("font_size", 14)
+	_stats_label.add_theme_font_size_override("font_size", 13)
 	top_row.add_child(_stats_label)
+
+	_btn_cart_lot = Button.new()
+	_btn_cart_lot.text = "TRY CART LOT [C]"
+	_btn_cart_lot.custom_minimum_size = Vector2(148, 38)
+	UiTheme.style_button(_btn_cart_lot, Color("#8A4F1E"), UiTheme.COL_YELLOW, 13)
+	_btn_cart_lot.pressed.connect(_on_jump_cart_lot_pressed)
+	top_row.add_child(_btn_cart_lot)
 
 	var btn_map := Button.new()
 	btn_map.text = "STORE MAP [M]"
-	btn_map.custom_minimum_size = Vector2(130, 38)
+	btn_map.custom_minimum_size = Vector2(124, 38)
 	UiTheme.style_button(btn_map, UiTheme.COL_BLUE, UiTheme.COL_YELLOW, 13)
 	btn_map.pressed.connect(_toggle_map)
 	top_row.add_child(btn_map)
@@ -89,6 +105,11 @@ func _build_shell() -> void:
 	_floor_view.visible = false
 	viewport_holder.add_child(_floor_view)
 
+	var cart_lot_scene: PackedScene = load("res://scenes/cart_lot_view.tscn")
+	_cart_lot_view = cart_lot_scene.instantiate()
+	_cart_lot_view.visible = false
+	viewport_holder.add_child(_cart_lot_view)
+
 	# --- RIGHT WALKIE-TALKIE PANEL (320 x 656) ---
 	var radio_panel := PanelContainer.new()
 	radio_panel.position = Vector2(960, 64)
@@ -105,7 +126,7 @@ func _build_shell() -> void:
 	radio_vbox.add_child(radio_header)
 
 	var wk_icon := TextureRect.new()
-	wk_icon.texture = load("res://assets/sprites/walkie_icon.png")
+	wk_icon.texture = ShiftState.safe_load_texture("res://assets/sprites/walkie_icon.png")
 	wk_icon.custom_minimum_size = Vector2(34, 64)
 	wk_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	wk_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
@@ -121,11 +142,11 @@ func _build_shell() -> void:
 	h1.add_theme_font_size_override("font_size", 16)
 	header_text.add_child(h1)
 
-	var h2 := Label.new()
-	h2.text = "CH 01  •  STORE OPS\nSTATUS: LISTENING"
-	h2.add_theme_color_override("font_color", UiTheme.COL_GREEN)
-	h2.add_theme_font_size_override("font_size", 12)
-	header_text.add_child(h2)
+	_radio_status_label = Label.new()
+	_radio_status_label.text = "CH 01  •  STORE OPS\nSTATUS: SKELETON CREW"
+	_radio_status_label.add_theme_color_override("font_color", UiTheme.COL_GREEN)
+	_radio_status_label.add_theme_font_size_override("font_size", 12)
+	header_text.add_child(_radio_status_label)
 
 	var divider := ColorRect.new()
 	divider.color = UiTheme.COL_BLUE
@@ -143,10 +164,10 @@ func _build_shell() -> void:
 	_walkie_scroll.add_child(_walkie_feed)
 
 	var btn_ptt := Button.new()
-	btn_ptt.text = "PTT: Radio Dale"
+	btn_ptt.text = "PTT: Radio Floor [CH 01]"
 	btn_ptt.custom_minimum_size = Vector2(0, 40)
 	UiTheme.style_button(btn_ptt, UiTheme.COL_BLUE, UiTheme.COL_YELLOW, 14)
-	btn_ptt.pressed.connect(_on_radio_dale_pressed)
+	btn_ptt.pressed.connect(_on_radio_floor_pressed)
 	radio_vbox.add_child(btn_ptt)
 
 	# --- STORE MAP OVERLAY ---
@@ -170,7 +191,7 @@ func _build_shell() -> void:
 	map_vbox.add_child(map_top)
 
 	var map_title := Label.new()
-	map_title.text = "STORE FLOORPLAN REFERENCE"
+	map_title.text = "STORE #0412 FLOORPLAN REFERENCE"
 	map_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	map_title.add_theme_color_override("font_color", UiTheme.COL_YELLOW)
 	map_title.add_theme_font_size_override("font_size", 16)
@@ -184,46 +205,99 @@ func _build_shell() -> void:
 	map_top.add_child(map_close)
 
 	var map_tex := TextureRect.new()
-	map_tex.texture = load("res://assets/ui/store_map.png")
+	map_tex.texture = ShiftState.safe_load_texture("res://assets/ui/store_map.png")
 	map_tex.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	map_tex.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	map_tex.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	map_vbox.add_child(map_tex)
 
+
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and not event.echo:
 		if event.keycode == KEY_M:
 			_toggle_map()
+		elif event.keycode == KEY_C:
+			_on_jump_cart_lot_pressed()
 		elif event.keycode == KEY_ESCAPE and _map_overlay.visible:
 			_toggle_map()
+
+
+func _on_jump_cart_lot_pressed() -> void:
+	if ShiftState.mode == "CART_LOT":
+		ShiftState.return_to_podium()
+	else:
+		ShiftState.start_cart_lot_night(-1)
+
 
 func _toggle_map() -> void:
 	Sfx.play_click()
 	_map_overlay.visible = not _map_overlay.visible
 
+
 func _on_mode_changed(new_mode: String) -> void:
-	var is_podium := (new_mode == "PODIUM")
+	var is_podium: bool = (new_mode == "PODIUM")
+	var is_floor: bool = (new_mode == "FLOOR")
+	var is_lot: bool = (new_mode == "CART_LOT")
+
 	_podium_view.visible = is_podium
-	_floor_view.visible = not is_podium
-	if is_podium:
-		_podium_view.on_entered_podium()
+	_floor_view.visible = is_floor
+	_cart_lot_view.visible = is_lot
+
+	if is_lot:
+		Sfx.start_cart_lot_audio()
+		_cart_lot_view.on_entered_cart_lot()
 	else:
-		_floor_view.on_entered_floor(ShiftState.current_room)
+		if _prev_mode == "CART_LOT":
+			Sfx.stop_cart_lot_audio(true)
+		if is_podium:
+			_podium_view.on_entered_podium()
+		elif is_floor:
+			_floor_view.on_entered_floor(ShiftState.current_room)
+
+	_prev_mode = new_mode
 	_refresh_hud()
 
+
 func _refresh_hud() -> void:
-	_clock_label.text = ShiftState.format_clock()
+	_clock_label.text = "%s  •  %s" % [ShiftState.calendar_label, ShiftState.format_clock()]
 	if ShiftState.mode == "PODIUM":
 		_mode_label.text = "[1ST-PERSON PODIUM]"
 		_mode_label.add_theme_color_override("font_color", UiTheme.COL_GREEN)
+	elif ShiftState.mode == "CART_LOT":
+		_mode_label.text = "CLOSING: CART LOT"
+		_mode_label.add_theme_color_override("font_color", UiTheme.COL_YELLOW)
 	else:
 		_mode_label.text = "[FLOOR: DESK EMPTY!]"
 		_mode_label.add_theme_color_override("font_color", UiTheme.COL_RED)
+
 	_objective_label.text = ShiftState.get_active_objective_text()
-	_stats_label.text = "ROUTED: %d  |  CSAT: %d%%" % [ShiftState.routed_correct, ShiftState.csat_score]
+
+	if ShiftState.mode == "CART_LOT":
+		_stats_label.text = "CARTS: %d/%d  •  MOD AT DESK" % [
+			ShiftState.carts_in_vestibule,
+			ShiftState.TOTAL_STORE_CARTS
+		]
+		if _btn_cart_lot != null:
+			_btn_cart_lot.text = "PODIUM [C]"
+			UiTheme.style_button(_btn_cart_lot, Color("#1D5E3A"), UiTheme.COL_YELLOW, 13)
+		if _radio_status_label != null:
+			_radio_status_label.text = "CH 01  •  NIGHT LOT\nSTATUS: MOD AT PODIUM"
+	else:
+		_stats_label.text = "SALES/HR: $%d  |  ROUTED: %d  |  CSAT: %d%%" % [
+			ShiftState.sales_per_hour,
+			ShiftState.routed_correct,
+			ShiftState.csat_score
+		]
+		if _btn_cart_lot != null:
+			_btn_cart_lot.text = "TRY CART LOT [C]"
+			UiTheme.style_button(_btn_cart_lot, Color("#8A4F1E"), UiTheme.COL_YELLOW, 13)
+		if _radio_status_label != null:
+			_radio_status_label.text = "CH 01  •  STORE OPS\nSTATUS: SKELETON CREW"
+
 
 func _on_walkie_received(entry: Dictionary) -> void:
 	_append_walkie_entry(entry)
+
 
 func _append_walkie_entry(entry: Dictionary) -> void:
 	var card := PanelContainer.new()
@@ -261,14 +335,95 @@ func _append_walkie_entry(entry: Dictionary) -> void:
 	if is_instance_valid(_walkie_scroll):
 		_walkie_scroll.scroll_vertical = int(_walkie_scroll.get_v_scroll_bar().max_value)
 
-func _on_radio_dale_pressed() -> void:
-	if ShiftState.pickup_task_active:
-		ShiftState.add_walkie("DALE", "Karen's still glaring at Store Pickup. Look right from the podium or walk over and hand her the box.", "warn")
-	elif ShiftState.fetch_stage == "CHECK_SHELF":
-		ShiftState.add_walkie("DALE", "You volunteered to grab %s. Check %s—bet you five bucks it's not downstocked." % [ShiftState.fetch_item_name, ShiftState.fetch_target_room.replace("_", " ").capitalize()], "normal")
-	elif ShiftState.fetch_stage == "CHECK_WAREHOUSE":
-		ShiftState.add_walkie("DALE", "Warehouse is through the left door in Portable Audio. Dig the pallet and sprint back.", "warn")
-	elif ShiftState.mode == "FLOOR":
-		ShiftState.add_walkie("DALE", "Unless MOD sent you, leaving the podium is a trap. Head back through Store Pickup.", "normal")
-	else:
-		ShiftState.add_walkie("DALE", "All quiet on channel one. Remember: you can look left/right with A/D, or leave the desk anytime with Tab.", "normal")
+
+func _on_radio_floor_pressed() -> void:
+	var step: int = _ptt_cycle_idx
+	_ptt_cycle_idx += 1
+
+	if ShiftState.mode == "CART_LOT":
+		var rem: int = ShiftState.TOTAL_STORE_CARTS - ShiftState.carts_in_vestibule
+		match step % 3:
+			0:
+				ShiftState.add_walkie(
+					"MOD",
+					"I'm holding down the podium, Host. Count's %d/25 in the bay — check the striped cinderblock wall and the Oak Ridge Pike grass berm for stragglers." % ShiftState.carts_in_vestibule,
+					"normal"
+				)
+			1:
+				ShiftState.add_walkie(
+					"WAREHOUSE",
+					"Pro tip from closing crew: none of those five fleet cart models nest together, and don't try jumping the 6-inch curb with more than one cart!",
+					"normal"
+				)
+			_:
+				ShiftState.add_walkie(
+					"STORE PICKUP",
+					("All 25 carts are in! Come lock the doors!" if rem <= 0 else "%d carts still out in the dark. Dual-wield with [Q] if you want fewer trips, just watch your hands freezing!" % rem),
+					"warn" if rem > 0 else "normal"
+				)
+		return
+
+	# Contextual reminders interleave cleanly with skeleton-crew & GM-no-answer beats
+	if ShiftState.pickup_task_active and (step % 2 == 0):
+		ShiftState.add_walkie(
+			"STORE PICKUP",
+			"Rachel's still fuming right next to the twelve Tech Bench waiting chairs while our phones ring off the hook! Look right [D] or walk over and scan her order!",
+			"warn"
+		)
+		return
+	if ShiftState.fetch_stage == "CHECK_SHELF" and (step % 2 == 0):
+		ShiftState.add_walkie(
+			"COMPUTERS",
+			"You abandoned the podium to grab a %s in %s?! Five bucks says closing crew never downstocked it." % [
+				ShiftState.fetch_item_name,
+				ShiftState.fetch_target_room.replace("_", " ").capitalize()
+			],
+			"normal"
+		)
+		return
+	if ShiftState.fetch_stage == "CHECK_WAREHOUSE" and (step % 2 == 0):
+		ShiftState.add_walkie(
+			"WAREHOUSE",
+			"Warehouse door's on the left side of Portable Audio. Dig the shrink-wrapped pallet by the baler and sprint back up front!",
+			"warn"
+		)
+		return
+	if ShiftState.mode == "FLOOR" and (step % 3 == 0):
+		ShiftState.add_walkie(
+			"MOD",
+			"Host, unless I called you to cover Pickup, you stay planted at the front doors. Head back through Store Pickup.",
+			"warn"
+		)
+		return
+
+	match step % 5:
+		0:
+			ShiftState.add_walkie(
+				"COMPUTERS",
+				"Six of us covering a floor built for twenty, and half the crew is hiding behind endcaps on their phones. Keep 'em queued, Host.",
+				"normal"
+			)
+		1:
+			ShiftState.add_walkie(
+				"TECH BENCH",
+				"Only two of us behind the counter and twelve people glaring from the waiting chairs on the right—give check-ins a heads-up!",
+				"warn"
+			)
+		2:
+			ShiftState.add_walkie(
+				"CH 01",
+				"[Static... GM didn't answer Channel 1.]",
+				"warn"
+			)
+		3:
+			ShiftState.add_walkie(
+				"WAREHOUSE",
+				"Heads up at the podium—two kids are racing a cart past Home Theater and MOD's prowling for Better Buy Card apps.",
+				"normal"
+			)
+		_:
+			ShiftState.add_walkie(
+				"STORE PICKUP",
+				"Pickup phones will not stop ringing. If somebody ordered in the parking lot two minutes ago, tell 'em to wait for the Ready email!",
+				"normal"
+			)

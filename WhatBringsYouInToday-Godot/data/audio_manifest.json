@@ -64,6 +64,13 @@
       "loop": true,
       "creator": "thore (Wikimedia Commons: File:1 minute at the alexa mall in berlin.ogg)",
       "license": "Public Domain"
+    },
+    "night_lot_wind": {
+      "path": "res://assets/audio/ambience/night_lot_wind.wav",
+      "volume_db": -18.0,
+      "loop": true,
+      "creator": "Antigravity (AI-synthesized via Python/NumPy/SciPy)",
+      "license": "Original / Project Asset (CC0)"
     }
   },
   "sfx": {
@@ -172,6 +179,63 @@
     "ambush_sting": {
       "path": "res://assets/audio/sfx/ambush_sting.wav",
       "volume_db": -9.0,
+      "creator": "Antigravity (AI-synthesized via Python/NumPy/SciPy)",
+      "license": "Original / Project Asset (CC0)"
+    },
+    "cart_roll_loop_single": {
+      "path": "res://assets/audio/sfx/cart_roll_loop_single.wav",
+      "volume_db": -14.0,
+      "loop": true,
+      "creator": "Antigravity (AI-synthesized via Python/NumPy/SciPy)",
+      "license": "Original / Project Asset (CC0)"
+    },
+    "cart_roll_loop_stack": {
+      "path": "res://assets/audio/sfx/cart_roll_loop_stack.wav",
+      "volume_db": -12.0,
+      "loop": true,
+      "creator": "Antigravity (AI-synthesized via Python/NumPy/SciPy)",
+      "license": "Original / Project Asset (CC0)"
+    },
+    "cart_squeak_10yr_loop": {
+      "path": "res://assets/audio/sfx/cart_squeak_10yr_loop.wav",
+      "volume_db": -15.0,
+      "loop": true,
+      "creator": "Antigravity (AI-synthesized via Python/NumPy/SciPy)",
+      "license": "Original / Project Asset (CC0)"
+    },
+    "cart_nest_clunk": {
+      "path": "res://assets/audio/sfx/cart_nest_clunk.wav",
+      "volume_db": -8.5,
+      "creator": "Antigravity (AI-synthesized via Python/NumPy/SciPy)",
+      "license": "Original / Project Asset (CC0)"
+    },
+    "cart_mismatch_clang": {
+      "path": "res://assets/audio/sfx/cart_mismatch_clang.wav",
+      "volume_db": -9.5,
+      "creator": "Antigravity (AI-synthesized via Python/NumPy/SciPy)",
+      "license": "Original / Project Asset (CC0)"
+    },
+    "curb_hop_thud": {
+      "path": "res://assets/audio/sfx/curb_hop_thud.wav",
+      "volume_db": -10.0,
+      "creator": "Antigravity (AI-synthesized via Python/NumPy/SciPy)",
+      "license": "Original / Project Asset (CC0)"
+    },
+    "car_dent_alarm": {
+      "path": "res://assets/audio/sfx/car_dent_alarm.wav",
+      "volume_db": -8.0,
+      "creator": "Antigravity (AI-synthesized via Python/NumPy/SciPy)",
+      "license": "Original / Project Asset (CC0)"
+    },
+    "tires_screech_firelane": {
+      "path": "res://assets/audio/sfx/tires_screech_firelane.wav",
+      "volume_db": -8.5,
+      "creator": "Antigravity (AI-synthesized via Python/NumPy/SciPy)",
+      "license": "Original / Project Asset (CC0)"
+    },
+    "car_horn_impatient": {
+      "path": "res://assets/audio/sfx/car_horn_impatient.wav",
+      "volume_db": -9.5,
       "creator": "Antigravity (AI-synthesized via Python/NumPy/SciPy)",
       "license": "Original / Project Asset (CC0)"
     }

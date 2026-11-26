@@ -1,27 +1,14 @@
-# Project Summary: WhatBringsYouInToday
+# What Brings You In Today? (WBYIT)
 
-## 1. Overview & Concept
-`WhatBringsYouInToday` is a Web (HTML/CSS/JS) project comprising 1744 files (~447.81 MB).
+A grounded retail-host narrative & simulation game built in **Godot 4.5.1** (shared `16:9` Landscape codebase for Desktop & Mobile).
 
-- **Primary Tech Stack:** Web (HTML/CSS/JS)
-- **Tracked Codebase:** 1744 files (~447.81 MB)
-- **Repository:** [WhatBringsYouInToday](https://github.com/daskoon/whatbringsyouintoday)
+## Active Project Root
+All active game code, story scripts, JSON manifests, and assets live in:
+- **[`WhatBringsYouInToday-Godot/`](WhatBringsYouInToday-Godot/)**
 
-## 2. Current State
-Web application codebase. Contains 1744 files across source tree.
+## Read First (For All Agents & Contributors)
+1. **[`WhatBringsYouInToday-Godot/PROJECT_BIBLE.md`](WhatBringsYouInToday-Godot/PROJECT_BIBLE.md)** — Canonical rules, zero-trademark parodies, store geography (`Right = Store Pickup & Tech Bench`, `Left = Main Floor`), cast & tone rules (ordinary people, never "bosses"), and the 6-Hat + Development Security feature gate.
+2. **[`WhatBringsYouInToday-Godot/story/INTRODUCTION.md`](WhatBringsYouInToday-Godot/story/INTRODUCTION.md)** — Director's script for Act 0–1 (Prologue Crash → Interview → Shadowing Dale → Day 3 Solo Open).
+3. **[`WhatBringsYouInToday-Godot/story/MAYA_CALL_AND_RESEARCH_LEDGER.md`](WhatBringsYouInToday-Godot/story/MAYA_CALL_AND_RESEARCH_LEDGER.md)** — Preserved lived-experience lore, call fixes, verified retail research, and future systems parking lot.
 
-### Key Structural Composition
-- Top file types: .ini: 585, no-ext: 158, .dex: 139, .class: 133, .xml: 133, .flat: 105
-
-### High-Capacity Assets Excluded From Git Push
-To comply with GitHub's 100MB file limit and keep repository clones fast, large binaries and archives are safely preserved locally and gitignored:
-- `Restory 2026-08-27 19-55-58.mp4` (92.48 MB)
-- `classes.dex` (42.26 MB)
-
-## 3. Where To Go (Roadmap & Next Steps)
-- [ ] Implement end-to-end user flows and responsive UI components
-- [ ] Set up automated linting, test suites, and CI/CD workflows
-- [ ] Prepare production deployment configurations (Vercel / Cloudflare / Docker)
-
----
-*Auto-generated and documented for GitHub backup under @daskoon on 2026-09-28.*
+> Legacy Android Studio / Kotlin prototypes and raw reference archives are safely preserved (untouched and gitignored) in `_archive/`.

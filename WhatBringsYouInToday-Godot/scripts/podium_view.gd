@@ -1,9 +1,20 @@
 extends Control
 
+const DialogueBoxScript := preload("res://scripts/dialogue_box.gd")
+
 const VIEW_WIDTH: float = 960.0
 const VIEW_HEIGHT: float = 656.0
+const CUST_FULL_W: float = 220.0
+const CUST_FULL_H: float = 310.0
+const CUST_DOOR_FEET_Y: float = 422.0
+const CUST_PODIUM_FEET_Y: float = 534.0
 
-var view_index: int = 1 # 0 = Left (Store Floor), 1 = Center (Front Doors), 2 = Right (Store Pickup)
+const LABEL_LEFT := "LOOKING LEFT: MAIN SALES FLOOR  (Portable Audio / Computers / Home Theater)"
+const LABEL_CENTER := "CENTER: FRONT DOORS & HOST PODIUM"
+const LABEL_RIGHT_CALM := "LOOKING RIGHT: STORE PICKUP, CHECKOUT & TECH BENCH (~12 Waiting Chairs)"
+const LABEL_RIGHT_PICKUP := "STORE PICKUP & TECH BENCH — FUMING REGULAR WAITING AT COUNTER (MOD asked for cover!)"
+
+var view_index: int = 1 # 0 = Left (Main Sales Floor), 1 = Center (Front Doors), 2 = Right (Store Pickup & Tech Bench)
 var _pan_x: float = -VIEW_WIDTH
 var _target_pan_x: float = -VIEW_WIDTH
 
@@ -29,27 +40,30 @@ var _queue_badge: Label
 var _btn_greet: Button
 var _btn_leave_desk: Button
 
-# Dialogue & Routing panel
-var _dialog_panel: PanelContainer
-var _speaker_label: Label
-var _dialog_text: Label
-var _actions_box: VBoxContainer
+# Reusable JRPG DialogueBox + Department Routing controls
+var _dialogue_box: Control
 var _dept_grid: GridContainer
+var _temptation_row: HBoxContainer
 var _btn_fetch_self: Button
 var _btn_deliver_item: Button
 
 var _tex_pickup_normal: Texture2D
-var _tex_pickup_karen: Texture2D
+var _tex_pickup_busy: Texture2D
+
 
 func _ready() -> void:
 	clip_contents = true
-	_tex_pickup_normal = load("res://assets/rooms/store_pickup.png")
-	_tex_pickup_karen = load("res://assets/rooms/store_pickup_karen.png")
+	_tex_pickup_normal = ShiftState.safe_load_texture("res://assets/rooms/store_pickup.png")
+	_tex_pickup_busy = ShiftState.safe_load_texture(
+		"res://assets/rooms/store_pickup_karen.png",
+		"res://assets/rooms/store_pickup.png"
+	)
 	_build_ui()
 	ShiftState.task_updated.connect(_refresh_dynamic_visuals)
 	ShiftState.state_updated.connect(_refresh_dynamic_visuals)
 	_refresh_dynamic_visuals()
 	_set_view(1, true)
+
 
 func _build_ui() -> void:
 	# 3-panel panoramic stage (Left | Center | Right)
@@ -57,14 +71,14 @@ func _build_ui() -> void:
 	_stage.size = Vector2(VIEW_WIDTH * 3.0, VIEW_HEIGHT)
 	add_child(_stage)
 
-	# --- LEFT PANEL (0): Glancing down the main store floor ---
+	# --- LEFT PANEL (0): Glancing left down the Main Sales Floor ---
 	var left_panel := Control.new()
 	left_panel.position = Vector2(0, 0)
 	left_panel.size = Vector2(VIEW_WIDTH, VIEW_HEIGHT)
 	_stage.add_child(left_panel)
 
 	_left_bg = TextureRect.new()
-	_left_bg.texture = load("res://assets/rooms/computers.png")
+	_left_bg.texture = ShiftState.safe_load_texture("res://assets/rooms/computers.png")
 	_left_bg.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	_left_bg.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	_left_bg.size = Vector2(VIEW_WIDTH, VIEW_HEIGHT)
@@ -73,18 +87,19 @@ func _build_ui() -> void:
 
 	var left_banner := PanelContainer.new()
 	left_banner.position = Vector2(24, 56)
+	left_banner.visible = false
 	UiTheme.style_panel(left_banner, Color(0.08, 0.11, 0.17, 0.9), UiTheme.COL_BLUE, 3, 10)
 	left_panel.add_child(left_banner)
 	_left_caption = Label.new()
-	_left_caption.text = "MAIN FLOOR AISLES  (Portable Audio / Computers / Home Theater)"
+	_left_caption.text = LABEL_LEFT
 	_left_caption.add_theme_color_override("font_color", UiTheme.COL_YELLOW)
-	_left_caption.add_theme_font_size_override("font_size", 15)
+	_left_caption.add_theme_font_size_override("font_size", 14)
 	left_banner.add_child(_left_caption)
 
 	var btn_walk_floor_left := Button.new()
-	btn_walk_floor_left.text = "Walk onto Main Floor ->"
-	btn_walk_floor_left.position = Vector2(VIEW_WIDTH * 0.5 - 130, VIEW_HEIGHT * 0.5 - 24)
-	btn_walk_floor_left.custom_minimum_size = Vector2(260, 48)
+	btn_walk_floor_left.text = "Walk onto Main Sales Floor ->"
+	btn_walk_floor_left.position = Vector2(VIEW_WIDTH * 0.5 - 140, VIEW_HEIGHT * 0.5 - 24)
+	btn_walk_floor_left.custom_minimum_size = Vector2(280, 48)
 	UiTheme.style_button(btn_walk_floor_left, UiTheme.COL_BLUE, UiTheme.COL_TEXT, 16)
 	btn_walk_floor_left.pressed.connect(func(): ShiftState.enter_floor_mode("portable_audio"))
 	left_panel.add_child(btn_walk_floor_left)
@@ -96,7 +111,7 @@ func _build_ui() -> void:
 	_stage.add_child(center_panel)
 
 	_center_bg = TextureRect.new()
-	_center_bg.texture = load("res://assets/podium/front_doors_pov.png")
+	_center_bg.texture = ShiftState.safe_load_texture("res://assets/podium/front_doors_pov.png")
 	_center_bg.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	_center_bg.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	_center_bg.size = Vector2(VIEW_WIDTH, VIEW_HEIGHT)
@@ -107,23 +122,27 @@ func _build_ui() -> void:
 	podium_shade.color = Color(0.05, 0.06, 0.09, 0.45)
 	podium_shade.position = Vector2(0, VIEW_HEIGHT - 86)
 	podium_shade.size = Vector2(VIEW_WIDTH, 86)
+	podium_shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	center_panel.add_child(podium_shade)
 
-	# Customer standing at the front doors / podium
+	# Customer standing on the front entrance carpet right in front of the wooden Host Podium
 	_customer_shadow = ColorRect.new()
 	_customer_shadow.color = Color(0, 0, 0, 0.45)
-	_customer_shadow.size = Vector2(90, 16)
+	_customer_shadow.size = Vector2(118, 15)
+	_customer_shadow.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_customer_shadow.visible = false
 	center_panel.add_child(_customer_shadow)
 
 	_customer_sprite = TextureRect.new()
 	_customer_sprite.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	_customer_sprite.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	_customer_sprite.size = Vector2(180, 260)
+	_customer_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	_customer_sprite.size = Vector2(CUST_FULL_W, CUST_FULL_H)
+	_customer_sprite.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_customer_sprite.visible = false
 	center_panel.add_child(_customer_sprite)
 
-	# --- RIGHT PANEL (2): Glancing over at Store Pickup & Checkout ---
+	# --- RIGHT PANEL (2): Glancing right at Store Pickup, Checkout & Tech Bench (~12 Waiting Chairs) ---
 	var right_panel := Control.new()
 	right_panel.position = Vector2(VIEW_WIDTH * 2.0, 0)
 	right_panel.size = Vector2(VIEW_WIDTH, VIEW_HEIGHT)
@@ -139,12 +158,13 @@ func _build_ui() -> void:
 
 	var right_banner := PanelContainer.new()
 	right_banner.position = Vector2(24, 56)
+	right_banner.visible = false
 	UiTheme.style_panel(right_banner, Color(0.08, 0.11, 0.17, 0.9), UiTheme.COL_BLUE, 3, 10)
 	right_panel.add_child(right_banner)
 	_right_caption = Label.new()
-	_right_caption.text = "STORE PICKUP & CHECKOUT  (Looking calm for now)"
+	_right_caption.text = LABEL_RIGHT_CALM
 	_right_caption.add_theme_color_override("font_color", UiTheme.COL_YELLOW)
-	_right_caption.add_theme_font_size_override("font_size", 15)
+	_right_caption.add_theme_font_size_override("font_size", 14)
 	right_banner.add_child(_right_caption)
 
 	var btn_walk_pickup := Button.new()
@@ -156,16 +176,23 @@ func _build_ui() -> void:
 	right_panel.add_child(btn_walk_pickup)
 
 	# --- FIXED 1ST-PERSON HUD OVERLAY ---
-	# Top-center view indicator
+	# Auto-centered top view indicator pill
+	var top_center := CenterContainer.new()
+	top_center.position = Vector2(0, 10)
+	top_center.size = Vector2(VIEW_WIDTH, 36)
+	top_center.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(top_center)
+
 	var view_pill := PanelContainer.new()
-	view_pill.position = Vector2(VIEW_WIDTH * 0.5 - 145, 12)
-	view_pill.custom_minimum_size = Vector2(290, 34)
-	UiTheme.style_panel(view_pill, Color(0.07, 0.10, 0.16, 0.88), UiTheme.COL_BORDER, 2, 6)
-	add_child(view_pill)
+	view_pill.custom_minimum_size = Vector2(300, 34)
+	view_pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	UiTheme.style_panel(view_pill, Color(0.07, 0.10, 0.16, 0.90), UiTheme.COL_BORDER, 2, 7)
+	top_center.add_child(view_pill)
+
 	_view_label = Label.new()
 	_view_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_view_label.add_theme_color_override("font_color", UiTheme.COL_TEXT)
-	_view_label.add_theme_font_size_override("font_size", 14)
+	_view_label.add_theme_font_size_override("font_size", 13)
 	view_pill.add_child(_view_label)
 
 	# Waiting queue badge (shows if people piled up while you were away)
@@ -176,66 +203,43 @@ func _build_ui() -> void:
 	_queue_badge.visible = false
 	add_child(_queue_badge)
 
-	# Look Left / Look Right buttons
+	# Look Left / Look Right buttons (positioned cleanly above JRPG portrait overhang)
 	_btn_look_left = Button.new()
 	_btn_look_left.text = "<\nA"
-	_btn_look_left.position = Vector2(14, VIEW_HEIGHT * 0.44)
-	_btn_look_left.custom_minimum_size = Vector2(48, 86)
+	_btn_look_left.position = Vector2(14, 232)
+	_btn_look_left.custom_minimum_size = Vector2(48, 82)
 	UiTheme.style_button(_btn_look_left, Color(0.11, 0.16, 0.25, 0.92), UiTheme.COL_YELLOW, 16)
 	_btn_look_left.pressed.connect(func(): _set_view(maxi(0, view_index - 1)))
 	add_child(_btn_look_left)
 
 	_btn_look_right = Button.new()
 	_btn_look_right.text = ">\nD"
-	_btn_look_right.position = Vector2(VIEW_WIDTH - 62, VIEW_HEIGHT * 0.44)
-	_btn_look_right.custom_minimum_size = Vector2(48, 86)
+	_btn_look_right.position = Vector2(VIEW_WIDTH - 62, 232)
+	_btn_look_right.custom_minimum_size = Vector2(48, 82)
 	UiTheme.style_button(_btn_look_right, Color(0.11, 0.16, 0.25, 0.92), UiTheme.COL_YELLOW, 16)
 	_btn_look_right.pressed.connect(func(): _set_view(mini(2, view_index + 1)))
 	add_child(_btn_look_right)
 
-	# Greet prompt button (appears when shopper is at podium)
+	# Greet prompt button (appears over podium front when shopper arrives)
 	_btn_greet = Button.new()
 	_btn_greet.text = "\"What brings you in today?\"  [Space]"
-	_btn_greet.position = Vector2(VIEW_WIDTH * 0.5 - 190, VIEW_HEIGHT - 165)
-	_btn_greet.custom_minimum_size = Vector2(380, 54)
+	_btn_greet.position = Vector2(VIEW_WIDTH * 0.5 - 195, VIEW_HEIGHT - 130)
+	_btn_greet.custom_minimum_size = Vector2(390, 52)
 	UiTheme.style_button(_btn_greet, UiTheme.COL_BLUE, UiTheme.COL_YELLOW, 18)
 	_btn_greet.visible = false
 	_btn_greet.pressed.connect(_on_greet_pressed)
 	add_child(_btn_greet)
 
-	# Dialogue + Routing panel
-	_dialog_panel = PanelContainer.new()
-	_dialog_panel.position = Vector2(76, VIEW_HEIGHT - 290)
-	_dialog_panel.custom_minimum_size = Vector2(VIEW_WIDTH - 152, 204)
-	UiTheme.style_panel(_dialog_panel, Color(0.09, 0.12, 0.18, 0.96), UiTheme.COL_BLUE, 3, 14)
-	_dialog_panel.visible = false
-	add_child(_dialog_panel)
-
-	var dbox := VBoxContainer.new()
-	dbox.add_theme_constant_override("separation", 8)
-	_dialog_panel.add_child(dbox)
-
-	_speaker_label = Label.new()
-	_speaker_label.add_theme_color_override("font_color", UiTheme.COL_YELLOW)
-	_speaker_label.add_theme_font_size_override("font_size", 16)
-	dbox.add_child(_speaker_label)
-
-	_dialog_text = Label.new()
-	_dialog_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_dialog_text.add_theme_color_override("font_color", UiTheme.COL_TEXT)
-	_dialog_text.add_theme_font_size_override("font_size", 15)
-	_dialog_text.custom_minimum_size = Vector2(0, 52)
-	dbox.add_child(_dialog_text)
-
-	_actions_box = VBoxContainer.new()
-	_actions_box.add_theme_constant_override("separation", 6)
-	dbox.add_child(_actions_box)
+	# Reusable JRPG DialogueBox + embedded department routing buttons
+	_dialogue_box = DialogueBoxScript.new()
+	_dialogue_box.visible = false
+	add_child(_dialogue_box)
 
 	_dept_grid = GridContainer.new()
 	_dept_grid.columns = 5
-	_dept_grid.add_theme_constant_override("h_separation", 8)
+	_dept_grid.add_theme_constant_override("h_separation", 6)
 	_dept_grid.add_theme_constant_override("v_separation", 6)
-	_actions_box.add_child(_dept_grid)
+	_dialogue_box.actions_container.add_child(_dept_grid)
 
 	for dept in ShiftState.departments:
 		var b := Button.new()
@@ -246,17 +250,17 @@ func _build_ui() -> void:
 		b.pressed.connect(_on_department_selected.bind(str(dept)))
 		_dept_grid.add_child(b)
 
-	var temptation_row := HBoxContainer.new()
-	temptation_row.add_theme_constant_override("separation", 10)
-	_actions_box.add_child(temptation_row)
+	_temptation_row = HBoxContainer.new()
+	_temptation_row.add_theme_constant_override("separation", 10)
+	_dialogue_box.actions_container.add_child(_temptation_row)
 
 	_btn_fetch_self = Button.new()
-	_btn_fetch_self.text = "\"Wait here, I'll leave the desk and grab it myself\" (Risky)"
+	_btn_fetch_self.text = "\"Wait here, I'll leave the podium and grab it myself\" (Risky)"
 	_btn_fetch_self.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_btn_fetch_self.custom_minimum_size = Vector2(0, 36)
 	UiTheme.style_button(_btn_fetch_self, Color("#4D3518"), UiTheme.COL_YELLOW, 13)
 	_btn_fetch_self.pressed.connect(_on_fetch_self_pressed)
-	temptation_row.add_child(_btn_fetch_self)
+	_temptation_row.add_child(_btn_fetch_self)
 
 	_btn_deliver_item = Button.new()
 	_btn_deliver_item.text = "Hand over item to waiting customer!"
@@ -265,17 +269,19 @@ func _build_ui() -> void:
 	UiTheme.style_button(_btn_deliver_item, UiTheme.COL_GREEN, UiTheme.COL_BORDER, 15)
 	_btn_deliver_item.visible = false
 	_btn_deliver_item.pressed.connect(_on_deliver_item_pressed)
-	_actions_box.add_child(_btn_deliver_item)
+	_dialogue_box.actions_container.add_child(_btn_deliver_item)
+
+	_dialogue_box.pin_bottom(28.0, VIEW_HEIGHT - 68.0, VIEW_WIDTH - 56.0, 208.0)
 
 	# Persistent bottom bar: Always-available "LEAVE DESK" button
 	var bottom_bar := HBoxContainer.new()
-	bottom_bar.position = Vector2(20, VIEW_HEIGHT - 64)
-	bottom_bar.size = Vector2(VIEW_WIDTH - 40, 48)
+	bottom_bar.position = Vector2(20, VIEW_HEIGHT - 58)
+	bottom_bar.size = Vector2(VIEW_WIDTH - 40, 46)
 	bottom_bar.add_theme_constant_override("separation", 12)
 	add_child(bottom_bar)
 
 	var hint := Label.new()
-	hint.text = "[A / D] Look Left & Right   |   [Space] Greet   |   [Tab] Leave Desk"
+	hint.text = "[A / D] Look Left & Right   |   [Space] Greet / Skip Text   |   [Tab] Leave Desk"
 	hint.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	hint.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	hint.add_theme_color_override("font_color", UiTheme.COL_MUTED)
@@ -289,6 +295,7 @@ func _build_ui() -> void:
 	_btn_leave_desk.pressed.connect(func(): ShiftState.enter_floor_mode("store_pickup"))
 	bottom_bar.add_child(_btn_leave_desk)
 
+
 func on_entered_podium() -> void:
 	_set_view(1, true)
 	_refresh_dynamic_visuals()
@@ -298,37 +305,61 @@ func on_entered_podium() -> void:
 		_show_customer_at_podium(_current_customer)
 		_customer_state = "TALKING"
 		_btn_greet.visible = false
-		_dialog_panel.visible = true
-		_speaker_label.text = _current_customer.get("name", "Shopper") + "  (Been waiting...)"
-		_dialog_text.text = "\"Whoa, you actually found the %s?! I thought you quit and walked out the back.\"" % ShiftState.fetch_item_name
 		_dept_grid.visible = false
-		_btn_fetch_self.visible = false
+		_temptation_row.visible = false
 		_btn_deliver_item.visible = true
 		_btn_deliver_item.text = "Hand over %s" % ShiftState.fetch_item_name
+		_show_customer_line(
+			str(_current_customer.get("name", "Shopper")) + "  (Been waiting...)",
+			"\"Whoa, you actually found the %s?! Half the blue shirts here won't even check the back.\"" % ShiftState.fetch_item_name
+		)
 		return
 	# If people piled up while away, bring the next one in faster
 	if _customer_state == "LULL" and ShiftState.waiting_at_door > 0:
 		_state_timer = 0.6
 
+
 func _refresh_dynamic_visuals() -> void:
 	if _right_bg == null:
 		return
 	if ShiftState.pickup_task_active:
-		_right_bg.texture = _tex_pickup_karen
-		_right_caption.text = "STORE PICKUP  —  KAREN IS GLARING AT THE COUNTER (MOD asked for cover!)"
+		_right_bg.texture = _tex_pickup_busy
+		_right_caption.text = LABEL_RIGHT_PICKUP
 		_right_caption.add_theme_color_override("font_color", UiTheme.COL_RED)
 		_btn_look_right.text = ">!\nD"
 	else:
 		_right_bg.texture = _tex_pickup_normal
-		_right_caption.text = "STORE PICKUP & CHECKOUT  (Looking calm for now)"
+		_right_caption.text = LABEL_RIGHT_CALM
 		_right_caption.add_theme_color_override("font_color", UiTheme.COL_YELLOW)
 		_btn_look_right.text = ">\nD"
+
+	_update_view_header_text()
 
 	if ShiftState.waiting_at_door > 0:
 		_queue_badge.text = "WAITING AT DOORS: %d shopper(s)" % ShiftState.waiting_at_door
 		_queue_badge.visible = true
 	else:
 		_queue_badge.visible = false
+
+
+func _update_view_header_text() -> void:
+	if _view_label == null:
+		return
+	match view_index:
+		0:
+			_view_label.text = LABEL_LEFT
+			_view_label.add_theme_color_override("font_color", UiTheme.COL_TEXT)
+		1:
+			_view_label.text = LABEL_CENTER
+			_view_label.add_theme_color_override("font_color", UiTheme.COL_TEXT)
+		2:
+			if ShiftState.pickup_task_active:
+				_view_label.text = LABEL_RIGHT_PICKUP
+				_view_label.add_theme_color_override("font_color", UiTheme.COL_YELLOW)
+			else:
+				_view_label.text = LABEL_RIGHT_CALM
+				_view_label.add_theme_color_override("font_color", UiTheme.COL_TEXT)
+
 
 func _set_view(idx: int, instant: bool = false) -> void:
 	view_index = clampi(idx, 0, 2)
@@ -338,23 +369,19 @@ func _set_view(idx: int, instant: bool = false) -> void:
 		_stage.position.x = _pan_x
 	_btn_look_left.visible = view_index > 0
 	_btn_look_right.visible = view_index < 2
-	match view_index:
-		0:
-			_view_label.text = "LOOKING LEFT: MAIN STORE FLOOR"
-		1:
-			_view_label.text = "CENTER: FRONT DOORS & HOST PODIUM"
-		2:
-			_view_label.text = "LOOKING RIGHT: STORE PICKUP"
+	_update_view_header_text()
+
 	# Only show podium greeting/dialogue when facing Center
 	var at_center := (view_index == 1)
 	if not at_center:
 		_btn_greet.visible = false
-		_dialog_panel.visible = false
+		_dialogue_box.visible = false
 	else:
 		if _customer_state == "WAITING_GREET":
 			_btn_greet.visible = true
-		elif _customer_state == "TALKING":
-			_dialog_panel.visible = true
+		elif _customer_state == "TALKING" or _customer_state == "LEAVING":
+			_dialogue_box.visible = true
+
 
 func _unhandled_input(event: InputEvent) -> void:
 	if not visible:
@@ -368,8 +395,10 @@ func _unhandled_input(event: InputEvent) -> void:
 			KEY_SPACE, KEY_E:
 				if view_index == 1 and _customer_state == "WAITING_GREET":
 					_on_greet_pressed()
+					get_viewport().set_input_as_handled()
 			KEY_TAB:
 				ShiftState.enter_floor_mode("store_pickup")
+
 
 func _process(delta: float) -> void:
 	if not visible:
@@ -388,13 +417,14 @@ func _process(delta: float) -> void:
 			_approach_t += delta * 1.15
 			var t := clampf(_approach_t, 0.0, 1.0)
 			var ease_t := 1.0 - pow(1.0 - t, 3.0)
-			var scale_val := lerpf(0.45, 1.0, ease_t)
-			var w := 170.0 * scale_val
-			var h := 250.0 * scale_val
+			var scale_val := lerpf(0.46, 1.0, ease_t)
+			var w := CUST_FULL_W * scale_val
+			var h := CUST_FULL_H * scale_val
+			var feet_y := lerpf(CUST_DOOR_FEET_Y, CUST_PODIUM_FEET_Y, ease_t)
 			_customer_sprite.size = Vector2(w, h)
-			_customer_sprite.position = Vector2(VIEW_WIDTH * 0.5 - w * 0.5, lerpf(210.0, 225.0, ease_t))
-			_customer_shadow.size = Vector2(w * 0.6, 14.0 * scale_val)
-			_customer_shadow.position = Vector2(VIEW_WIDTH * 0.5 - (w * 0.3), _customer_sprite.position.y + h - 8.0)
+			_customer_sprite.position = Vector2(VIEW_WIDTH * 0.5 - w * 0.5, feet_y - h)
+			_customer_shadow.size = Vector2(w * 0.54, 15.0 * scale_val)
+			_customer_shadow.position = Vector2(VIEW_WIDTH * 0.5 - w * 0.27, feet_y - 10.0 * scale_val)
 			if t >= 1.0:
 				_customer_state = "WAITING_GREET"
 				if view_index == 1:
@@ -404,10 +434,11 @@ func _process(delta: float) -> void:
 			if _state_timer <= 0.0:
 				_customer_sprite.visible = false
 				_customer_shadow.visible = false
-				_dialog_panel.visible = false
+				_dialogue_box.visible = false
 				_customer_state = "LULL"
 				# Natural retail breathing room (shorter if people are queued up)
 				_state_timer = 1.0 if ShiftState.waiting_at_door > 0 else randf_range(2.8, 4.5)
+
 
 func _spawn_next_customer() -> void:
 	_current_customer = ShiftState.get_next_customer()
@@ -418,51 +449,75 @@ func _spawn_next_customer() -> void:
 	_customer_state = "APPROACHING"
 	Sfx.play_door_chime()
 
+
 func _show_customer_at_podium(cust: Dictionary) -> void:
-	var tex_path: String = cust.get("sprite", "res://assets/sprites/customer_cap.png")
-	_customer_sprite.texture = load(tex_path)
-	_customer_sprite.size = Vector2(170, 250)
-	_customer_sprite.position = Vector2(VIEW_WIDTH * 0.5 - 85, 225)
+	var primary_sprite := str(cust.get("sprite", "res://assets/podium/customers/confused_husband.png"))
+	var fallback_sprite := str(cust.get("floor_sprite", "res://assets/sprites/customer_cap.png"))
+	_customer_sprite.texture = ShiftState.safe_load_texture(primary_sprite, fallback_sprite)
+	_customer_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	_customer_sprite.size = Vector2(CUST_FULL_W, CUST_FULL_H)
+	_customer_sprite.position = Vector2(VIEW_WIDTH * 0.5 - CUST_FULL_W * 0.5, CUST_PODIUM_FEET_Y - CUST_FULL_H)
 	_customer_sprite.visible = true
-	_customer_shadow.size = Vector2(102, 14)
-	_customer_shadow.position = Vector2(VIEW_WIDTH * 0.5 - 51, 467)
+	_customer_shadow.size = Vector2(CUST_FULL_W * 0.54, 15.0)
+	_customer_shadow.position = Vector2(VIEW_WIDTH * 0.5 - CUST_FULL_W * 0.27, CUST_PODIUM_FEET_Y - 10.0)
 	_customer_shadow.visible = true
+
+
+func _show_customer_line(speaker_title: String, body_text: String) -> void:
+	var portrait_path := str(_current_customer.get("portrait", ""))
+	var speaker_name := str(_current_customer.get("name", "Shopper"))
+	var voice_id := str(_current_customer.get("voice", Sfx.voice_for_speaker(speaker_name)))
+	_dialogue_box.show_dialogue(speaker_title, body_text, portrait_path, voice_id, false)
+	_dialogue_box.visible = (view_index == 1)
+	_dialogue_box.refresh_layout()
+
 
 func _on_greet_pressed() -> void:
 	Sfx.play_click()
 	_customer_state = "TALKING"
 	_btn_greet.visible = false
-	_dialog_panel.visible = true
-	_speaker_label.text = _current_customer.get("name", "Shopper")
-	_dialog_text.text = "\"" + _current_customer.get("greeting", "...") + "\""
 	_dept_grid.visible = true
-	_btn_fetch_self.visible = true
+	_temptation_row.visible = true
 	_btn_deliver_item.visible = false
+	_show_customer_line(
+		str(_current_customer.get("name", "Shopper")),
+		"\"" + str(_current_customer.get("greeting", "...")) + "\""
+	)
+
 
 func _on_department_selected(dept: String) -> void:
-	var correct_dept: String = _current_customer.get("correct_department", "")
-	var is_right: bool = (dept == correct_dept)
+	var correct_dept := str(_current_customer.get("correct_department", ""))
+	var is_right := (dept == correct_dept)
 	ShiftState.record_route_result(is_right, _current_customer)
 	_dept_grid.visible = false
-	_btn_fetch_self.visible = false
-	_dialog_text.text = "\"" + _current_customer.get("correct_reply" if is_right else "wrong_reply", "Okay.") + "\""
-	_speaker_label.text = _current_customer.get("name", "Shopper") + ("  [ROUTED!]" if is_right else "  [MISROUTED]")
+	_temptation_row.visible = false
+	_btn_deliver_item.visible = false
+	var reply_key := "correct_reply" if is_right else "wrong_reply"
+	var tag := "  [ROUTED!]" if is_right else "  [MISROUTED]"
+	_show_customer_line(
+		str(_current_customer.get("name", "Shopper")) + tag,
+		"\"" + str(_current_customer.get(reply_key, "Okay.")) + "\""
+	)
 	_customer_state = "LEAVING"
-	_state_timer = 2.0
+	_state_timer = 2.6
+
 
 func _on_fetch_self_pressed() -> void:
 	var cust := _current_customer
-	_dialog_panel.visible = false
+	_dialogue_box.visible = false
 	_customer_sprite.visible = false
 	_customer_shadow.visible = false
 	_customer_state = "LULL"
 	_state_timer = 2.0
 	ShiftState.start_fetch_mission(cust)
 
+
 func _on_deliver_item_pressed() -> void:
 	ShiftState.complete_fetch_at_podium()
 	_btn_deliver_item.visible = false
-	_dialog_text.text = "\"You're a lifesaver! Five-star survey, I swear!\""
-	_speaker_label.text = _current_customer.get("name", "Shopper") + "  [DELIVERED!]"
+	_show_customer_line(
+		str(_current_customer.get("name", "Shopper")) + "  [DELIVERED!]",
+		"\"You're an actual lifesaver! Tell your manager you're the only one in here who knows what they're doing!\""
+	)
 	_customer_state = "LEAVING"
-	_state_timer = 2.0
+	_state_timer = 2.6

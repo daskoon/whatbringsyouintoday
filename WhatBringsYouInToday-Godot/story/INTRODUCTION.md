@@ -140,7 +140,7 @@ Before any agent draws a pixel, composes a bar of audio, or writes a line of GDS
 #### SCENE 0.2 — "THIRTY DAYS UNPAID"
 - **Visual Style:** 16-bit pixel art (`480x270`).
 - **Location:** Player's small apartment desk at dusk.
-- **Lighting & Palette:** Deep twilight blue room (`#1A2233`), warm desk lamp puddle on the left, bright cool-white monitor glow illuminating the Player's face as they scroll through the **BlueBox Career Portal** on a **Dull** laptop. A calendar on the wall has days crossed off in red marker (`DAY 1`... `DAY 9`... `DAY 14`).
+- **Lighting & Palette:** Deep twilight blue room (`#1A2233`), warm desk lamp puddle on the left, bright cool-white monitor glow illuminating the Player's bearded face as they scroll through the **BlueBox Career Portal** on a **Dull** laptop. An **OCTOBER** wall calendar has days crossed off in red marker (`OCT 1`... `OCT 9`... `OCT 14`) — just a quiet autumn detail in the background for now.
 - **Animation:** Soft blinking cursor on screen, scrolling job list pixels, subtle dust motes in the lamp light, calendar X-marks animating across a brief 4-second beat.
 - **Audio / BGM / SFX:**
   - *BGM:* `bgm_prologue_fallout.ogg` continues softly.
@@ -197,7 +197,7 @@ Before any agent draws a pixel, composes a bar of audio, or writes a line of GDS
 > *(UI Callout Card #1 slides in cleanly on the side: **RULE 1 — OWN THE PODIUM** — Fixed POV at the front doors; look Left/Center/Right to monitor traffic.)*
 
 **STORE MANAGER (GM)**:  
-"First thing: **you are the anchor.** You stay behind that wooden Host Podium. Right eye on **Store Pickup**, left eye on the main aisles, dead center on those sliding doors. If that podium sits empty, shoppers wander in blind and our **CSAT** tanks. You cool standing in one spot for a shift?"
+"First thing: **you are the anchor.** You stay behind that wooden Host Podium. Right eye on **Store Pickup** and **Tech Bench** — you'll see the twelve waiting chairs lined up over there and usually only two techs behind the counter — left eye on the main aisles, dead center on those sliding doors. If that podium sits empty, shoppers wander in blind and our **CSAT** tanks. You cool standing in one spot for a shift?"
 
 - **Player Choice (Flavor — both advance):**
   - *"After crawling through attics in July? Standing in AC sounds like a vacation."*
@@ -485,15 +485,15 @@ Before any agent draws a pixel, composes a bar of audio, or writes a line of GDS
 "Just... me? At the front door?"
 
 **STORE MANAGER (GM)** *(already glancing at their email monitor)*:  
-"You've got your walkie, you've got the floor team, and **MOD** will be running the sales floor. Oh — and try to start handing out those **Better Buy Card** flyers when you get a chance. Corporate's watching our front-door numbers this week. See you at ten!"
+"You've got your walkie, you've got the floor team, and one of the three of us managers will always be on the floor. Oh — and try to start handing out those **Better Buy Card** flyers when you get a chance. Corporate's watching our front-door numbers this October. See you at ten!"
 
 > *(Quick 16-bit transition beat: Vestibule / Breakroom hallway, 6:02 PM. Dale is slinging his backpack over one shoulder, keys jingling. Portrait: `dale_knowing`.)*
 
 **DALE**:  
-"Guess the GM broke the news, huh? Sorry man — transfer got fast-tracked on Tuesday and they told me not to freak you out until you got your legs under you."
+"Guess the GM finally told you, huh? Sorry man — Store #0189 is ten minutes from my apartment instead of forty-five on the highway. Put in for that transfer eight months ago and the spot finally opened up. They told me not to say anything until you got your legs under you."
 
-**PLAYER** *(half-laughing in disbelief — `player_awkward`)*:  
-"You couldn't have left me a cheat sheet of where all the wires are?"
+**PLAYER** *(genuine, half-smiling through the gut-punch — `player_awkward`)*:  
+"Ten-minute commute? Man, I can't even be mad at that. You earned it. ...Still wish you'd left me a cheat sheet of where all the wires are, though."
 
 **DALE** *(grins, tossing you a slightly beat-up clip-on lanyard or tapping your walkie)*:  
 "You don't need one. You've got the instincts. Just remember the gospel: **stay upfront, say the line, trust the walkie.** Oh — and if anybody tries to drag you into Aisle 4 to look for ink for a printer from 2011?"

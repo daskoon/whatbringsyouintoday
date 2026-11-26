@@ -1,5 +1,7 @@
 extends Control
 
+const DialogueBoxScript := preload("res://scripts/dialogue_box.gd")
+
 const VIEW_WIDTH: float = 960.0
 const VIEW_HEIGHT: float = 656.0
 const PLAYER_SPEED: float = 250.0
@@ -14,6 +16,12 @@ var _npc_layer: Control
 
 var _player_sprite: TextureRect
 var _player_shadow: ColorRect
+var _pushed_cart_sprite: Sprite2D
+var _room_cart_sprite: Sprite2D
+var _alibi_toast_panel: PanelContainer
+var _alibi_toast_label: Label
+var _alibi_toast_timer: float = 0.0
+var _fallback_cart_textures: Dictionary = {}
 var _player_pos: Vector2 = Vector2(480, 480)
 var _walk_target: Vector2 = Vector2(-1, -1)
 var _facing: String = "down"
@@ -22,13 +30,9 @@ var _walk_anim_t: float = 0.0
 var _interact_btn: Button
 var _active_hotspot: Dictionary = {}
 
-# Modal popup for ambushes, shelf checks, pickup counter, etc.
+# Modal overlay + reusable JRPG DialogueBox for ambushes, Rachel pickup, shelf/pallet/vending checks
 var _modal_bg: ColorRect
-var _modal_panel: PanelContainer
-var _modal_portrait: TextureRect
-var _modal_speaker: Label
-var _modal_text: Label
-var _modal_choices: VBoxContainer
+var _floor_dialogue: Control
 var _modal_open: bool = false
 
 var _player_textures: Dictionary = {}
@@ -38,6 +42,7 @@ var _current_hotspots: Array = []
 var _current_npc: Dictionary = {}
 var _npc_node: TextureRect = null
 
+
 func _ready() -> void:
 	clip_contents = true
 	_load_player_textures()
@@ -45,17 +50,19 @@ func _ready() -> void:
 	_build_ui()
 	ShiftState.task_updated.connect(_refresh_room_visuals)
 
+
 func _load_player_textures() -> void:
 	for dir in ["down", "up", "left", "right"]:
-		_player_textures[dir + "_idle"] = load("res://assets/sprites/player_%s_idle.png" % dir)
-		_player_textures[dir + "_walk"] = load("res://assets/sprites/player_%s_walk.png" % dir)
+		_player_textures[dir + "_idle"] = ShiftState.safe_load_texture("res://assets/sprites/player_%s_idle.png" % dir)
+		_player_textures[dir + "_walk"] = ShiftState.safe_load_texture("res://assets/sprites/player_%s_walk.png" % dir)
+
 
 func _define_rooms() -> void:
 	_rooms_config = {
 		"store_pickup": {
-			"title": "STORE PICKUP & FRONT ENTRANCE",
+			"title": "STORE PICKUP, CHECKOUT & TECH BENCH",
 			"bg": "res://assets/rooms/store_pickup.png",
-			"bg_karen": "res://assets/rooms/store_pickup_karen.png",
+			"bg_pickup_active": "res://assets/rooms/store_pickup_karen.png",
 			"walk_bounds": Rect2(70, 230, 820, 350),
 			"doors": [
 				{"label": "<- PORTABLE AUDIO", "target": "portable_audio", "rect": Rect2(10, 320, 120, 120), "spawn": Vector2(820, 400)},
@@ -116,6 +123,7 @@ func _define_rooms() -> void:
 		}
 	}
 
+
 func _build_ui() -> void:
 	_room_bg = TextureRect.new()
 	_room_bg.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
@@ -138,18 +146,26 @@ func _build_ui() -> void:
 	_npc_layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_npc_layer)
 
-	# Blue Shirt Player
+	# Blue Shirt Player (top-down pixel tier)
 	_player_shadow = ColorRect.new()
 	_player_shadow.color = Color(0, 0, 0, 0.45)
 	_player_shadow.size = Vector2(36, 10)
 	_player_shadow.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_player_shadow)
 
+	_pushed_cart_sprite = Sprite2D.new()
+	_pushed_cart_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	_pushed_cart_sprite.scale = Vector2(1.12, 1.12)
+	_pushed_cart_sprite.visible = false
+	add_child(_pushed_cart_sprite)
+
 	_player_sprite = TextureRect.new()
 	_player_sprite.texture = _player_textures["down_idle"]
+	_player_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	_player_sprite.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	_player_sprite.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	_player_sprite.size = Vector2(46, 82)
+	_player_sprite.z_index = 1
 	_player_sprite.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_player_sprite)
 
@@ -165,20 +181,35 @@ func _build_ui() -> void:
 
 	# Unattended Podium warning pill (top-right)
 	_unattended_banner = PanelContainer.new()
-	_unattended_banner.position = Vector2(VIEW_WIDTH - 320, 12)
-	_unattended_banner.custom_minimum_size = Vector2(306, 36)
+	_unattended_banner.position = Vector2(VIEW_WIDTH - 348, 12)
+	_unattended_banner.custom_minimum_size = Vector2(334, 36)
 	UiTheme.style_panel(_unattended_banner, Color(0.45, 0.11, 0.11, 0.92), UiTheme.COL_RED, 3, 7)
 	add_child(_unattended_banner)
 	_unattended_label = Label.new()
 	_unattended_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_unattended_label.add_theme_color_override("font_color", UiTheme.COL_YELLOW)
-	_unattended_label.add_theme_font_size_override("font_size", 14)
+	_unattended_label.add_theme_font_size_override("font_size", 13)
 	_unattended_banner.add_child(_unattended_label)
+
+	# Inner-thought toast banner for stray-cart alibi pickups
+	_alibi_toast_panel = PanelContainer.new()
+	_alibi_toast_panel.position = Vector2(VIEW_WIDTH * 0.5 - 300, 56)
+	_alibi_toast_panel.custom_minimum_size = Vector2(600, 44)
+	_alibi_toast_panel.visible = false
+	_alibi_toast_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	UiTheme.style_panel(_alibi_toast_panel, UiTheme.COL_THOUGHT_BG, UiTheme.COL_GREEN, 2, 8)
+	add_child(_alibi_toast_panel)
+	_alibi_toast_label = Label.new()
+	_alibi_toast_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_alibi_toast_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_alibi_toast_label.add_theme_color_override("font_color", UiTheme.COL_THOUGHT_TEXT)
+	_alibi_toast_label.add_theme_font_size_override("font_size", 13)
+	_alibi_toast_panel.add_child(_alibi_toast_label)
 
 	# Context interact button (bottom center, clear of bottom doorway)
 	_interact_btn = Button.new()
-	_interact_btn.position = Vector2(VIEW_WIDTH * 0.5 - 170, VIEW_HEIGHT - 156)
-	_interact_btn.custom_minimum_size = Vector2(340, 44)
+	_interact_btn.position = Vector2(VIEW_WIDTH * 0.5 - 175, VIEW_HEIGHT - 156)
+	_interact_btn.custom_minimum_size = Vector2(350, 44)
 	UiTheme.style_button(_interact_btn, UiTheme.COL_YELLOW, UiTheme.COL_BORDER, 15)
 	_interact_btn.visible = false
 	_interact_btn.pressed.connect(_trigger_active_hotspot)
@@ -195,55 +226,21 @@ func _build_ui() -> void:
 	hint.add_theme_font_size_override("font_size", 12)
 	hint_panel.add_child(hint)
 
-	# Modal popup for floor ambushes / interactions
+	# Modal backdrop + JRPG DialogueBox for floor interactions & aisle ambushes
 	_modal_bg = ColorRect.new()
-	_modal_bg.color = Color(0.02, 0.03, 0.06, 0.72)
+	_modal_bg.color = Color(0.02, 0.03, 0.06, 0.74)
 	_modal_bg.size = Vector2(VIEW_WIDTH, VIEW_HEIGHT)
 	_modal_bg.visible = false
 	add_child(_modal_bg)
 
-	_modal_panel = PanelContainer.new()
-	_modal_panel.position = Vector2(140, 150)
-	_modal_panel.custom_minimum_size = Vector2(VIEW_WIDTH - 280, 310)
-	UiTheme.style_panel(_modal_panel, UiTheme.COL_PANEL, UiTheme.COL_YELLOW, 3, 18)
-	_modal_bg.add_child(_modal_panel)
+	_floor_dialogue = DialogueBoxScript.new()
+	_modal_bg.add_child(_floor_dialogue)
+	_floor_dialogue.pin_bottom(72.0, 564.0, VIEW_WIDTH - 144.0, 224.0)
 
-	var mroot := VBoxContainer.new()
-	mroot.add_theme_constant_override("separation", 12)
-	_modal_panel.add_child(mroot)
-
-	var mtop := HBoxContainer.new()
-	mtop.add_theme_constant_override("separation", 14)
-	mroot.add_child(mtop)
-
-	_modal_portrait = TextureRect.new()
-	_modal_portrait.custom_minimum_size = Vector2(72, 96)
-	_modal_portrait.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	_modal_portrait.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	mtop.add_child(_modal_portrait)
-
-	var mtext_box := VBoxContainer.new()
-	mtext_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	mtext_box.add_theme_constant_override("separation", 6)
-	mtop.add_child(mtext_box)
-
-	_modal_speaker = Label.new()
-	_modal_speaker.add_theme_color_override("font_color", UiTheme.COL_YELLOW)
-	_modal_speaker.add_theme_font_size_override("font_size", 18)
-	mtext_box.add_child(_modal_speaker)
-
-	_modal_text = Label.new()
-	_modal_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_modal_text.add_theme_color_override("font_color", UiTheme.COL_TEXT)
-	_modal_text.add_theme_font_size_override("font_size", 15)
-	mtext_box.add_child(_modal_text)
-
-	_modal_choices = VBoxContainer.new()
-	_modal_choices.add_theme_constant_override("separation", 8)
-	mroot.add_child(_modal_choices)
 
 func on_entered_floor(room_id: String) -> void:
 	_load_room(room_id, Vector2(480, 485))
+
 
 func _load_room(room_id: String, spawn_pos: Vector2) -> void:
 	ShiftState.current_room = room_id
@@ -256,6 +253,7 @@ func _load_room(room_id: String, spawn_pos: Vector2) -> void:
 	_refresh_room_visuals()
 	_update_player_node()
 
+
 func _refresh_room_visuals() -> void:
 	if _room_bg == null:
 		return
@@ -263,12 +261,13 @@ func _refresh_room_visuals() -> void:
 	if not _rooms_config.has(room_id):
 		room_id = "store_pickup"
 	var cfg: Dictionary = _rooms_config[room_id]
-	_room_title.text = cfg.get("title", room_id)
+	_room_title.text = str(cfg.get("title", room_id))
 
-	var bg_path: String = cfg.get("bg", "")
-	if room_id == "store_pickup" and ShiftState.pickup_task_active and cfg.has("bg_karen"):
-		bg_path = cfg["bg_karen"]
-	_room_bg.texture = load(bg_path)
+	var bg_path := str(cfg.get("bg", ""))
+	var fallback_bg := bg_path
+	if room_id == "store_pickup" and ShiftState.pickup_task_active and cfg.has("bg_pickup_active"):
+		bg_path = str(cfg["bg_pickup_active"])
+	_room_bg.texture = ShiftState.safe_load_texture(bg_path, fallback_bg)
 
 	# Rebuild doorway markers
 	for c in _doors_layer.get_children():
@@ -290,31 +289,64 @@ func _refresh_room_visuals() -> void:
 		c.queue_free()
 	_current_hotspots = _get_hotspots_for_room(room_id)
 	for h in _current_hotspots:
-		var badge := PanelContainer.new()
-		badge.position = h["pos"] - Vector2(75, 42)
-		badge.custom_minimum_size = Vector2(150, 30)
-		UiTheme.style_panel(badge, Color(0.14, 0.11, 0.04, 0.90), UiTheme.COL_YELLOW, 2, 4)
-		var lbl := Label.new()
-		lbl.text = h["tag"]
+		var badge: PanelContainer = PanelContainer.new()
+		var is_cart_hs: bool = (str(h.get("id", "")) == "stray_cart")
+		var bw: float = 208.0 if is_cart_hs else 164.0
+		var pos_v: Vector2 = h["pos"]
+		badge.position = pos_v - Vector2(bw * 0.5, 50.0 if is_cart_hs else 42.0)
+		badge.custom_minimum_size = Vector2(bw, 30)
+		UiTheme.style_panel(
+			badge,
+			Color(0.08, 0.20, 0.14, 0.92) if is_cart_hs else Color(0.14, 0.11, 0.04, 0.90),
+			UiTheme.COL_GREEN if is_cart_hs else UiTheme.COL_YELLOW,
+			2,
+			4
+		)
+		var lbl: Label = Label.new()
+		lbl.text = str(h["tag"])
 		lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		lbl.add_theme_color_override("font_color", UiTheme.COL_YELLOW)
-		lbl.add_theme_font_size_override("font_size", 12)
+		lbl.add_theme_color_override("font_color", UiTheme.COL_GREEN if is_cart_hs else UiTheme.COL_YELLOW)
+		lbl.add_theme_font_size_override("font_size", 11 if is_cart_hs else 12)
 		badge.add_child(lbl)
 		_hotspots_layer.add_child(badge)
 
-	# Rebuild ambush NPC if active in this room
+	# Rebuild ambush NPC & stray alibi cart if active in this room
 	for c in _npc_layer.get_children():
 		c.queue_free()
 	_current_npc = {}
 	_npc_node = null
-	var ambush_id: String = cfg.get("ambush_id", "")
+	_room_cart_sprite = null
+
+	if ShiftState.room_stray_carts.has(room_id) and not ShiftState.pushing_day_cart:
+		var cart_info: Dictionary = ShiftState.room_stray_carts[room_id]
+		var c_type: String = str(cart_info.get("type", "blue_modern"))
+		var c_pos: Vector2 = cart_info.get("pos", Vector2(700, 440))
+		var cart_shadow: ColorRect = ColorRect.new()
+		cart_shadow.color = Color(0.0, 0.0, 0.0, 0.40)
+		cart_shadow.size = Vector2(40, 14)
+		cart_shadow.position = c_pos - Vector2(20, 2)
+		cart_shadow.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_npc_layer.add_child(cart_shadow)
+
+		_room_cart_sprite = Sprite2D.new()
+		_room_cart_sprite.texture = _get_cart_texture_or_fallback(c_type)
+		_room_cart_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		_room_cart_sprite.position = c_pos - Vector2(0, 16)
+		_room_cart_sprite.rotation = -0.22
+		_room_cart_sprite.scale = Vector2(1.15, 1.15)
+		_npc_layer.add_child(_room_cart_sprite)
+	var ambush_id := str(cfg.get("ambush_id", ""))
 	if ambush_id != "" and not ShiftState.triggered_ambushes.has(ambush_id):
 		for a in ShiftState.ambushes_pool:
-			if a.get("id", "") == ambush_id:
+			if str(a.get("id", "")) == ambush_id:
 				_current_npc = a
 				var pos: Vector2 = cfg.get("ambush_pos", Vector2(480, 380))
 				_npc_node = TextureRect.new()
-				_npc_node.texture = load(a.get("sprite", "res://assets/sprites/customer_suit.png"))
+				_npc_node.texture = ShiftState.safe_load_texture(
+					str(a.get("sprite", "res://assets/sprites/customer_suit.png")),
+					"res://assets/sprites/customer_suit.png"
+				)
+				_npc_node.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 				_npc_node.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 				_npc_node.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 				_npc_node.size = Vector2(48, 86)
@@ -328,13 +360,14 @@ func _refresh_room_visuals() -> void:
 				_npc_node.add_child(ex)
 				break
 
+
 func _get_hotspots_for_room(room_id: String) -> Array:
 	var list: Array = []
 	if room_id == "store_pickup" and ShiftState.pickup_task_active:
 		list.append({
-			"id": "karen_pickup",
-			"tag": "! KAREN'S ORDER !",
-			"prompt": "Hand off Karen's Pickup Order [E]",
+			"id": "rachel_pickup",
+			"tag": "! RACHEL'S PICKUP !",
+			"prompt": "Hand off Rachel's Pickup Order [E]",
 			"pos": Vector2(245, 420),
 			"radius": 115.0
 		})
@@ -362,7 +395,19 @@ func _get_hotspots_for_room(room_id: String) -> Array:
 			"pos": Vector2(260, 320),
 			"radius": 100.0
 		})
+	if ShiftState.room_stray_carts.has(room_id) and not ShiftState.pushing_day_cart:
+		var sc_info: Dictionary = ShiftState.room_stray_carts[room_id]
+		var sc_type: String = str(sc_info.get("type", "blue_modern"))
+		var sc_pos: Vector2 = sc_info.get("pos", Vector2(700, 440))
+		list.append({
+			"id": "stray_cart",
+			"tag": "[STRAY CART — GRAB ALIBI]",
+			"prompt": "Grab Stray %s (Walkie Alibi) [E]" % ShiftState.get_cart_type_label(sc_type),
+			"pos": sc_pos,
+			"radius": 105.0
+		})
 	return list
+
 
 func _on_door_clicked(door: Dictionary) -> void:
 	if _modal_open:
@@ -373,11 +418,13 @@ func _on_door_clicked(door: Dictionary) -> void:
 	else:
 		_load_room(door["target"], door["spawn"])
 
+
 func _gui_input(event: InputEvent) -> void:
 	if not visible or _modal_open:
 		return
 	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
 		_walk_target = event.position
+
 
 func _unhandled_input(event: InputEvent) -> void:
 	if not visible or _modal_open:
@@ -386,13 +433,23 @@ func _unhandled_input(event: InputEvent) -> void:
 		if event.keycode == KEY_E or event.keycode == KEY_SPACE:
 			if not _active_hotspot.is_empty():
 				_trigger_active_hotspot()
+				get_viewport().set_input_as_handled()
+
 
 func _process(delta: float) -> void:
 	if not visible:
 		return
-	# Update unattended podium warning
-	var secs := int(ShiftState.unattended_seconds)
-	_unattended_label.text = "PODIUM EMPTY: %ds  |  DOOR QUEUE: %d" % [secs, ShiftState.waiting_at_door]
+	# Update unattended podium warning + Alibi Shield indicator
+	var secs: int = int(ShiftState.unattended_seconds)
+	if ShiftState.pushing_day_cart:
+		_unattended_label.text = "PODIUM EMPTY: %ds  |  ALIBI SHIELD READY!" % secs
+	else:
+		_unattended_label.text = "PODIUM EMPTY: %ds  |  DOOR QUEUE: %d" % [secs, ShiftState.waiting_at_door]
+
+	if _alibi_toast_timer > 0.0:
+		_alibi_toast_timer = maxf(0.0, _alibi_toast_timer - delta)
+		if _alibi_toast_timer <= 0.0 and _alibi_toast_panel != null:
+			_alibi_toast_panel.visible = false
 
 	if _modal_open:
 		return
@@ -438,9 +495,68 @@ func _process(delta: float) -> void:
 	_check_hotspot_proximity()
 	_check_door_proximity()
 
+
 func _update_player_node() -> void:
 	_player_sprite.position = _player_pos - Vector2(23, 72)
 	_player_shadow.position = _player_pos - Vector2(18, 4)
+	if _pushed_cart_sprite == null:
+		return
+	if ShiftState.pushing_day_cart:
+		_pushed_cart_sprite.visible = true
+		_pushed_cart_sprite.texture = _get_cart_texture_or_fallback(ShiftState.pushing_day_cart_type)
+		match _facing:
+			"up":
+				_pushed_cart_sprite.position = _player_pos + Vector2(0.0, -56.0)
+				_pushed_cart_sprite.rotation = 0.0
+				_pushed_cart_sprite.z_index = 0
+			"down":
+				_pushed_cart_sprite.position = _player_pos + Vector2(0.0, 14.0)
+				_pushed_cart_sprite.rotation = PI
+				_pushed_cart_sprite.z_index = 2
+			"right":
+				_pushed_cart_sprite.position = _player_pos + Vector2(38.0, -22.0)
+				_pushed_cart_sprite.rotation = PI * 0.5
+				_pushed_cart_sprite.z_index = 2
+			_:
+				_pushed_cart_sprite.position = _player_pos + Vector2(-38.0, -22.0)
+				_pushed_cart_sprite.rotation = -PI * 0.5
+				_pushed_cart_sprite.z_index = 2
+	else:
+		_pushed_cart_sprite.visible = false
+
+
+func _get_cart_texture_or_fallback(cart_type: String) -> Texture2D:
+	var path: String = ShiftState.get_cart_type_sprite_path(cart_type)
+	var real_tex: Texture2D = ShiftState.safe_load_texture(path)
+	if real_tex != null:
+		return real_tex
+	if _fallback_cart_textures.has(cart_type):
+		return _fallback_cart_textures[cart_type] as Texture2D
+	var img: Image = Image.create(36, 48, false, Image.FORMAT_RGBA8)
+	img.fill(Color(0, 0, 0, 0))
+	var frame_col: Color = Color("#2B72D6")
+	var handle_col: Color = Color("#F7D02C")
+	match cart_type:
+		"flatbed_tv":
+			frame_col = Color("#D9822B")
+			handle_col = Color("#4A5568")
+		"half_kid":
+			frame_col = Color("#319795")
+			handle_col = Color("#2B72D6")
+		"full_5yr":
+			frame_col = Color("#909AA8")
+			handle_col = Color("#2B6CB0")
+		"full_10yr":
+			frame_col = Color("#A87556")
+			handle_col = Color("#718096")
+	# Nose UP (-Y) at y=4, rear handle at bottom (+Y) y=42
+	img.fill_rect(Rect2i(6, 5, 24, 34), Color(frame_col.r, frame_col.g, frame_col.b, 0.85))
+	img.fill_rect(Rect2i(9, 8, 18, 26), Color(0.10, 0.13, 0.18, 0.65))
+	img.fill_rect(Rect2i(5, 39, 26, 5), handle_col)
+	var tex: ImageTexture = ImageTexture.create_from_image(img)
+	_fallback_cart_textures[cart_type] = tex
+	return tex
+
 
 func _check_door_proximity() -> void:
 	for d in _current_room_doors:
@@ -449,19 +565,21 @@ func _check_door_proximity() -> void:
 			_on_door_clicked(d)
 			return
 
+
 func _check_ambush_proximity() -> void:
 	if _current_npc.is_empty():
 		return
 	var cfg: Dictionary = _rooms_config[ShiftState.current_room]
 	var pos: Vector2 = cfg.get("ambush_pos", Vector2(480, 380))
 	if _player_pos.distance_to(pos) < 88.0:
-		var aid: String = _current_npc.get("id", "")
+		var aid := str(_current_npc.get("id", ""))
 		ShiftState.triggered_ambushes[aid] = true
 		_open_ambush_modal(_current_npc)
 		_current_npc = {}
 		if _npc_node:
 			_npc_node.queue_free()
 			_npc_node = null
+
 
 func _check_hotspot_proximity() -> void:
 	_active_hotspot = {}
@@ -475,17 +593,30 @@ func _check_hotspot_proximity() -> void:
 		_interact_btn.text = _active_hotspot["prompt"]
 		_interact_btn.visible = true
 
+
 func _trigger_active_hotspot() -> void:
 	if _active_hotspot.is_empty():
 		return
 	Sfx.play_click()
-	var hid: String = _active_hotspot["id"]
-	if hid == "karen_pickup":
+	var hid := str(_active_hotspot["id"])
+	if hid == "rachel_pickup":
+		var task := ShiftState.get_pickup_task_data()
+		var cust_name := str(task.get("customer_name", "Fed-Up Pickup Customer (Rachel)"))
+		var p_primary := str(task.get("portrait", "res://assets/portraits/frustrated_pickup_regular_angry.png"))
+		var p_fallback := str(task.get("portrait_fallback", "res://assets/portraits/devil_tail_karen_angry.png"))
+		var voice_id := str(task.get("voice", "karen"))
+		var body_line := str(task.get(
+			"pickup_greeting",
+			"\"Excuse me—I've been standing beside twelve miserable people in those Tech Bench waiting chairs listening to your counter phone ring off the hook! Can somebody PLEASE just scan my air fryer pickup?!\"\n\nYou check bin B-14 behind the ringing phones and scan her pickup slip cleanly."
+		))
 		_open_simple_modal(
-			"Store Pickup — Karen",
-			"res://assets/sprites/customer_pink.png",
-			"\"Finally! I've been standing here for THREE whole minutes! Just give me my air fryer.\"\n\nYou scan bin B-14, hand her the box, and survive the glare.",
-			"Hand over order & finish",
+			cust_name,
+			p_primary,
+			p_fallback,
+			voice_id,
+			false,
+			body_line,
+			"Hand over air fryer & finish cover",
 			func():
 				ShiftState.complete_pickup_task()
 				_close_modal()
@@ -493,10 +624,13 @@ func _trigger_active_hotspot() -> void:
 		)
 	elif hid == "check_shelf":
 		_open_simple_modal(
-			"Empty Peg — Not Downstocked!",
-			"res://assets/sprites/player_down_idle.png",
-			"You check the peg for %s... completely empty. Topstock is 14 feet up and nobody downstocked last night.\n\nIt's probably sitting on a pallet in the WAREHOUSE." % ShiftState.fetch_item_name,
-			"Ugh... Head to the Warehouse",
+			"You — Empty Peg (Not Downstocked)",
+			ShiftState.get_player_portrait("neutral"),
+			"",
+			"player",
+			false,
+			"\"Empty peg for the %s. Topstock is fourteen feet up and closing crew didn't downstock a thing last night... Guaranteed it's sitting on a shrink-wrapped pallet in the Warehouse.\"" % ShiftState.fetch_item_name,
+			"Head to the Warehouse",
 			func():
 				ShiftState.advance_fetch_to_warehouse()
 				_close_modal()
@@ -504,9 +638,12 @@ func _trigger_active_hotspot() -> void:
 		)
 	elif hid == "warehouse_pallet":
 		_open_simple_modal(
-			"Warehouse Pallet",
-			"res://assets/sprites/player_down_idle.png",
-			"You tear through three layers of shrink wrap behind the baler and actually find ONE %s!\n\nNow haul it back to the Host Podium before your customer walks out." % ShiftState.fetch_item_name,
+			"You — Warehouse Pallet",
+			ShiftState.get_player_portrait("neutral"),
+			"",
+			"player",
+			false,
+			"\"Three layers of shrink wrap behind the cardboard baler, and—bingo. One %s left. Better sprint this back to the front podium before MOD writes me up.\"" % ShiftState.fetch_item_name,
 			"Grab it & run back to Podium!",
 			func():
 				ShiftState.pickup_fetch_item_from_warehouse()
@@ -515,61 +652,136 @@ func _trigger_active_hotspot() -> void:
 		)
 	elif hid == "vending":
 		_open_simple_modal(
-			"The Hub — Vending Machine",
-			"res://assets/sprites/player_down_idle.png",
-			"The blue Volt-Ade is stuck on coil B4. Your walkie crackles softly:\n\n\"DALE: Don't even think about hiding in The Hub, rookie.\"",
-			"Back to work...",
+			"Internal Monologue — The Hub Vending Machine",
+			ShiftState.get_player_portrait("dead_inside"),
+			ShiftState.get_player_portrait("neutral"),
+			"player",
+			true,
+			"(The blue Volt-Ade is wedged sideways on coil B4 like a load-bearing structural beam. Dale warned me on Day 2 never to trust B4... and if MOD catches me lingering in The Hub while the front stand is empty, that's an instant write-up.)",
+			"Step away from coil B4...",
 			func():
 				ShiftState.add_floor_delay_seconds(5.0)
+				ShiftState.add_walkie(
+					"WAREHOUSE",
+					"Yo Host, saw your shadow by the Hub vending machine—don't put a dollar in B4, that Volt-Ade's been stuck there since September.",
+					"normal"
+				)
 				_close_modal()
 		)
+	elif hid == "stray_cart":
+		var r_id: String = ShiftState.current_room
+		if not ShiftState.room_stray_carts.has(r_id) or ShiftState.pushing_day_cart:
+			return
+		var sc: Dictionary = ShiftState.room_stray_carts[r_id]
+		var c_type: String = str(sc.get("type", "blue_modern"))
+		ShiftState.room_stray_carts.erase(r_id)
+		ShiftState.pushing_day_cart = true
+		ShiftState.pushing_day_cart_type = c_type
+		Sfx.play_cart_roll()
+		var thought_text: String = "Got a cart. If MOD asks why I left the stand, 'bringing a stray cart up front' is bulletproof — plus one less cart out in the freezing lot tonight."
+		if _alibi_toast_label != null and _alibi_toast_panel != null:
+			_alibi_toast_label.text = "(" + thought_text + ")"
+			_alibi_toast_panel.visible = true
+			_alibi_toast_timer = 6.0
+		ShiftState.task_updated.emit()
+		ShiftState.state_updated.emit()
+		_refresh_room_visuals()
+		_update_player_node()
+
 
 func _open_ambush_modal(ambush: Dictionary) -> void:
-	Sfx.play_wrong()
+	Sfx.play_ambush_sting()
 	_modal_open = true
 	_modal_bg.visible = true
-	_modal_portrait.texture = load(ambush.get("sprite", "res://assets/sprites/customer_suit.png"))
-	_modal_speaker.text = "AISLE AMBUSH — " + ambush.get("speaker", "Shopper")
-	_modal_text.text = "\"" + ambush.get("prompt", "Do you work here?") + "\""
-	for c in _modal_choices.get_children():
-		c.queue_free()
-	for ch in ambush.get("choices", []):
-		var b := Button.new()
-		b.text = ch.get("label", "Respond")
-		b.custom_minimum_size = Vector2(0, 42)
-		UiTheme.style_button(b, UiTheme.COL_BLUE, UiTheme.COL_TEXT, 14)
-		b.pressed.connect(_on_ambush_choice.bind(ch))
-		_modal_choices.add_child(b)
+	_floor_dialogue.clear_actions()
 
-func _on_ambush_choice(ch: Dictionary) -> void:
+	var speaker_name := str(ambush.get("speaker", "Shopper"))
+	var p_primary := str(ambush.get("portrait", ""))
+	var p_fallback := str(ambush.get("sprite", "res://assets/sprites/customer_suit.png"))
+	var voice_id := str(ambush.get("voice", Sfx.voice_for_speaker(speaker_name)))
+
+	for ch in ambush.get("choices", []):
+		if ch is Dictionary:
+			var b := Button.new()
+			b.text = str(ch.get("label", "Respond"))
+			b.custom_minimum_size = Vector2(0, 40)
+			UiTheme.style_button(b, UiTheme.COL_BLUE, UiTheme.COL_TEXT, 14)
+			b.pressed.connect(_on_ambush_choice.bind(ambush, ch))
+			_floor_dialogue.actions_container.add_child(b)
+
+	_floor_dialogue.show_dialogue(
+		"AISLE AMBUSH — " + speaker_name,
+		"\"" + str(ambush.get("prompt", "Do you work here?")) + "\"",
+		p_primary,
+		voice_id,
+		false,
+		p_fallback
+	)
+
+
+func _on_ambush_choice(ambush: Dictionary, ch: Dictionary) -> void:
 	var cost := float(ch.get("time_cost", 6))
 	ShiftState.add_floor_delay_seconds(cost)
-	ShiftState.add_walkie("DALE", ch.get("dale_line", "Get back to the door!"), "warn")
-	_modal_text.text = "\"" + ch.get("reply", "Thanks!") + "\"\n\n(Cost you %d seconds while the front podium sat empty!)" % int(cost)
-	for c in _modal_choices.get_children():
-		c.queue_free()
+	var r_sender := str(ch.get("radio_sender", "MOD"))
+	var r_line := str(ch.get("radio_line", "Host, front podium is empty—get back up front!"))
+	ShiftState.add_walkie(r_sender, r_line, "warn")
+
+	_floor_dialogue.clear_actions()
 	var ok := Button.new()
 	ok.text = "Keep moving"
 	ok.custom_minimum_size = Vector2(0, 40)
 	UiTheme.style_button(ok, UiTheme.COL_YELLOW, UiTheme.COL_BORDER, 14)
 	ok.pressed.connect(_close_modal)
-	_modal_choices.add_child(ok)
+	_floor_dialogue.actions_container.add_child(ok)
 
-func _open_simple_modal(title: String, portrait_path: String, body: String, btn_label: String, callback: Callable) -> void:
+	var speaker_name := str(ambush.get("speaker", "Shopper"))
+	var p_primary := str(ambush.get("portrait", ""))
+	var p_fallback := str(ambush.get("sprite", "res://assets/sprites/customer_suit.png"))
+	var voice_id := str(ambush.get("voice", Sfx.voice_for_speaker(speaker_name)))
+
+	_floor_dialogue.show_dialogue(
+		"AISLE AMBUSH — " + speaker_name,
+		"\"" + str(ch.get("reply", "Thanks!")) + "\"\n\n(Cost you %d seconds while the front podium sat empty!)" % int(cost),
+		p_primary,
+		voice_id,
+		false,
+		p_fallback
+	)
+
+
+func _open_simple_modal(
+	title: String,
+	portrait_path: String,
+	portrait_fallback: String,
+	voice_id: String,
+	is_inner_thought: bool,
+	body: String,
+	btn_label: String,
+	callback: Callable
+) -> void:
 	_modal_open = true
 	_modal_bg.visible = true
-	_modal_portrait.texture = load(portrait_path)
-	_modal_speaker.text = title
-	_modal_text.text = body
-	for c in _modal_choices.get_children():
-		c.queue_free()
+	_floor_dialogue.clear_actions()
+
 	var b := Button.new()
 	b.text = btn_label
-	b.custom_minimum_size = Vector2(0, 44)
+	b.custom_minimum_size = Vector2(0, 42)
 	UiTheme.style_button(b, UiTheme.COL_YELLOW, UiTheme.COL_BORDER, 15)
 	b.pressed.connect(callback)
-	_modal_choices.add_child(b)
+	_floor_dialogue.actions_container.add_child(b)
+
+	_floor_dialogue.show_dialogue(
+		title,
+		body,
+		portrait_path,
+		voice_id,
+		is_inner_thought,
+		portrait_fallback
+	)
+
 
 func _close_modal() -> void:
 	_modal_open = false
 	_modal_bg.visible = false
+	if _floor_dialogue:
+		_floor_dialogue.finish_typing()

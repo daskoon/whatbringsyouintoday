@@ -49,3 +49,9 @@ coverage/
 *.pem
 *.key
 *.secret
+
+# Quarantined legacy prototypes & local keystores
+_archive/
+*.keystore
+*.jks
+local.properties

@@ -31,21 +31,39 @@
 
 ---
 
-## 2. Core Gameplay Architecture & Canonical Store Geography
+## 2. Core Gameplay Architecture, Store Geography & Lived Reality
 
 - **Primary Mode — 1st-Person Host Podium (`scenes/podium_view.tscn`):**
   - Fixed-station POV behind the wooden Host Podium facing the front sliding glass entrance doors.
   - **Canonical Podium Orientation (LOCKED — Never Flip Left/Right):**
-    - **LOOK LEFT (`A` / Swipe Left):** Main Sales Floor aisles (`Portable Audio`, `Computers`, `Home Theater`, `Tech Bench`, plus backroom access to `Warehouse` and `The Hub`).
+    - **LOOK LEFT (`A` / Swipe Left):** Main Sales Floor aisles (`Portable Audio`, `Computers`, `Home Theater`, plus backroom access to `Warehouse` and `The Hub`).
     - **CENTER:** Sliding glass `ENTER` doors, approaching shoppers, Host Podium surface.
-    - **LOOK RIGHT (`D` / Swipe Right):** `Store Pickup & Checkout` counters.
-  - Real retail rhythm: natural lulls + sudden surges, cryptic shopper clues (NO cheat department highlights).
-  - **Canonical Walkie-Talkie Rule (Day 1–2 vs. Day 3+):**
-    - **Days 1–2 (Training):** **Dale** stands beside you (except during his 30-min break) and mentors you.
-    - **Day 3+ (Solo Shifts):** **Dale is 100% GONE** after transferring to Store #0189 at the end of Day 2 (no safety net, no off-shift texts — the isolation is deliberate). All Channel 1 walkie answers, location checks, and roasts come strictly from **Floor Coworkers** (`COMPUTERS`, `HOME THEATER`, `PORTABLE AUDIO`, `WAREHOUSE`, `STORE PICKUP`, `TECH BENCH`) and **MOD**.
+    - **LOOK RIGHT (`D` / Swipe Right):** `Store Pickup & Checkout` counters **AND `Tech Bench`** (featuring a **row of ~12 waiting chairs** filled with already-annoyed customers, and usually **only 2 overworked techs** working behind the counter).
+  - **The Core Host Tension (Overqualified & Chained to the Stand):**
+    - As a veteran ex-Field Tech, **you know exactly how to solve customers' tech problems**, *but you aren't allowed to leave the podium* (not even for a bathroom break without risking a write-up).
+    - You hand shoppers off to a **skeleton crew** (**6–7 salespeople** working a floor meant for **12–24**, half of them staring at their phones, **kids running loose around the store**). Sometimes **nobody shows up** (~1 in 5 queued shoppers get ghosted), the **customer boomerangs back to yell at YOU**, the **GM doesn't answer the walkie**, and when a rep *finally* helps, they **lead by pitching the Better Buy Card**.
+  - **Timeline, Management & Progression Without an Arcade Score (LOCKED):**
+    - **October Setting:** Starts quietly in **October** (background calendar/autumn details), then **begins looming** once you settle in as November / Black Friday creeps closer. Include **some genuinely good shifts** (smooth flow, patient shoppers who see you're working solo) so the story has real human contrast, not non-stop misery.
+    - **Three Managers & Off-Shift Texts:** Store #0412 has **3 managers (`GM` + 2 floor managers)**. Once you find your groove, management calls a **team meeting** and praises you as *"the most important person in the store"* — **purely empty praise** while your **Sales-Per-Hour** metric is still tracked (and impossible to move from the front door — the classic "quit role" trap). **One of the 3 managers texts you off-shift** after work.
+    - **No Arcade High Score — Persistent Memory & Allies:** People (returning customers & coworkers) **remember across shifts whether you actually helped them**. Workplace **allies tip you off** about which manager is in a bad mood today or which department is empty.
+  - **Canonical Walkie-Talkie & Dale Rule (Day 1–2 vs. Day 3+):**
+    - **Days 1–2 (Training + Staggered Close):** **Dale** stands beside you during training (except during his 30-min break), **and clocks out 1 hour before your shift ends each day** — giving you real solo playable time at the end of Days 1 & 2 (not all tutorial) and leaving you completely on your own for closing duties. Dale transfers out after Day 2 **because he lives closer to Store #0189 and waited months for the spot** — he earned it and is a genuinely good guy, so losing him feels like a real loss.
+    - **Day 3+ (Solo Shifts & Early Demo Boundary):** **Dale is 100% GONE** (never on walkie, **never texts you off-shift**, never helps close). Channel 1 calls come strictly from the **skeleton-crew Floor Coworkers** and the **3 Managers** (when they bother to answer). **Early Demo Milestone:** Runs from the Prologue through the **end of Day 3** (closing cart collection on your first full solo day).
 - **Secondary Mode — Top-Down Walkable Store (`scenes/floor_view.tscn`):**
-  - Always-available **"Leave Desk"** option (sometimes ordered by MOD, always a tempting mistake).
-  - Walking off-podium triggers retail snowball friction: aisle ambushes, not-downstocked shelves forcing Warehouse runs, chatty coworkers, and escalating Floor/MOD walkie alerts as the front door goes unstaffed.
+  - Always-available **"Leave Desk"** option (sometimes ordered by management, sometimes desperate when nobody answers a customer, sometimes a bathroom/write-up gamble).
+  - Walking off-podium triggers retail snowball friction: aisle ambushes, not-downstocked shelves forcing Warehouse runs, distracted coworkers on phones, kids underfoot, and escalating walkie heat as the front door goes unstaffed.
+- **Third Mode — Nightly Closing Cart Collection (`scenes/cart_lot_view.tscn`):**
+  - **Authorized Last-15-Minutes Relief:** For the **final 15 minutes** of a closing shift, per the **GM**, rounding up carts out front is part of the Host job — **GM or MOD covers the Host Podium** so you are officially sent outside (Dale already left an hour earlier and never helps).
+  - **25 Carts Total & Seek-and-Find:** The store owns **~25 carts total**. Any carts not inside the front bay by close are scattered across the dark, sloped parking lot.
+  - **5 Incompatible Cart Types (Minimum 5 Trips):** None of the 5 types nest/stack with each other:
+    1. **Flatbed TV / Big-Box Carts** (bottom frame only, for giant TVs/appliances).
+    2. **Half-Flat + Kid-Basket Carts** (flat bottom + small upper child basket).
+    3. **Modern Blue Full Shopping Carts** (standard grocery-style blue carts).
+    4. **5-Year-Old Fleet Full Carts** (older full cart geometry — refuses to stack with modern blue or 10-year-old carts).
+    5. **10-Year-Old Fleet Full Carts** (decade-old full cart geometry — refuses to stack with all others).
+  - **Longer Stack = Harder to Push + Dual-Wielding Skill Ceiling:** Stacking matching carts elongates the chain and increases weight/turn inertia. Skilled players can **dual-wield** two incompatible cart stacks at once (one in each hand) to cut down trips at the cost of width, speed, and rapid cold drain.
+  - **Sloped Hill + Runaway Carts + Freezing Metal Handles:** The parking lot sits on a **hill**. Leaving a cart/stack unattended to grab another causes it to **roll downhill** (worsened by wind gusts). Nighttime cold + bare **metal cart handles** freeze your hands numb unless warmed inside the vestibule or between hauls.
+  - **100% Mandatory Sweep (`25/25`):** You **cannot** clock out with even 1 cart left outside — leaving one in the wind guarantees a morning shopper walking in before open tomorrow demanding a manager over a dented car / **insurance claim**.
 
 ---
 
@@ -61,15 +79,15 @@ Do **NOT** blow up tiny top-down overworld sprites to fill the 1st-person podium
    - Dedicated 16-bit SNES/GBA-era narrative pixel art plates & layered animated scenes (`nearest` filter, native `480x270` scaled cleanly to `1280x720` `16:9` landscape for both Desktop and Mobile).
    - Used for story cutscenes: Opening Prologue (smoking **Tech Bench** field van crash, 30-day unpaid job hunt on the **BlueBox Career Portal**, Back-Office Host Interview), End-of-Day-2 Manager Office Transfer Meeting, and future story beats.
    - See `story/INTRODUCTION.md` and `assets/cutscenes/README.md` for full shot lists, animation layers, and palettes.
-3. **Dialogue Portraits (`assets/portraits/`) — JRPG / Anime Style (Staff, Named Regulars & Story Bosses):**
-   - Dramatic, high-res anime-style character renderings displayed on the left/right side of dialogue boxes (a la *Ace Attorney* / *Persona* JRPG dialogue busts) for exaggerated comedic contrast with mundane retail problems.
-   - **Scope:** Reserved for **store staff**, **named recurring regulars**, **story-critical shoppers**, and **mini-bosses** (so an anime portrait sliding in immediately signals a VIP/story moment rather than trying to hand-draw 1,000+ daily shoppers).
-   - Target resolution: `512x640` bust-up (or `512x512`) transparent PNGs, flush to bottom edge, with expression variants where useful (`neutral`, `confused`, `angry`, `dead_inside`, `wry_smile`, `composed`).
+3. **Dialogue Portraits (`assets/portraits/`) — JRPG / Anime Style (Staff & Grounded Everyday People — NO "Bosses"):**
+   - High-res anime/expressive character renderings displayed on the left/right side of dialogue boxes (`512x640` bust-up transparent PNGs, flush to bottom edge).
+   - **HARD TONE RULE — Ordinary People, Never "Bosses" or "Mini-Bosses":** There are **NO "boss customers" or "mini-bosses"** in WBYIT (and no cartoon monster gimmicks like literal devil tails going forward). Even the most furious, entitled, or exhausted shoppers are **ordinary human beings** having a real retail collision.
+   - **Scope:** Reserved for **store staff** (Player, Dale, the **3 Managers: GM + 2 Floor Managers**, recurring Floor Allies), **returning regulars who remember you**, and **story-significant everyday shoppers**.
    - **Protagonist vs. Dale Visual Identity & Progressive Retail Aging (LOCKED):**
-     - **Player (Protagonist):** Rugged, bearded 30s/40s veteran ex-Field Tech (swap from current `dale_neutral.png` design → becomes `player_neutral.png`). **Progressive Grey-Hair Gag:** As days/weeks progress at the Host Podium, the Player's portrait visibly accumulates stress grey hairs (`stage0_fresh` → `stage1_grey_temples` → `stage2_salt_and_pepper`)!
-     - **Dale (Host Trainer, Days 1–2 only):** Younger, clean-shaven, glasses-wearing Blue Shirt prodigy who effortlessly memorized every peg in the building (swap from current `player_neutral.png` design → becomes `dale_neutral.png`).
-   - Cast roster to build out (with intentional demographic diversity across staff & named regulars per §3.1): **Player (Tech Bench Field Polo + Blue Shirt + Grey-Hair Aging Tiers)**, **Dale**, **MOD**, **Store Manager / GM**, **Field Ops Manager Marcus (Phone)**, **Other Driver**, **Named Floor Coworkers**, **Devil-Tail Karen**, **Confused Husband**, **Impatient Parking-Lot Shopper**, **Business Traveler**, **Basement Dad**, **Panicked Aunt**, etc.
-   - See `assets/portraits/README.md` for the full portrait & expression backlog.
+     - **Player (Protagonist):** Rugged, bearded 30s/40s veteran ex-Field Tech (swap from current `dale_neutral.png` design → becomes `player_neutral.png`). **Progressive Grey-Hair Gag:** As October shifts drag on at the Host Podium, the Player's portrait visibly accumulates stress grey hairs (`stage0_fresh` → `stage1_grey_temples` → `stage2_salt_and_pepper`)!
+     - **Dale (Host Trainer, Days 1–2 only):** Younger, clean-shaven, glasses-wearing Blue Shirt who effortlessly memorized every peg in the building (swap from current `player_neutral.png` design → becomes `dale_neutral.png`).
+   - Cast roster to build out (with intentional demographic diversity across staff & named regulars per §3.1): **Player (Tech Bench Field Polo + Blue Shirt + Grey-Hair Aging Tiers)**, **Dale**, **Store Manager (GM)**, **Floor Manager #1 & Floor Manager #2 (the 3-Manager rotation)**, **Field Ops Manager Marcus (Phone)**, **Other Driver**, **Named Floor Coworker Allies**, and **Grounded Returning Shoppers** (`Confused Husband`, `Impatient Parking-Lot Shopper`, `Business Traveler`, `Basement Dad`, `Panicked Aunt`, frustrated Tech Bench waiting-chair customers, etc.).
+   - See `assets/portraits/README.md` and `story/MAYA_CALL_AND_RESEARCH_LEDGER.md` for full character & lore notes.
 4. **Procedural Daily Shoppers — Shared `CustomerDNA` Continuity System (`assets/podium/customers/`, `assets/sprites/`):**
    - To support realistic big-box store volume (~1,000 shoppers/day) without repetition, generic daily shoppers are generated from a single seeded `CustomerDNA` dictionary (body silhouette, skin tone ramp, hair style/color, top, bottoms, mood/expression, accessory, held prop) rendered via modular, anchor-locked pixel-art layers + a 4-tone palette-swap shader.
    - **Podium ↔ Floor Continuity:** Both the 1st-person Host Podium (`CustomerPodiumRig`) and the top-down 8-bit walk-around floor (`CustomerFloorRig`) read the exact same `CustomerDNA` so a customer routed from the front door appears in the exact same outfit and hair/hat on the sales floor.
@@ -87,10 +105,10 @@ Do **NOT** blow up tiny top-down overworld sprites to fill the 1st-person podium
    - **NEVER** bind, weight, or restrict negative archetypes (such as thieves, scammers, or rude shoppers) — or positive archetypes — to any skin tone, age bracket, gender, or style. A shoplifter is equally likely to wear a business suit, athleisure, or a hoodie; a snooty shopper or a total lifesaver can have any background.
 2. **Punch at the *Behavior*, Never the *Identity*:**
    - Comedy and parody target **shared retail absurdities** — ignoring giant aisle signs, asking for "wireless HDMI," returning an ancient toaster without a receipt, holding up a line over an expired coupon, or carrying a mystery Ziploc bag of tangled cables.
-   - Visual comedy comes from **expressions, posture, outfits, and props** (crinkled notes, angry phone screens, tangled cords, sweating over a dead laptop, cartoonish boss flair like Devil-Tail Karen's literal tail) — **NEVER** exaggerated racial/ethnic facial caricatures, mocked accents, or cultural stereotypes.
+   - Visual comedy and tension come from **real human expressions, posture, outfits, and props** (crinkled notes, angry phone screens, tangled cords, rejected credit card flyers, sweating over a dead laptop, fuming in one of the 12 Tech Bench waiting chairs) — **NEVER** cartoon monster/"boss" tropes, exaggerated racial/ethnic facial caricatures, mocked accents, or cultural stereotypes.
 3. **Authentic Everyday Cross-Section (Procedural & Named Cast):**
-   - Modular character kits must include a full, natural spectrum of **skin tones** (6–8 balanced ramps), **hair textures & headwear** (straight, wavy, curly, coils, braids, locs, buns, balding, caps, beanies, headscarves), **ages** (young adults through seniors), and **body types** reflecting an actual metropolitan big-box store crowd.
-   - **Named Cast Balance Audit:** Hand-crafted VIPs, story bosses, recurring regulars, and store staff must be reviewed as a complete roster so neither the "problem customers" nor the "sympathetic characters/staff" skew monolithically toward a single demographic.
+   - Modular character kits must include a full, natural spectrum of **skin tones** (6–8 balanced ramps), **hair textures & headwear** (straight, wavy, curly, coils, braids, locs, buns, balding, caps, beanies, headscarves), **ages** (kids running loose with parents, young adults through seniors), and **body types** reflecting an actual metropolitan big-box store crowd.
+   - **Named Cast Balance Audit:** Hand-crafted recurring regulars and store staff must be reviewed as a complete roster so neither the difficult customers nor the sympathetic allies/staff skew monolithically toward a single demographic.
 
 ---
 
@@ -132,24 +150,26 @@ Split specialized work into focused conversations, each owning its lane without 
 | `assets/audio/sfx/door_whoosh_open.wav`, `door_whoosh_close.wav` | **ezwa** — [Wikimedia Commons: `File:Sliding door of veranda opening.ogg`](https://commons.wikimedia.org/wiki/File:Sliding_door_of_veranda_opening.ogg), layered with pneumatic/servo whoosh synthesized by **Antigravity (AI)** | Public Domain / CC0 |
 | `assets/audio/sfx/walkie_chirp.wav`, `walkie_urgent.wav`, `walkie_roger.wav` | **Oreocooke** — [Wikimedia Commons: `File:Static B.wav`](https://commons.wikimedia.org/wiki/File:Static_B.wav), layered with PTT chirps & roger beep synthesized by **Antigravity (AI)** | CC0 1.0 Public Domain |
 | `assets/audio/muzak/muzak_bossa_aisle.ogg`, `muzak_smooth_electronics.ogg`, `muzak_pa_click_on.wav`, `muzak_pa_click_off.wav` | **Antigravity (AI)** — procedurally composed & ceiling-speaker EQ-filtered via Python/NumPy/SciPy | Original / Project Asset (CC0) |
-| `assets/audio/ambience/fluorescent_hum.ogg` | **Antigravity (AI)** — procedurally synthesized 60/120/180Hz ballast hum & HVAC bed | Original / Project Asset (CC0) |
-| `assets/audio/sfx/door_chime.wav`, `pa_chime.wav`, `scanner_beep.wav`, `cart_roll_1.wav`, `cart_roll_2.wav`, `cart_crash_cart.wav`, `cart_crash_shelf.wav`, `ui_click.wav`, `ui_confirm.wav`, `ui_wrong.wav`, `ambush_sting.wav` | **Antigravity (AI)** — procedurally synthesized retail foley & UI SFX via Python/NumPy/SciPy | Original / Project Asset (CC0) |
+| `assets/audio/ambience/fluorescent_hum.ogg`, `night_lot_wind.wav` | **Antigravity (AI)** — procedurally synthesized 60/120/180Hz ballast hum, HVAC bed, cold October night parking-lot wind gusts & distant highway drone via Python/NumPy/SciPy | Original / Project Asset (CC0) |
+| `assets/audio/sfx/door_chime.wav`, `pa_chime.wav`, `scanner_beep.wav`, `cart_roll_1.wav`, `cart_roll_2.wav`, `cart_roll_loop_single.wav`, `cart_roll_loop_stack.wav`, `cart_squeak_10yr_loop.wav`, `cart_nest_clunk.wav`, `cart_mismatch_clang.wav`, `curb_hop_thud.wav`, `car_dent_alarm.wav`, `tires_screech_firelane.wav`, `car_horn_impatient.wav`, `cart_crash_cart.wav`, `cart_crash_shelf.wav`, `ui_click.wav`, `ui_confirm.wav`, `ui_wrong.wav`, `ambush_sting.wav` | **Antigravity (AI)** — procedurally synthesized retail, modal cart-nesting & parking-lot foley via Python/NumPy/SciPy | Original / Project Asset (CC0) |
 | `assets/audio/voices/voice_*.wav` (`player`, `dale`, `mod`, `karen`, `shopper_low`, `shopper_mid`, `shopper_high`) | **Antigravity (AI)** — formant-filtered "blibby blibbedy" dialogue voice blips via Python/NumPy/SciPy | Original / Project Asset (CC0) |
 
-### Art & Portrait Credits (`assets/podium/`, `assets/portraits/`, `assets/ui/`)
+### Art & Portrait Credits (`assets/podium/`, `assets/portraits/`, `assets/carts/`, `assets/ui/`)
 
 | Asset(s) | Creator / Source | License |
 |---|---|---|
-| `assets/podium/front_doors_pov.png`, `assets/ui/store_map.png` | Existing project backgrounds brand-scrubbed & watermark-cleaned by **Antigravity (AI)** (`SAMSUNG` → `SUNSUNG`, `Pacific Sales` → `Atlantic Appliances`, `Geek Squad` → `Tech Bench`) | Original / Project Asset |
-| `assets/podium/customers/*.png` (`confused_husband`, `impatient_shopper`, `business_traveler`, `basement_dad`, `panicked_aunt`, `devil_tail_karen`) | **Antigravity (AI)** — generated pixel-art 1st-person POV sprites, chroma-keyed & despilled via Python/Pillow/NumPy | Original / Project Asset |
-| `assets/portraits/*.png` (`confused_husband_neutral`, `impatient_shopper_neutral`, `business_traveler_neutral`, `basement_dad_neutral`, `panicked_aunt_neutral`, `devil_tail_karen_angry`, `player_neutral`, `dale_neutral`, `mod_neutral`) | **Antigravity (AI)** — generated JRPG/anime dialogue busts, chroma-keyed & despilled via Python/Pillow/NumPy | Original / Project Asset |
+| `assets/podium/front_doors_pov.png`, `assets/ui/store_map.png`, `assets/rooms/*.png` (`computers`, `home_theater`, `portable_audio`, `store_pickup`, `store_pickup_karen`, `the_hub`, `warehouse`) | Existing project backgrounds brand-scrubbed (`SAMSUNG` → `SUNSUNG`, `Pacific Sales` → `Atlantic Appliances`, `Geek Squad` → `Tech Bench`, upper-left yellow tag removed), Gemini/AI watermarks removed, PC server rack & 4 diverse cashiers pixel-edited by **Antigravity (AI)** | Original / Project Asset |
+| `assets/podium/customers/*.png` (`confused_husband`, `impatient_shopper`, `business_traveler`, `basement_dad`, `panicked_aunt`, `frustrated_pickup_regular`) | **Antigravity (AI)** — generated pixel-art 1st-person POV sprites, chroma-keyed, despilled & grounded (cartoon tail removed) via Python/Pillow/NumPy | Original / Project Asset |
+| `assets/portraits/*.png` (`confused_husband_neutral`, `impatient_shopper_neutral`, `business_traveler_neutral`, `basement_dad_neutral`, `panicked_aunt_neutral`, `frustrated_pickup_regular_angry`, `player_neutral` [swapped bearded veteran], `dale_neutral` [swapped glasses trainer], `mod_neutral`) | **Antigravity (AI)** — generated JRPG/anime dialogue busts, chroma-keyed, despilled & grounded via Python/Pillow/NumPy | Original / Project Asset |
+| `assets/sprites/player_*.png` (8 directional walk/idle frames) | Existing project top-down sprites pixel-edited by **Antigravity (AI)** to match bearded veteran protagonist (no glasses) | Original / Project Asset |
+| `assets/carts/*.png` (`cart_flatbed_tv`, `cart_half_kid`, `cart_blue_modern`, `cart_full_5yr`, `cart_full_10yr`, `car_suv_dark`, `car_sedan_silver`, `car_sedan_red`, `car_hatch_white`, `car_truck_blue`, `prop_orange_delineator`, `prop_curbside_cone_blue`, `prop_autumn_tree`, `prop_bollard`, `prop_light_pole`, `light_pool_radial`, `headlight_cone`) | **Antigravity (AI)** — custom 16-bit top-down pixel art & dynamic night-lighting textures generated via Python/Pillow | Original / Project Asset (CC0) |
 
 
 ---
 
-## 7. Feature Completion Gate ("The Door Problem" 6-Hat Checklist)
+## 7. Feature Completion & Backup Gate ("The Door Problem" 7-Hat Checklist)
 
-Before any feature, sprint, or drop-in asset batch is marked complete by the Orchestrator, it **MUST** pass all 6 checks:
+Before any feature, sprint, canon update, or drop-in asset batch is marked complete by the Orchestrator, it **MUST** pass all 7 checks:
 
 1. **Design & Canon Alignment:** Matches `PROJECT_BIBLE.md` store geography (**Right = Store Pickup**, **Left = Main Sales Floor**), Day 3+ radio rules (Dale 100% gone after Day 2), and data-driven JSON structure.
 2. **Art & Diversity Check:** Correct resolution tier (`nearest` pixel art vs. `512x640` JRPG busts), zero stretched pixels, and compliance with §3.1 Equal-Opportunity Retail Satire & Named Cast balance.
@@ -161,12 +181,15 @@ Before any feature, sprint, or drop-in asset batch is marked complete by the Orc
    - **Safe Data & Save Deserialization:** Strictly parse untrusted/external data via `JSON.parse_string()` with type validation; **NEVER** use `ConfigFile.load()`, `ResourceLoader.load()`, or `Expression` on `user://` save files (prevents Godot `Object` deserialization RCE exploits).
    - **Path Sanitization:** Restrict all dynamic asset loads to whitelisted `res://` directories and save writes strictly to fixed `user://` filenames (zero path traversal).
    - **Platform Least Privilege:** Android export manifest requests zero unnecessary permissions (no camera, contacts, microphone, or external storage permissions).
+7. **GitHub Commit & Offsite Backup (`origin/main`):**
+   - Immediately after passing Hats 1–6 on any meaningful change, verify `git status` contains zero secrets, `.keystore` files, or `_archive/` bloat, create a clear descriptive `git commit`, and `git push origin main` so `github.com/daskoon/whatbringsyouintoday` is always safely backed up offsite.
 
 ---
 
 ## 8. Future Systems Parking Lot (Do NOT Implement Until Specified by Creative Director)
 
-> **Important Note for All Agents:** The Creative Director (Tom) has lived-experience systems planned for later acts beyond the initial Vertical Slice & Intro Arc. **Do NOT invent placeholder mechanics for these prematurely** — keep our architecture modular so they plug in cleanly once specified:
-> - **In-Game Store Security / AP System:** Scope and exact Host gameplay mechanics TBD. *(Distinct from §7 Development Security Review.)*
-> - **Nightly Cart Collection Mini-Game:** Potential end-of-shift / closing-time parking lot cart roundup mini-game; mechanics & feel TBD.
-> - **General Nightly Store-Closing Duties:** Additional end-of-night retail closing routines beyond cart collection; scope TBD.
+> **Important Note for All Agents:** Full call notes and verified Reddit research are preserved in [`story/MAYA_CALL_AND_RESEARCH_LEDGER.md`](story/MAYA_CALL_AND_RESEARCH_LEDGER.md). The Creative Director (Tom) has lived-experience systems planned for later acts beyond the initial Vertical Slice & Intro Arc. **Do NOT invent placeholder mechanics for these prematurely** — keep our architecture modular so they plug in cleanly once specified:
+> - **Store Pickup Phone Mess:** Incoming phone/transfer chaos at Store Pickup; details TBD by Tom.
+> - **In-Game Store Security / AP System:** Post-COVID Host/AP front-door boundary & shrink situations; scope and exact Host gameplay mechanics TBD by Tom. *(Distinct from §7 Development Security Review.)*
+> - **General Nightly Store-Closing Duties:** Additional end-of-night retail closing routines beyond Cart Collection (now promoted to §2 Core Loop); scope TBD by Tom.
+> - **Act 2+ Lived-Experience Beats Ready to Weave In When Scripted:** October calendar creeping toward November/Black Friday, the Team Meeting (*"you're the most important person in the store"* empty praise), Off-Shift Texts from 1 of the 3 Managers, Rigged Sales-Per-Hour ("quit role" KPI), Bathroom Break / Write-Up dilemma, Credit Card Flyer hand-backs, "Just Looking" blame, Tech Bench's ~12 waiting chairs & 2 techs, kids running loose, and Persistent Shopper/Ally Memory across shifts.

@@ -31,12 +31,21 @@ var _clock_player: AudioStreamPlayer
 var _chatter_light_player: AudioStreamPlayer
 var _chatter_busy_player: AudioStreamPlayer
 
+# Dedicated outdoor closing Cart-Lot audio decks
+var _lot_wind_player: AudioStreamPlayer
+var _cart_single_loop_player: AudioStreamPlayer
+var _cart_stack_loop_player: AudioStreamPlayer
+var _cart_squeak_loop_player: AudioStreamPlayer
+var _runaway_cart_loop_player: AudioStreamPlayer
+
 # Timers for GM Muzak forgetfulness & random retail chaos
 var _gm_muzak_timer: Timer
 var _chaos_timer: Timer
 
 # Runtime state
 var _shift_active: bool = false
+var _cart_lot_active: bool = false
+var _manifest_reloaded_for_lot: bool = false
 var _muzak_on: bool = false
 var _muzak_track_idx: int = 0
 var _crowd_level: String = "light"
@@ -86,12 +95,29 @@ func _setup_players() -> void:
 	_chatter_light_player = _make_loop_player("ChatterLightPlayer")
 	_chatter_busy_player = _make_loop_player("ChatterBusyPlayer")
 
+	_lot_wind_player = _make_lot_loop_player("NightLotWindPlayer")
+	_cart_single_loop_player = _make_lot_loop_player("CartSingleLoopPlayer")
+	_cart_stack_loop_player = _make_lot_loop_player("CartStackLoopPlayer")
+	_cart_squeak_loop_player = _make_lot_loop_player("CartSqueakLoopPlayer")
+	_runaway_cart_loop_player = _make_lot_loop_player("RunawayCartLoopPlayer")
+
 
 func _make_loop_player(node_name: String) -> AudioStreamPlayer:
 	var p := AudioStreamPlayer.new()
 	p.name = node_name
-	p.finished.connect(func():
+	p.finished.connect(func() -> void:
 		if _shift_active and p.stream != null:
+			p.play()
+	)
+	add_child(p)
+	return p
+
+
+func _make_lot_loop_player(node_name: String) -> AudioStreamPlayer:
+	var p: AudioStreamPlayer = AudioStreamPlayer.new()
+	p.name = node_name
+	p.finished.connect(func() -> void:
+		if _cart_lot_active and p.stream != null:
 			p.play()
 	)
 	add_child(p)
@@ -113,20 +139,80 @@ func _setup_timers() -> void:
 func _get_stream(path: String, want_loop: bool = false) -> AudioStream:
 	if path.is_empty():
 		return null
-	if _stream_cache.has(path):
-		return _stream_cache[path]
-	if not ResourceLoader.exists(path):
+	if not path.begins_with("res://assets/") or (".." in path):
 		return null
-	var res := load(path)
-	if res is AudioStream:
+	var clean_path: String = path.simplify_path()
+	if not clean_path.begins_with("res://assets/"):
+		return null
+	var cache_key: String = clean_path + ("#loop" if want_loop else "")
+	if _stream_cache.has(cache_key):
+		return _stream_cache[cache_key] as AudioStream
+
+	var res: AudioStream = null
+	if ResourceLoader.exists(clean_path):
+		var loaded: Resource = load(clean_path)
+		if loaded is AudioStream:
+			res = (loaded.duplicate() as AudioStream) if want_loop else (loaded as AudioStream)
+	elif FileAccess.file_exists(clean_path):
+		if clean_path.to_lower().ends_with(".wav"):
+			res = _load_raw_wav_file(clean_path)
+		elif clean_path.to_lower().ends_with(".ogg"):
+			res = AudioStreamOggVorbis.load_from_file(ProjectSettings.globalize_path(clean_path))
+
+	if res != null:
 		if want_loop and res is AudioStreamOggVorbis:
-			res.loop = true
-		_stream_cache[path] = res
+			var ogg: AudioStreamOggVorbis = res as AudioStreamOggVorbis
+			ogg.loop = true
+		elif want_loop and res is AudioStreamWAV:
+			var wav: AudioStreamWAV = res as AudioStreamWAV
+			wav.loop_mode = AudioStreamWAV.LOOP_FORWARD
+			wav.loop_begin = 0
+			var is_16bit: bool = (wav.format == AudioStreamWAV.FORMAT_16_BITS)
+			var bytes_per_frame: int = maxi(1, (2 if is_16bit else 1) * (2 if wav.stereo else 1))
+			wav.loop_end = int(wav.data.size() / bytes_per_frame)
+		_stream_cache[cache_key] = res
 		return res
 	return null
 
 
+func _load_raw_wav_file(res_path: String) -> AudioStreamWAV:
+	var bytes: PackedByteArray = FileAccess.get_file_as_bytes(res_path)
+	if bytes.size() < 44:
+		return null
+	if bytes.slice(0, 4).get_string_from_ascii() != "RIFF" or bytes.slice(8, 12).get_string_from_ascii() != "WAVE":
+		return null
+	var channels: int = 1
+	var sample_rate: int = 44100
+	var bits_per_sample: int = 16
+	var pcm_data: PackedByteArray = PackedByteArray()
+	var pos: int = 12
+	var total_len: int = bytes.size()
+	while pos + 8 <= total_len:
+		var chunk_id: String = bytes.slice(pos, pos + 4).get_string_from_ascii()
+		var chunk_size: int = int(bytes.decode_u32(pos + 4))
+		var data_start: int = pos + 8
+		if chunk_id == "fmt " and data_start + 16 <= total_len:
+			channels = maxi(1, int(bytes.decode_u16(data_start + 2)))
+			sample_rate = maxi(8000, int(bytes.decode_u32(data_start + 4)))
+			bits_per_sample = int(bytes.decode_u16(data_start + 14))
+		elif chunk_id == "data" and data_start < total_len:
+			var end_idx: int = mini(total_len, data_start + chunk_size)
+			pcm_data = bytes.slice(data_start, end_idx)
+			break
+		pos = data_start + chunk_size + (chunk_size % 2)
+	if pcm_data.is_empty():
+		return null
+	var stream: AudioStreamWAV = AudioStreamWAV.new()
+	stream.format = AudioStreamWAV.FORMAT_16_BITS if bits_per_sample >= 16 else AudioStreamWAV.FORMAT_8_BITS
+	stream.mix_rate = sample_rate
+	stream.stereo = (channels >= 2)
+	stream.data = pcm_data
+	return stream
+
+
 func _next_sfx_player() -> AudioStreamPlayer:
+	if _sfx_pool.is_empty():
+		return null
 	for p in _sfx_pool:
 		if not p.playing:
 			return p
@@ -135,17 +221,57 @@ func _next_sfx_player() -> AudioStreamPlayer:
 	return p
 
 
+func _resolve_audio_entry(key: String, want_ambience_first: bool = false) -> Dictionary:
+	var amb_table: Dictionary = _manifest.get("ambience", {})
+	var sfx_table: Dictionary = _manifest.get("sfx", {})
+	if want_ambience_first and amb_table.has(key):
+		var a_val: Dictionary = amb_table[key]
+		return a_val
+	if sfx_table.has(key):
+		var s_val: Dictionary = sfx_table[key]
+		return s_val
+	if amb_table.has(key):
+		var a_val2: Dictionary = amb_table[key]
+		return a_val2
+	if not _manifest_reloaded_for_lot:
+		_manifest_reloaded_for_lot = true
+		_load_manifest()
+		amb_table = _manifest.get("ambience", {})
+		sfx_table = _manifest.get("sfx", {})
+		if want_ambience_first and amb_table.has(key):
+			var ar: Dictionary = amb_table[key]
+			return ar
+		if sfx_table.has(key):
+			var sr: Dictionary = sfx_table[key]
+			return sr
+		if amb_table.has(key):
+			var ar2: Dictionary = amb_table[key]
+			return ar2
+	# Candidate direct paths if manifest has not been updated yet
+	var candidates: Array[String] = [
+		"res://assets/audio/sfx/%s.wav" % key,
+		"res://assets/audio/sfx/%s.ogg" % key,
+		"res://assets/audio/ambience/%s.ogg" % key,
+		"res://assets/audio/ambience/%s.wav" % key
+	]
+	for cand in candidates:
+		if ResourceLoader.exists(cand) or FileAccess.file_exists(cand):
+			return {"path": cand, "volume_db": -13.0}
+	return {}
+
+
 func play_sfx(sfx_id: String, pitch_jitter: float = 0.0, volume_offset_db: float = 0.0) -> void:
 	if DisplayServer.get_name() == "headless":
 		return
-	var sfx_table: Dictionary = _manifest.get("sfx", {})
-	if not sfx_table.has(sfx_id):
+	var entry: Dictionary = _resolve_audio_entry(sfx_id, false)
+	if entry.is_empty():
 		return
-	var entry: Dictionary = sfx_table[sfx_id]
-	var stream := _get_stream(str(entry.get("path", "")))
+	var stream: AudioStream = _get_stream(str(entry.get("path", "")))
 	if stream == null:
 		return
-	var p := _next_sfx_player()
+	var p: AudioStreamPlayer = _next_sfx_player()
+	if p == null:
+		return
 	p.stream = stream
 	p.volume_db = float(entry.get("volume_db", -12.0)) + volume_offset_db
 	p.pitch_scale = 1.0 + (_rng.randf_range(-pitch_jitter, pitch_jitter) if pitch_jitter > 0.0 else 0.0)
@@ -231,6 +357,8 @@ func set_crowd_level(level: String) -> void:
 			target_busy = -60.0
 			target_clock = clock_base
 
+	if _chatter_light_player == null and _chatter_busy_player == null and _clock_player == null:
+		return
 	var tw := create_tween().set_parallel(true)
 	if _chatter_light_player:
 		tw.tween_property(_chatter_light_player, "volume_db", target_light, 1.4)
@@ -497,3 +625,175 @@ func play_scanner_beep(volume_offset_db: float = 0.0) -> void:
 
 func play_pa_chime(volume_offset_db: float = 0.0) -> void:
 	play_sfx("pa_chime", 0.01, volume_offset_db)
+
+
+# ==============================================================================
+# OUTDOOR CLOSING CART-LOT MULTI-LAYERED AUDIO ENGINE
+# ==============================================================================
+
+func start_cart_lot_audio() -> void:
+	if DisplayServer.get_name() == "headless":
+		return
+	# Pause indoor chatter/Muzak & retail timers while outside in the dark lot
+	stop_shift_audio()
+	_cart_lot_active = true
+
+	var wind_entry: Dictionary = _resolve_audio_entry("night_lot_wind", true)
+	if not wind_entry.is_empty() and _lot_wind_player != null:
+		var wind_stream: AudioStream = _get_stream(str(wind_entry.get("path", "")), true)
+		if wind_stream != null:
+			_lot_wind_player.stream = wind_stream
+			_lot_wind_player.volume_db = float(wind_entry.get("volume_db", -15.5))
+			_lot_wind_player.pitch_scale = 1.0
+			if not _lot_wind_player.playing:
+				_lot_wind_player.play()
+
+	_prime_lot_loop_deck(_cart_single_loop_player, "cart_roll_loop_single", "cart_roll_1")
+	_prime_lot_loop_deck(_cart_stack_loop_player, "cart_roll_loop_stack", "cart_roll_2")
+	_prime_lot_loop_deck(_cart_squeak_loop_player, "cart_squeak_10yr_loop", "")
+	_prime_lot_loop_deck(_runaway_cart_loop_player, "cart_roll_loop_stack", "cart_roll_loop_single")
+
+
+func _prime_lot_loop_deck(player: AudioStreamPlayer, primary_key: String, fallback_key: String) -> void:
+	if player == null:
+		return
+	var entry: Dictionary = _resolve_audio_entry(primary_key, false)
+	if entry.is_empty() and not fallback_key.is_empty():
+		entry = _resolve_audio_entry(fallback_key, false)
+	if entry.is_empty():
+		return
+	var stream: AudioStream = _get_stream(str(entry.get("path", "")), true)
+	if stream == null:
+		return
+	player.stream = stream
+	player.volume_db = -55.0
+	player.pitch_scale = 1.0
+	if player.playing:
+		player.stop()
+
+
+func stop_cart_lot_audio(resume_indoor: bool = true) -> void:
+	_cart_lot_active = false
+	var lot_players: Array[AudioStreamPlayer] = [
+		_lot_wind_player,
+		_cart_single_loop_player,
+		_cart_stack_loop_player,
+		_cart_squeak_loop_player,
+		_runaway_cart_loop_player
+	]
+	for p in lot_players:
+		if p != null and p.playing:
+			p.stop()
+	if resume_indoor and DisplayServer.get_name() != "headless" and not _shift_active:
+		start_shift_audio(_crowd_level)
+
+
+func update_cart_push_audio(
+	speed_ratio: float,
+	total_held_carts: int,
+	has_10yr_cart: bool,
+	runaway_speed_ratio: float
+) -> void:
+	if DisplayServer.get_name() == "headless" or not _cart_lot_active:
+		return
+	var spd: float = clampf(speed_ratio, 0.0, 1.0)
+	var runaway_spd: float = clampf(runaway_speed_ratio, 0.0, 1.0)
+
+	# 1. Single cart caster/frame rolling bed: -42 dB stopped -> -11 dB moving, pitch 0.80 -> 1.24
+	if _cart_single_loop_player != null and _cart_single_loop_player.stream != null:
+		if total_held_carts >= 1 and spd > 0.015:
+			if not _cart_single_loop_player.playing:
+				_cart_single_loop_player.volume_db = -42.0
+				_cart_single_loop_player.play()
+			var target_single_db: float = lerpf(-42.0, -11.0, spd)
+			var target_single_pitch: float = lerpf(0.80, 1.24, spd)
+			_cart_single_loop_player.volume_db = lerpf(_cart_single_loop_player.volume_db, target_single_db, 0.22)
+			_cart_single_loop_player.pitch_scale = lerpf(_cart_single_loop_player.pitch_scale, target_single_pitch, 0.22)
+		else:
+			if _cart_single_loop_player.playing:
+				_cart_single_loop_player.volume_db = lerpf(_cart_single_loop_player.volume_db, -42.0, 0.25)
+				_cart_single_loop_player.pitch_scale = lerpf(_cart_single_loop_player.pitch_scale, 0.80, 0.25)
+				if total_held_carts <= 0 and _cart_single_loop_player.volume_db <= -41.0:
+					_cart_single_loop_player.stop()
+
+	# 2. Multi-cart wire-basket & wheel-train clatter: silent at 1 cart, -20 dB at 2 -> -6.5 dB at 6+
+	if _cart_stack_loop_player != null and _cart_stack_loop_player.stream != null:
+		if total_held_carts >= 2 and spd > 0.02:
+			if not _cart_stack_loop_player.playing:
+				_cart_stack_loop_player.volume_db = -44.0
+				_cart_stack_loop_player.play()
+			var stack_t: float = clampf(float(total_held_carts - 2) / 4.0, 0.0, 1.0)
+			var full_stack_db: float = lerpf(-20.0, -6.5, stack_t)
+			var target_stack_db: float = lerpf(-38.0, full_stack_db, spd)
+			var target_stack_pitch: float = lerpf(0.90, 1.18, clampf(spd * 0.72 + stack_t * 0.28, 0.0, 1.0))
+			_cart_stack_loop_player.volume_db = lerpf(_cart_stack_loop_player.volume_db, target_stack_db, 0.20)
+			_cart_stack_loop_player.pitch_scale = lerpf(_cart_stack_loop_player.pitch_scale, target_stack_pitch, 0.20)
+		else:
+			if _cart_stack_loop_player.playing:
+				_cart_stack_loop_player.volume_db = lerpf(_cart_stack_loop_player.volume_db, -52.0, 0.28)
+				if _cart_stack_loop_player.volume_db <= -48.0:
+					_cart_stack_loop_player.stop()
+
+	# 3. 10-Yr ancient cart wobbly squeaky wheel loop
+	if _cart_squeak_loop_player != null and _cart_squeak_loop_player.stream != null:
+		if has_10yr_cart and spd > 0.08:
+			if not _cart_squeak_loop_player.playing:
+				_cart_squeak_loop_player.volume_db = -36.0
+				_cart_squeak_loop_player.play()
+			var target_sq_db: float = lerpf(-21.0, -10.5, spd)
+			var target_sq_pitch: float = lerpf(0.92, 1.24, spd)
+			_cart_squeak_loop_player.volume_db = lerpf(_cart_squeak_loop_player.volume_db, target_sq_db, 0.22)
+			_cart_squeak_loop_player.pitch_scale = lerpf(_cart_squeak_loop_player.pitch_scale, target_sq_pitch, 0.22)
+		else:
+			if _cart_squeak_loop_player.playing:
+				_cart_squeak_loop_player.volume_db = lerpf(_cart_squeak_loop_player.volume_db, -52.0, 0.30)
+				if _cart_squeak_loop_player.volume_db <= -48.0:
+					_cart_squeak_loop_player.stop()
+
+	# 4. Runaway unattended cart accelerating downhill in the dark
+	if _runaway_cart_loop_player != null and _runaway_cart_loop_player.stream != null:
+		if runaway_spd > 0.05:
+			if not _runaway_cart_loop_player.playing:
+				_runaway_cart_loop_player.volume_db = -38.0
+				_runaway_cart_loop_player.play()
+			var target_run_db: float = lerpf(-26.0, -8.5, runaway_spd)
+			var target_run_pitch: float = lerpf(0.88, 1.34, runaway_spd)
+			_runaway_cart_loop_player.volume_db = lerpf(_runaway_cart_loop_player.volume_db, target_run_db, 0.22)
+			_runaway_cart_loop_player.pitch_scale = lerpf(_runaway_cart_loop_player.pitch_scale, target_run_pitch, 0.22)
+		else:
+			if _runaway_cart_loop_player.playing:
+				_runaway_cart_loop_player.volume_db = lerpf(_runaway_cart_loop_player.volume_db, -52.0, 0.28)
+				if _runaway_cart_loop_player.volume_db <= -48.0:
+					_runaway_cart_loop_player.stop()
+
+
+func _play_lot_sfx_or_fallback(primary_id: String, fallback_id: String, pitch_jitter: float = 0.04, volume_offset_db: float = 0.0) -> void:
+	var entry: Dictionary = _resolve_audio_entry(primary_id, false)
+	if not entry.is_empty():
+		play_sfx(primary_id, pitch_jitter, volume_offset_db)
+	elif not fallback_id.is_empty():
+		play_sfx(fallback_id, pitch_jitter, volume_offset_db)
+
+
+func play_cart_nest_clunk(volume_offset_db: float = 0.0) -> void:
+	_play_lot_sfx_or_fallback("cart_nest_clunk", "cart_crash_cart", 0.05, volume_offset_db)
+
+
+func play_cart_mismatch_clang(volume_offset_db: float = 0.0) -> void:
+	_play_lot_sfx_or_fallback("cart_mismatch_clang", "cart_crash_shelf", 0.06, volume_offset_db)
+
+
+func play_curb_hop(volume_offset_db: float = 0.0) -> void:
+	_play_lot_sfx_or_fallback("curb_hop_thud", "cart_roll_1", 0.05, volume_offset_db)
+
+
+func play_car_dent_alarm(volume_offset_db: float = 0.0) -> void:
+	_play_lot_sfx_or_fallback("car_dent_alarm", "ambush_sting", 0.02, volume_offset_db)
+
+
+func play_firelane_screech(volume_offset_db: float = 0.0) -> void:
+	_play_lot_sfx_or_fallback("tires_screech_firelane", "cart_crash_shelf", 0.03, volume_offset_db)
+
+
+func play_car_horn(volume_offset_db: float = 0.0) -> void:
+	_play_lot_sfx_or_fallback("car_horn_impatient", "ui_wrong", 0.04, volume_offset_db)

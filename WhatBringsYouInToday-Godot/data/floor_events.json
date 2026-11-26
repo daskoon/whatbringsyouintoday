@@ -4,20 +4,24 @@
       "id": "hdmi_wifi",
       "speaker": "Aisle Customer",
       "sprite": "res://assets/sprites/customer_suit.png",
+      "portrait": "res://assets/portraits/business_traveler_neutral.png",
+      "voice": "shopper_mid",
       "room": "portable_audio",
-      "prompt": "Hey! Do you work here? ...Wait, obviously you do. Quick question: which of these HDMI cables gives me faster Wi-Fi?",
+      "prompt": "Hey! Do you work here? ...Wait, blue shirt, obviously you do. Nobody over here looked up from their phone—quick question: which of these HDMI cables gives me faster Wi-Fi?",
       "choices": [
         {
-          "label": "Explain politely (burns time)",
+          "label": "Explain HDMI vs. Wi-Fi politely (burns time)",
           "time_cost": 12,
-          "reply": "Ohhh, so it's NOT the gold-plated one? Wait, let me call my son real quick...",
-          "dale_line": "Why are you giving a lecture in Portable Audio? Door's empty."
+          "reply": "Ohhh, so it's NOT the gold-plated one? Wait, hold on, let me call my son on speakerphone real quick...",
+          "radio_sender": "MOD",
+          "radio_line": "Host, why am I watching you give a cable lecture in Portable Audio? The front podium is completely empty!"
         },
         {
-          "label": "\"Let me radio a specialist\" (bail fast)",
+          "label": "\"Let me radio a floor advisor\" (bail fast)",
           "time_cost": 4,
-          "reply": "Okay, I'll wait right here! Don't forget about me!",
-          "dale_line": "Smooth escape. Now get back up front before MOD notices."
+          "reply": "Okay, I'll wait right here by the ChatterPucks! Just tell them I don't want a credit card, I just need a cord!",
+          "radio_sender": "WAREHOUSE",
+          "radio_line": "Clean escape, Host. Two shoppers just walked in the front doors looking around—hustle back to the stand."
         }
       ]
     },
@@ -25,20 +29,24 @@
       "id": "printer_ink_trap",
       "speaker": "Lost Shopper",
       "sprite": "res://assets/sprites/customer_cap.png",
+      "portrait": "res://assets/portraits/basement_dad_neutral.png",
+      "voice": "shopper_low",
       "room": "computers",
-      "prompt": "Excuse me! I need ink for my printer. No, I don't know the model. It's... beige? I bought it at Mears in 2011.",
+      "prompt": "Excuse me! I need ink for my printer. No, I don't know the model. It's... beige? I bought it at Mears in 2011 and nobody in Computers is around.",
       "choices": [
         {
-          "label": "Try to look it up together (burns time)",
+          "label": "Try to look up the cartridge together (burns time)",
           "time_cost": 14,
-          "reply": "Wait, maybe it's an H-Pee? Or a Cousin? Let me scroll through 400 photos of my dog...",
-          "dale_line": "Mears in 2011?! Brother, abandon ship and come back to the podium!"
+          "reply": "Wait, maybe it's an H-Pee? Or a Cousin? Hang on, let me scroll past 400 photos of my dog...",
+          "radio_sender": "COMPUTERS",
+          "radio_line": "Bro, never make eye contact near the ink wall! MOD's pacing by Checkout asking why nobody's greeting at the door."
         },
         {
-          "label": "Point to ink wall & keep moving",
+          "label": "Point to the cartridge lookup chart & keep moving",
           "time_cost": 4,
-          "reply": "Alright, I'll check the numbers! Thanks!",
-          "dale_line": "Good call not getting sucked into the Mears printer vortex."
+          "reply": "Alright, I'll check the numbers! Thanks for actually stopping for two seconds!",
+          "radio_sender": "MOD",
+          "radio_line": "Host, keep moving—you're supposed to be planted at the front doors, not covering Computers."
         }
       ]
     }
@@ -46,10 +54,19 @@
   "management_tasks": [
     {
       "id": "cover_pickup",
-      "title": "MOD: Cover Store Pickup (Karen waiting)",
+      "title": "MOD TASK: Cover Store Pickup (Rachel waiting)",
+      "customer_name": "Fed-Up Pickup Customer (Rachel)",
       "room": "store_pickup",
-      "radio_call": "MOD: Host, Pickup is slammed and Karen's tapping her foot. Can you leave the desk for a sec and hand off her order?",
-      "complete_line": "MOD: Appreciate it, Host! Now hustle back to the front doors."
+      "portrait": "res://assets/portraits/frustrated_pickup_regular_angry.png",
+      "portrait_fallback": "res://assets/portraits/devil_tail_karen_angry.png",
+      "sprite": "res://assets/podium/customers/frustrated_pickup_regular.png",
+      "sprite_fallback": "res://assets/podium/customers/devil_tail_karen.png",
+      "voice": "karen",
+      "radio_sender": "MOD",
+      "radio_call": "Host, Pickup phones are ringing off the hook and a regular's fuming right beside the twelve Tech Bench waiting chairs. Step off the stand for thirty seconds and hand off her order!",
+      "pickup_greeting": "\"Excuse me—I've been standing beside twelve miserable people in those Tech Bench waiting chairs listening to your counter phone ring off the hook! Can somebody PLEASE just scan my air fryer pickup?!\"\n\nYou check bin B-14 behind the ringing phones and scan her pickup slip cleanly.",
+      "complete_sender": "MOD",
+      "complete_line": "Appreciate the cover at Pickup, Host. Rachel's headed out—hustle right back to the front doors."
     }
   ]
 }

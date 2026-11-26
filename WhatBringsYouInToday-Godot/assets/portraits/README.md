@@ -8,8 +8,10 @@ Target spec per [`PROJECT_BIBLE.md`](../../PROJECT_BIBLE.md): `512x640` bust-up 
    - **Dale (Trainer, Days 1–2 only):** Younger, clean-shaven, glasses-wearing Blue Shirt prodigy (swap current `player_neutral.png` → `dale_neutral.png`).
 2. **Progressive Retail Stress Grey Hairs (Player):**
    - As the campaign progresses, the Player's hair/beard progressively gains grey hairs (`stage0_fresh` → `stage1_grey_temples` → `stage2_salt_and_pepper`).
-3. **Named Cast Diversity (`PROJECT_BIBLE.md` §3.1):**
-   - All 9 initial busts were light-skinned; intentionally cast diverse skin tones, hair textures, and ages across **Store Manager (GM)**, **Field Ops Manager Marcus**, **Other Driver**, **Named Floor Coworkers**, and upcoming regulars/bosses.
+3. **Named Cast Diversity & Grounded Tone (`PROJECT_BIBLE.md` §3 & §3.1):**
+   - **NO "boss" customers or "mini-bosses"** (and no literal cartoon devil tails going forward) — every customer is an ordinary everyday person.
+   - Store leadership has **3 Managers (`GM` + 2 Floor Managers)**.
+   - All 9 initial busts were light-skinned; intentionally cast diverse skin tones, hair textures, and ages across the **3 Managers**, **Field Ops Manager Marcus**, **Other Driver**, **Named Floor Coworker Allies**, and upcoming returning regulars.
 
 ## Existing Portraits (In Folder — Pending Player ↔ Dale Swap)
 - `player_neutral.png` *(swap with `dale_neutral.png` so Player = bearded veteran)*
