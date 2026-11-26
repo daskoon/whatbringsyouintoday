@@ -14,6 +14,9 @@ const VIEW_HEIGHT: float = 656.0
 const WORLD_W: float = 1920.0
 const WORLD_H: float = 1440.0
 
+## Parked for potential future winter act per Creative Director (keeps code intact without active meter/buttons)
+const ENABLE_COLD_HANDS_MECHANIC: bool = false
+
 const CART_ORDER: Array[String] = [
 	"flatbed_tv",
 	"half_kid",
@@ -602,14 +605,18 @@ func _build_hud() -> void:
 	add_child(_gust_banner)
 
 	_gust_label = Label.new()
-	_gust_label.text = "OCTOBER WIND GUST!  •  Handles Freezing  •  Watch Loose Carts!"
+	_gust_label.text = (
+		"OCTOBER WIND GUST!  •  Handles Freezing  •  Watch Loose Carts!"
+		if ENABLE_COLD_HANDS_MECHANIC
+		else "OCTOBER WIND GUST!  •  Watch Unattended Carts on the Hill!"
+	)
 	_gust_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_gust_label.add_theme_color_override("font_color", Color("#BEE3F8"))
 	_gust_label.add_theme_font_size_override("font_size", 12)
 	_gust_banner.add_child(_gust_label)
 
 	_toast_panel = PanelContainer.new()
-	_toast_panel.position = Vector2(VIEW_WIDTH * 0.5 - 260.0, 524.0)
+	_toast_panel.position = Vector2(VIEW_WIDTH * 0.5 - 260.0, 524.0 if ENABLE_COLD_HANDS_MECHANIC else 552.0)
 	_toast_panel.custom_minimum_size = Vector2(520.0, 34.0)
 	_toast_panel.visible = false
 	_toast_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -623,10 +630,11 @@ func _build_hud() -> void:
 	_toast_label.add_theme_font_size_override("font_size", 13)
 	_toast_panel.add_child(_toast_label)
 
-	# --- BOTTOM BAR: HAND WARMTH + HELD HANDS CONTROLS + LOCK DOORS ---
+	# --- BOTTOM BAR: HELD HANDS CONTROLS + LOCK DOORS (Cold-Hands Meter Parked via ENABLE_COLD_HANDS_MECHANIC) ---
+	var bot_h: float = 74.0 if ENABLE_COLD_HANDS_MECHANIC else 48.0
 	var bot_panel: PanelContainer = PanelContainer.new()
-	bot_panel.position = Vector2(8.0, VIEW_HEIGHT - 82.0)
-	bot_panel.size = Vector2(VIEW_WIDTH - 16.0, 74.0)
+	bot_panel.position = Vector2(8.0, VIEW_HEIGHT - (bot_h + 8.0))
+	bot_panel.size = Vector2(VIEW_WIDTH - 16.0, bot_h)
 	UiTheme.style_panel(bot_panel, Color(0.06, 0.09, 0.15, 0.93), UiTheme.COL_BLUE, 2, 6)
 	add_child(bot_panel)
 
@@ -636,6 +644,7 @@ func _build_hud() -> void:
 
 	var warmth_row: HBoxContainer = HBoxContainer.new()
 	warmth_row.add_theme_constant_override("separation", 10)
+	warmth_row.visible = ENABLE_COLD_HANDS_MECHANIC
 	bot_vbox.add_child(warmth_row)
 
 	var warmth_title: Label = Label.new()
@@ -693,6 +702,7 @@ func _build_hud() -> void:
 	_btn_act_warm = Button.new()
 	_btn_act_warm.text = "[R] Rub Hands"
 	_btn_act_warm.custom_minimum_size = Vector2(130.0, 32.0)
+	_btn_act_warm.visible = ENABLE_COLD_HANDS_MECHANIC
 	UiTheme.style_button(_btn_act_warm, Color("#244A47"), UiTheme.COL_TEXT, 12)
 	_btn_act_warm.pressed.connect(_on_action_warm_r)
 	act_row.add_child(_btn_act_warm)
@@ -957,7 +967,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			elif ke.keycode == KEY_X:
 				_on_action_split_x()
 				get_viewport().set_input_as_handled()
-			elif ke.keycode == KEY_R:
+			elif ke.keycode == KEY_R and ENABLE_COLD_HANDS_MECHANIC:
 				_on_action_warm_r()
 				get_viewport().set_input_as_handled()
 			elif ke.keycode == KEY_L:
@@ -1052,7 +1062,12 @@ func _on_action_secondary_q() -> void:
 					_bog_pull_active = true
 					_bog_pull_timer = 0.35
 				Sfx.play_cart_nest_clunk(-2.0)
-				_show_toast("DUAL-WIELDING! Hauling 2 stacks — wider footprint & 2.1x cold drain!", 3.2)
+				_show_toast(
+					"DUAL-WIELDING! Hauling 2 stacks — wider footprint & 2.1x cold drain!"
+					if ENABLE_COLD_HANDS_MECHANIC
+					else "DUAL-WIELDING! Hauling 2 incompatible stacks — wider lane footprint & heavier drag!",
+					3.2
+				)
 			_max_stack_pushed = maxi(_max_stack_pushed, _primary_count + _secondary_count)
 			_refresh_lot_hud()
 		else:
@@ -1797,6 +1812,23 @@ func _open_finale_modal(day_n: int) -> void:
 
 func _update_hand_warmth_and_breath(delta: float) -> void:
 	var in_vest: bool = _is_inside_vestibule(_player_pos)
+	if not ENABLE_COLD_HANDS_MECHANIC:
+		_hand_warmth = 100.0
+		_numb_shiver_timer = 0.0
+		_rub_hands_timer = 0.0
+		if not in_vest:
+			_breath_timer -= delta
+			if _breath_timer <= 0.0:
+				_breath_timer = 2.6
+				var fdir0: Vector2 = _forward_vec(_heading_angle)
+				_breath_puffs.append({
+					"pos": _player_pos + Vector2(0.0, -34.0) + fdir0 * 8.0,
+					"vel": fdir0 * 12.0 + _slope_dir * (26.0 if _wind_gust_active else 9.0) + Vector2(0.0, -8.0),
+					"life": 1.15,
+					"max_life": 1.15
+				})
+		return
+
 	var n_cfg: Dictionary = _get_night_cfg(ShiftState.current_day)
 	var night_cold: float = float(n_cfg.get("cold_mult", 1.0))
 	var gust_mult: float = 1.45 if _wind_gust_active else 1.0

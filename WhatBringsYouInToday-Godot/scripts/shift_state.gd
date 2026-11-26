@@ -534,7 +534,7 @@ func set_mode(new_mode: String, start_room: String = "store_pickup") -> void:
 			csat_score = mini(100, csat_score + refund)
 			add_walkie(
 				"HOST",
-				"Back up front — spotted a stray %s abandoned back in the aisle, wheeled it up to the front bay so nobody trips." % cart_label,
+				"Back up front — spotted a stray %s left back there, wheeled it up to the front bay on my way back." % cart_label,
 				"normal"
 			)
 			add_walkie(
@@ -542,16 +542,7 @@ func set_mode(new_mode: String, start_room: String = "store_pickup") -> void:
 				"...Alright, fair enough. Good catch. Just stay planted at the podium now.",
 				"normal"
 			)
-		else:
-			add_walkie(
-				"HOST",
-				"Wheeled that stray %s into the front bay — 1 less cart to haul in the cold tonight. (Vestibule Bay: %d/%d)" % [
-					cart_label,
-					carts_in_vestibule,
-					TOTAL_STORE_CARTS
-				],
-				"normal"
-			)
+		# If nobody was calling you out on walkie yet, quietly park the cart in the bay (+1 banked for tonight, zero manager nagging!)
 	else:
 		Sfx.play_click()
 		if prev_mode == "FLOOR" and was_gone >= 22.0:

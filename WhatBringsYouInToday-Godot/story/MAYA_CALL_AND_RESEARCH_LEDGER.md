@@ -97,15 +97,14 @@
 
 > **Source:** Tom's direct lived experience as a Front Door Host. Every detail below is canon for the Early Demo.
 
-### A. Early Demo Boundary & Dale's Staggered Shift
+### A. Early Demo Boundary & Dale's Earlier Scheduled Shift
 - **Early Demo Scope:** Runs from the **Prologue** through the **end of Day 3** (the player's first full solo day as Host), with **Cart Collection on all 3 nights** escalating gradually from Day 1 → Day 2 → Day 3.
-- **Dale Leaves 1 Hour Early (Days 1 & 2):**
-  - Instead of only getting Dale's 30-minute break to actually play on Days 1 & 2 (which would feel like "all tutorial and barely any playing"), **Dale clocks out an hour before the player** on training days.
-  - That gives the player a real solo playable stretch at the end of each shift — **and explains why Dale NEVER helps with nightly cart collection**.
-- **Daytime 1-Cart "Mario Mushroom" Alibi Loop (Walk-Around Mode ↔ Night Lot Balance):**
-  - While off-podium in walk-around mode during the day, the player can grab **1 stray cart at a time** and push it back up front on their return trip.
-  - **The Alibi Shield ("Like a Magic Mushroom Against a Goomba"):** When the GM/MOD gets on the walkie asking *"Where were you?!"*, walking back up with a cart gives you an airtight excuse (*"Saw a cart left over yonder, was grabbing it for a customer / bringing it back up front"*), **absorbing the manager heat/penalty**.
-  - **Day-vs-Night Tradeoff:** Every cart accounted for and returned during the day means **1 fewer cart scattered in the lot at night** — or you can say *"fuck the carts"* all day and haul every single one in during the freezing `8:45 PM` sweep.
+- **Dale Works an Earlier Scheduled Shift (Days 1 & 2 — NOT Slacking Off):**
+  - Dale is **NOT** skating out on work or ducking duties — he simply has an **earlier scheduled shift** than the player, so **his shift ends and he clocks out on time 1 hour before you do**.
+  - That gives the player a real solo playable stretch at the end of Days 1 & 2 (instead of feeling like all tutorial and only a 30-min break) — **and naturally explains why Dale isn't there to help with nightly cart collection**.
+- **Daytime 1-Cart "Mario Mushroom" Alibi Loop (100% Optional — Zero Daytime Manager Nagging):**
+  - **The GM/MOD does NOT care or nag about carts during the day** — management only cares that all 25 carts are inside the store at the end of the night. If you're busy or don't feel like messing with carts all day, you can ignore them completely and clean them all up at night.
+  - **Optional Bonus:** If you *want* to grab **1 stray cart at a time** while already walking around during the day, wheeling it back up front acts like a **Mario Super Mushroom** if a manager walkies asking *"Where were you?!"* (*"Saw a cart over yonder, was bringing it back up front"*) — **and** every cart brought in during the day is **1 fewer cart** waiting outside at night.
 
 ### B. Nightly Cart Collection — Lived-Experience Mechanics, Lot Geography & PTSD Events
 1. **Last 15 Minutes of the Day (Authorized Desk Relief):**
@@ -143,8 +142,9 @@
    - Cars in the lot occasionally start up, back out, and move through the lanes.
    - **The Curb Rule:** You **cannot go up a raised sidewalk curb with more than 1 cart** (`1` single cart can be muscled up a curb; a `2+` cart stack MUST use the flush crosswalk ramp!).
    - **The Fire-Lane Asshole Event:** Right before closing, some asshole who *HAS* to get into the store before lockup **just to buy a fucking computer mouse** speeds into the lot, **cuts you off**, and **parks right in the Fire Lane blocking the flush ramp** — screwing up your multi-cart entry into the vestibule until he leaves (or forcing you to break off single carts over the curb!).
-8. **Biting Night Cold + Freezing Metal Handles:**
-   - Collecting carts at night in the cold means gripping **freezing bare metal carts**, making your **hands go numb/freezing** out in the dark wind.
+8. **Biting Night Cold + Freezing Metal Handles (Atmosphere Active; Temperature Meter Parked for Future State):**
+   - Lived memory: collecting carts at night in the cold (especially in winter) meant gripping freezing bare metal handles.
+   - **Creative Director Ruling:** Keep it simple — **park/disable the active hand-warmth / rub-hands meter** (`ENABLE_COLD_HANDS_MECHANIC = false` in `cart_lot_view.gd`, preserved in code if ever wanted for a future winter act) so the lot focuses purely on the carts, hill, cars, and curb/ramp chaos.
 9. **100% Mandatory Sweep ("Go Get ALL of Them — Or Insurance Claim Tomorrow"):**
    - You **cannot** leave even a single cart out in the lot (`25/25` required — *"if you don't get all the carts, fuck you go get them all out of the lot"*).
    - **Why:** Leave even **one** cart out overnight, the wind blows it across the sloped lot, and a morning shopper out there before open is **100% marching inside before the store even opens** demanding to speak to a manager about a dented car and an **insurance claim**.
