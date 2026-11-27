@@ -148,3 +148,23 @@
 9. **100% Mandatory Sweep ("Go Get ALL of Them — Or Insurance Claim Tomorrow"):**
    - You **cannot** leave even a single cart out in the lot (`25/25` required — *"if you don't get all the carts, fuck you go get them all out of the lot"*).
    - **Why:** Leave even **one** cart out overnight, the wind blows it across the sloped lot, and a morning shopper out there before open is **100% marching inside before the store even opens** demanding to speak to a manager about a dented car and an **insurance claim**.
+
+---
+
+## 7. Playtest #1 Refinements — Cart Lot v2 & "Three Trainwrecks" Rule (Direct from Tom)
+
+1. **Full-Screen Lot & De-Cluttered HUD (Writer's Room Slang != On-Screen Text):**
+   - Hide the right-hand Walkie-Talkie panel during Cart Collection so the lot gets the full `1280x720` widescreen; surface urgent radio lines only as brief earpiece subtitles.
+   - Show **only the total count (`6 / 25`)** — drop the 5 per-type breakdown boxes, drop weird floating status tags like `BOGGED`, and **never** put director/gamer shorthand like *"Dual-Wield"* literally on UI buttons.
+   - **Lock 2nd-Hand Cart Pushing Until Later (e.g., Day 5+):** A brand-new Host on Days 1–3 shouldn't be hauling two separate cart rows one-handed from jump street; keep the Night 3 out-and-back slog intact!
+   - **Realistic Uneven Fleet Mix (`25` Total):** Not `5/5/5/5/5` — skew realistically (e.g., `2` TV Flatbeds, `3` Half-Flat Kid Carts, `10` Modern Blues, `6` 5-Yr Greys, `4` 10-Yr Squeakers).
+2. **Hybrid Controls (On-Foot Walk + Cart Tank Steering) & Shrinking Catch Ring QTE:**
+   - **Hybrid Steering:** Normal directional walking when empty-handed (`0` carts); **Tank Steering** (`Up` = push forward, `Down` = pull back, `Left/Right` = turn the cart nose) once holding a cart/stack. Virtual floating left thumbstick + minimal right-thumb context button for Mobile Landscape.
+   - **No Free Sprint Exploit — Use the "Willie Makeit" Shrinking Catch Ring Instead:**
+     - Leaving a cart on open sloped asphalt only triggers a runaway roll **~20–25% of the time** (lulling the player into a false sense of security most of the time).
+     - When bad-luck RNG triggers a rollaway, a thin semi-transparent **shrinking circle** closes in on the cart as you turn away. Reach the circle and tap the cart (Mobile) or press `[E]`/`Space` (PC) for a quick **hustle-lunge save** (diegetic handle grab, no arcade ding).
+     - Miss the circle and the cart rolls away in a **non-homing random caster drift direction** (NOT a Porsche-seeking missile — might curve into an empty stall or grass, might line up on a car).
+3. **Velocity-Threshold Car Hits & "Three Trainwrecks" Write-Ups (Modular, Not Hardcoded):**
+   - **Minor Tap = Fine:** If a cart is right next to a car and bumps a tire/mirror at low speed, *big whoop, shit happens* — zero alarm, zero punishment. Everyday retail friction (minor bumps, trying to calm down an angry customer, ignoring carts during the day) is **never** punished so the game stays fun to play.
+   - **Monumental Trainwrecks Only (`3 Trainwrecks = Fired`):** Only egregious, monumental screw-ups (like a runaway cart building full downhill steam and shattering a taillight/setting off an alarm, or straight-up negligence/antagonizing customers — kept modular for future scenarios, not a closed hardcoded list) earn a formal **Write-Up**.
+   - **No Skip-the-Work Exploit:** Even if you smash a car in the lot, you **still have to finish bringing in all `25/25` carts** — and *then* get hauled into an **impromptu `9:05 PM` GM "WTF" Office Write-Up** before clocking out (`3` monumental trainwrecks across a run = terminated).

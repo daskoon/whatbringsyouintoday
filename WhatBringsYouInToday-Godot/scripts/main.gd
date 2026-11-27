@@ -3,6 +3,8 @@ extends Control
 var _podium_view: Control
 var _floor_view: Control
 var _cart_lot_view: Control
+var _viewport_holder: Control
+var _radio_panel: PanelContainer
 var _prev_mode: String = ""
 
 var _clock_label: Label
@@ -89,37 +91,37 @@ func _build_shell() -> void:
 	btn_map.pressed.connect(_toggle_map)
 	top_row.add_child(btn_map)
 
-	# --- LEFT GAME VIEWPORT (960 x 656) ---
-	var viewport_holder := Control.new()
-	viewport_holder.position = Vector2(0, 64)
-	viewport_holder.size = Vector2(960, 656)
-	viewport_holder.clip_contents = true
-	add_child(viewport_holder)
+	# --- LEFT GAME VIEWPORT (960 x 656 indoors, expands to full 1280 x 656 in CART_LOT) ---
+	_viewport_holder = Control.new()
+	_viewport_holder.position = Vector2(0, 64)
+	_viewport_holder.size = Vector2(960, 656)
+	_viewport_holder.clip_contents = true
+	add_child(_viewport_holder)
 
 	var podium_scene: PackedScene = load("res://scenes/podium_view.tscn")
 	_podium_view = podium_scene.instantiate()
-	viewport_holder.add_child(_podium_view)
+	_viewport_holder.add_child(_podium_view)
 
 	var floor_scene: PackedScene = load("res://scenes/floor_view.tscn")
 	_floor_view = floor_scene.instantiate()
 	_floor_view.visible = false
-	viewport_holder.add_child(_floor_view)
+	_viewport_holder.add_child(_floor_view)
 
 	var cart_lot_scene: PackedScene = load("res://scenes/cart_lot_view.tscn")
 	_cart_lot_view = cart_lot_scene.instantiate()
 	_cart_lot_view.visible = false
-	viewport_holder.add_child(_cart_lot_view)
+	_viewport_holder.add_child(_cart_lot_view)
 
 	# --- RIGHT WALKIE-TALKIE PANEL (320 x 656) ---
-	var radio_panel := PanelContainer.new()
-	radio_panel.position = Vector2(960, 64)
-	radio_panel.size = Vector2(320, 656)
-	UiTheme.style_panel(radio_panel, Color("#151C2B"), UiTheme.COL_BLUE, 3, 12)
-	add_child(radio_panel)
+	_radio_panel = PanelContainer.new()
+	_radio_panel.position = Vector2(960, 64)
+	_radio_panel.size = Vector2(320, 656)
+	UiTheme.style_panel(_radio_panel, Color("#151C2B"), UiTheme.COL_BLUE, 3, 12)
+	add_child(_radio_panel)
 
 	var radio_vbox := VBoxContainer.new()
 	radio_vbox.add_theme_constant_override("separation", 10)
-	radio_panel.add_child(radio_vbox)
+	_radio_panel.add_child(radio_vbox)
 
 	var radio_header := HBoxContainer.new()
 	radio_header.add_theme_constant_override("separation", 10)
@@ -239,6 +241,19 @@ func _on_mode_changed(new_mode: String) -> void:
 	var is_floor: bool = (new_mode == "FLOOR")
 	var is_lot: bool = (new_mode == "CART_LOT")
 
+	if is_lot:
+		if _radio_panel != null:
+			_radio_panel.visible = false
+		if _viewport_holder != null:
+			_viewport_holder.size = Vector2(1280, 656)
+		if _cart_lot_view != null:
+			_cart_lot_view.size = Vector2(1280, 656)
+	else:
+		if _viewport_holder != null:
+			_viewport_holder.size = Vector2(960, 656)
+		if _radio_panel != null:
+			_radio_panel.visible = true
+
 	_podium_view.visible = is_podium
 	_floor_view.visible = is_floor
 	_cart_lot_view.visible = is_lot
@@ -297,6 +312,8 @@ func _refresh_hud() -> void:
 
 func _on_walkie_received(entry: Dictionary) -> void:
 	_append_walkie_entry(entry)
+	if _cart_lot_view != null and _cart_lot_view.visible:
+		_cart_lot_view.on_earpiece_message(entry)
 
 
 func _append_walkie_entry(entry: Dictionary) -> void:
@@ -358,7 +375,7 @@ func _on_radio_floor_pressed() -> void:
 			_:
 				ShiftState.add_walkie(
 					"STORE PICKUP",
-					("All 25 carts are in! Come lock the doors!" if rem <= 0 else "%d carts still out in the dark. Dual-wield with [Q] if you want fewer trips, just watch your hands freezing!" % rem),
+					("All 25 carts are in! Come lock the doors!" if rem <= 0 else "%d carts still out in the dark — check the far stalls and grass berm!" % rem),
 					"warn" if rem > 0 else "normal"
 				)
 		return

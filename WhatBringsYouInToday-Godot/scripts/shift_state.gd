@@ -11,6 +11,7 @@ var ambushes_pool: Array = []
 var management_tasks: Array = []
 
 const TOTAL_STORE_CARTS: int = 25
+const MAX_TRAINWRECK_STRIKES: int = 3
 
 const CART_TYPE_LABELS: Dictionary = {
 	"flatbed_tv": "Flatbed TV Cart",
@@ -50,6 +51,10 @@ var sales_per_hour: int = 0
 
 # Progressive retail stress grey-hair aging tier (0 = fresh, 1 = grey1, 2 = grey2)
 var player_aging_stage: int = 0
+
+# Modular HR "Three Trainwrecks" Write-Up Ledger
+var trainwreck_strikes: int = 0
+var trainwreck_history: Array[Dictionary] = []
 
 # Podium / Customer state
 var customer_index: int = 0
@@ -261,7 +266,8 @@ func _process(delta: float) -> void:
 	if _clock_accum >= 4.0:
 		_clock_accum -= 4.0
 		if mode == "CART_LOT":
-			shift_minutes = mini(1259, shift_minutes + 1)
+			if shift_minutes < 1259:
+				shift_minutes += 1
 		else:
 			shift_minutes += 1
 		state_updated.emit()
@@ -586,16 +592,28 @@ func start_cart_lot_night(night_num: int = -1) -> void:
 	_clock_accum = 0.0
 	_closing_triggered_today = true
 
+	mode = "CART_LOT"
+	mode_changed.emit("CART_LOT")
+	task_updated.emit()
+	state_updated.emit()
+
 	add_walkie(
 		"MOD",
 		"Host, I've got the podium for the last fifteen minutes. Get out front and bring all twenty-five carts inside before lockup — wind's picking up on that hill, do NOT leave one out there for a morning insurance claim.",
 		"urgent"
 	)
 
-	mode = "CART_LOT"
-	mode_changed.emit("CART_LOT")
-	task_updated.emit()
+
+func record_trainwreck(code: String, description: String) -> int:
+	trainwreck_strikes = mini(MAX_TRAINWRECK_STRIKES, trainwreck_strikes + 1)
+	trainwreck_history.append({
+		"day": current_day,
+		"time": format_clock(),
+		"code": code,
+		"description": description
+	})
 	state_updated.emit()
+	return trainwreck_strikes
 
 
 func start_daytime_shift(day_num: int) -> void:

@@ -3,9 +3,9 @@
 [ext_resource type="Script" path="res://scripts/cart_lot_view.gd" id="1"]
 
 [node name="CartLotView" type="Control"]
-custom_minimum_size = Vector2(960, 656)
+custom_minimum_size = Vector2(1280, 656)
 layout_mode = 3
 anchors_preset = 0
-offset_right = 960.0
+offset_right = 1280.0
 offset_bottom = 656.0
 script = ExtResource("1")

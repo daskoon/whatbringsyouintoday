@@ -1,21 +1,26 @@
 extends Control
 
-## Deep Top-Down Sloped Night Parking-Lot Cart Collection Engine (Store #0412)
-## Models Creative Director Tom's lived closing routine:
-## - 1920x1440 sloped hill lot rendered in a dedicated SubViewport (night CanvasModulate + PointLight2D + additive blooms)
-## - 6-inch concrete sidewalk curb vs. single flush ADA crosswalk ramp
-## - 5 incompatible cart fleet geometries (25 total store inventory) + articulated lever-arm stack physics
-## - Dual-wielding ([E] front stack + [Q] left-hip tow), [X] 1-cart curb-hop split, [R] hand-warming
-## - Gravity + October wind gusts, runaway cart car-dent alarms, departing cars, & the 8:53 PM Wireless-Mouse Fire-Lane SUV
+## Deep Top-Down Sloped Night Parking-Lot Cart Collection Engine — Cart Lot v2 (Store #0412)
+## - Full-screen 1280x656 night lot SubViewport + 1-line earpiece radio subtitle strip
+## - Hybrid controls: directional on-foot walk + true shopping-cart tank steering + floating left-half virtual thumbstick
+## - Realistic skewed 25-cart fleet (2 Flatbed, 3 Half-Kid, 10 Blue, 6 5-Yr, 4 10-Yr) & 6-inch curb rule
+## - ~24% organic rollaway + shrinking Catch Ring QTE + non-homing curved caster veer
+## - Home-stretch (>=20/25) Wireless-Mouse SUV blockade, 145px/s smash threshold, & 9:05 PM GM "Three Trainwrecks" HR Write-Up
 
 const CONFIG_PATH: String = "res://data/cart_lot_config.json"
-const VIEW_WIDTH: float = 960.0
+const VIEW_WIDTH: float = 1280.0
 const VIEW_HEIGHT: float = 656.0
 const WORLD_W: float = 1920.0
 const WORLD_H: float = 1440.0
 
 ## Parked for potential future winter act per Creative Director (keeps code intact without active meter/buttons)
 const ENABLE_COLD_HANDS_MECHANIC: bool = false
+
+const QTE_PRE_CREEP_SEC: float = 0.65
+const QTE_RING_DURATION_SEC: float = 2.35
+const QTE_RING_MAX_RADIUS: float = 155.0
+const QTE_RING_MIN_RADIUS: float = 20.0
+const SMASH_SPEED_THRESHOLD: float = 145.0
 
 const CART_ORDER: Array[String] = [
 	"flatbed_tv",
@@ -59,7 +64,7 @@ var _cart_defs: Dictionary = {}
 var _vestibule_counts: Dictionary = {}
 var _loose_carts: Array[Dictionary] = []
 
-# Player & Articulated Stack Kinematics
+# Player, Tank Steering, Hustle-Lunge & Virtual Thumbstick State
 var _player_pos: Vector2 = Vector2(580.0, 195.0)
 var _player_vel: Vector2 = Vector2.ZERO
 var _heading_angle: float = PI # 0 = UP (-Y), PI = DOWN (+Y)
@@ -68,7 +73,17 @@ var _facing_cardinal: String = "down"
 var _walk_anim_t: float = 0.0
 var _click_walk_target: Vector2 = Vector2(-1.0, -1.0)
 
-# Primary ([E] Right/Front) & Secondary ([Q] Left-Hip Dual-Wield) Held Stacks
+var _lunge_timer: float = 0.0
+var _lunge_target: Vector2 = Vector2.ZERO
+
+var _touch_joy_active: bool = false
+var _touch_joy_touch_idx: int = -1
+var _touch_joy_origin: Vector2 = Vector2.ZERO
+var _touch_joy_pos: Vector2 = Vector2.ZERO
+var _touch_joy_vec: Vector2 = Vector2.ZERO
+
+# Primary ([E] Front) & 2nd-Hand ([Q] Day 5+ / Dev Unlock) Held Stacks
+var _dev_second_hand_unlocked: bool = false
 var _primary_type: String = ""
 var _primary_count: int = 0
 var _primary_seg_angles: Array[float] = []
@@ -85,7 +100,7 @@ var _curb_block_cd: float = 0.0
 var _mismatch_cd: float = 0.0
 var _wobble_phase: float = 0.0
 
-# Cold Metal Handles & Breath Puffs
+# Cold Metal Handles (parked) & Breath Puffs
 var _hand_warmth: float = 100.0
 var _rub_hands_timer: float = 0.0
 var _numb_shiver_timer: float = 0.0
@@ -96,15 +111,16 @@ var _breath_puffs: Array[Dictionary] = []
 var _door_open_ratio: float = 0.0
 var _door_was_open: bool = false
 
-# Wind Gusts, Leaves, Sparks & Floating Popups
+# Wind Gusts, Leaves, Sparks, Taillight Shards & Floating Popups
 var _night_elapsed: float = 0.0
 var _wind_gust_active: bool = false
 var _wind_gust_timer: float = 0.0
 var _next_gust_in: float = 14.0
 var _leaves: Array[Dictionary] = []
 var _sparks: Array[Dictionary] = []
+var _taillight_shards: Array[Dictionary] = []
 var _popups: Array[Dictionary] = []
-var _cam_pos: Vector2 = Vector2(580.0, 340.0)
+var _cam_pos: Vector2 = Vector2(640.0, 340.0)
 var _cam_shake: float = 0.0
 
 # Lot Obstacles, Cars, Pike Traffic & Wireless-Mouse Fire-Lane Event
@@ -128,19 +144,28 @@ var _mouse_shopper_visible: bool = false
 var _mouse_bubble_text: String = ""
 var _mouse_horn_cd: float = 0.0
 
-# Night stats & Completion Modal
+# Night stats, Trainwreck Smashes & Modals
 var _collected_this_night: int = 0
 var _trips_made: int = 0
 var _max_stack_pushed: int = 1
-var _dual_wield_trips: int = 0
-var _car_dents_tonight: int = 0
+var _second_hand_trips: int = 0
+var _trainwreck_smashes_tonight: int = 0
 var _mouse_survived: bool = false
 var _night_completed: bool = false
 
 # HUD Controls (outside SubViewport so 100% crisp & unaffected by CanvasModulate)
 var _hud_overlay_drawer: Control
 var _lbl_vestibule_count: Label
-var _type_badges: Dictionary = {}
+var _earpiece_panel: PanelContainer
+var _earpiece_label: Label
+var _earpiece_timer: float = 0.0
+
+var _btn_dev_toggle: Button
+var _dev_drawer_panel: PanelContainer
+var _dev_drawer_open: bool = false
+var _btn_dev_second_hand: Button
+var _night_btns: Dictionary = {}
+
 var _warmth_bar: ProgressBar
 var _lbl_warmth_state: Label
 var _btn_act_primary: Button
@@ -148,12 +173,21 @@ var _btn_act_secondary: Button
 var _btn_act_split: Button
 var _btn_act_warm: Button
 var _btn_lock_doors: Button
+
 var _toast_panel: PanelContainer
 var _toast_label: Label
 var _toast_timer: float = 0.0
 var _gust_banner: PanelContainer
 var _gust_label: Label
-var _night_btns: Dictionary = {}
+
+# 9:05 PM GM Back-Office HR Write-Up Modal + Night Complete Finale Modal
+var _writeup_overlay: ColorRect
+var _writeup_portrait: TextureRect
+var _writeup_header: Label
+var _writeup_strike_badge: Label
+var _writeup_body: Label
+var _writeup_actions: HBoxContainer
+
 var _finale_overlay: ColorRect
 var _finale_title: Label
 var _finale_body: Label
@@ -172,6 +206,31 @@ func _ready() -> void:
 
 func on_entered_cart_lot() -> void:
 	_setup_night_state(ShiftState.current_day)
+
+
+func on_earpiece_message(entry: Dictionary) -> void:
+	if _earpiece_panel == null or _earpiece_label == null:
+		return
+	var sender: String = str(entry.get("sender", "MOD"))
+	var raw_text: String = str(entry.get("text", "")).replace("\n", " ").strip_edges()
+	var level: String = str(entry.get("level", "normal"))
+	var border_col: Color = Color("#38BDF8")
+	if level == "urgent":
+		border_col = UiTheme.COL_RED
+	elif level == "warn":
+		border_col = UiTheme.COL_YELLOW
+	UiTheme.style_panel(_earpiece_panel, Color(0.05, 0.08, 0.14, 0.94), border_col, 2, 6)
+	_earpiece_label.text = "[EARPIECE • %s]  %s" % [sender, raw_text]
+	_earpiece_label.add_theme_color_override(
+		"font_color",
+		UiTheme.COL_YELLOW if level != "normal" else UiTheme.COL_TEXT
+	)
+	_earpiece_panel.visible = true
+	_earpiece_timer = 3.8
+
+
+func _can_use_second_hand() -> bool:
+	return ShiftState.current_day >= 5 or _dev_second_hand_unlocked
 
 
 # ==============================================================================
@@ -199,14 +258,14 @@ func _load_config() -> void:
 			if not cid.is_empty():
 				_cart_defs[cid] = d
 
-	# Ensure fallback defs if JSON missing
+	# Fallback defs with realistic skewed 25-cart fleet (2 + 3 + 10 + 6 + 4 = 25)
 	if _cart_defs.is_empty():
 		_cart_defs = {
-			"flatbed_tv": {"id": "flatbed_tv", "name": "Flatbed TV Cart", "short": "Flatbed", "sprite": "res://assets/carts/cart_flatbed_tv.png", "color": "#E8922D", "fleet_total": 4, "lane_x": 430.0},
-			"half_kid": {"id": "half_kid", "name": "Half-Flat + Kid Basket Cart", "short": "Half-Kid", "sprite": "res://assets/carts/cart_half_kid.png", "color": "#38B2AC", "fleet_total": 5, "lane_x": 505.0},
-			"blue_modern": {"id": "blue_modern", "name": "Modern Blue Full Cart", "short": "Blue", "sprite": "res://assets/carts/cart_blue_modern.png", "color": "#2B72D6", "fleet_total": 6, "lane_x": 580.0},
-			"full_5yr": {"id": "full_5yr", "name": "5-Yr Fleet Full Cart", "short": "5-Yr", "sprite": "res://assets/carts/cart_full_5yr.png", "color": "#A0AEC0", "fleet_total": 5, "lane_x": 655.0},
-			"full_10yr": {"id": "full_10yr", "name": "10-Yr Ancient Full Cart", "short": "10-Yr", "sprite": "res://assets/carts/cart_full_10yr.png", "color": "#C87D55", "fleet_total": 5, "lane_x": 730.0}
+			"flatbed_tv": {"id": "flatbed_tv", "name": "Flatbed TV Cart", "short": "Flatbed", "sprite": "res://assets/carts/cart_flatbed_tv.png", "color": "#E8922D", "fleet_total": 2, "lane_x": 430.0},
+			"half_kid": {"id": "half_kid", "name": "Half-Flat + Kid Basket Cart", "short": "Half-Kid", "sprite": "res://assets/carts/cart_half_kid.png", "color": "#38B2AC", "fleet_total": 3, "lane_x": 505.0},
+			"blue_modern": {"id": "blue_modern", "name": "Modern Blue Full Cart", "short": "Blue", "sprite": "res://assets/carts/cart_blue_modern.png", "color": "#2B72D6", "fleet_total": 10, "lane_x": 580.0},
+			"full_5yr": {"id": "full_5yr", "name": "5-Yr Fleet Full Cart", "short": "5-Yr", "sprite": "res://assets/carts/cart_full_5yr.png", "color": "#A0AEC0", "fleet_total": 6, "lane_x": 655.0},
+			"full_10yr": {"id": "full_10yr", "name": "10-Yr Ancient Full Cart", "short": "10-Yr", "sprite": "res://assets/carts/cart_full_10yr.png", "color": "#C87D55", "fleet_total": 4, "lane_x": 730.0}
 		}
 
 	_bollards.clear()
@@ -268,11 +327,10 @@ func _make_radial_light_fallback(sz: int) -> Texture2D:
 
 
 func _make_headlight_cone_fallback(w: int, h: int) -> Texture2D:
-	# Fan pointing UP (-Y): narrow emitter near bottom (y = h-8), spreading upward toward y = 0
 	var img: Image = Image.create(w, h, false, Image.FORMAT_RGBA8)
 	var cx: float = float(w) * 0.5
 	for y in range(h):
-		var v: float = 1.0 - (float(y) / float(maxi(1, h - 1))) # 0 at bottom -> 1 at top
+		var v: float = 1.0 - (float(y) / float(maxi(1, h - 1)))
 		var half_span: float = lerpf(10.0, float(w) * 0.48, v)
 		var dist_fade: float = clampf(1.0 - v * 0.85, 0.0, 1.0) * clampf(v * 6.0, 0.0, 1.0)
 		for x in range(w):
@@ -297,7 +355,6 @@ func _get_cart_tex(cart_type: String) -> Texture2D:
 	var img: Image = Image.create(36, 48, false, Image.FORMAT_RGBA8)
 	img.fill(Color(0, 0, 0, 0))
 	var col: Color = Color(str(cdef.get("color", "#2B72D6")))
-	# Nose UP (-Y) at y=3..38, rear handle at bottom (+Y) y=40..45
 	img.fill_rect(Rect2i(6, 4, 24, 35), Color(col.r, col.g, col.b, 0.92))
 	if cart_type != "flatbed_tv":
 		img.fill_rect(Rect2i(9, 8, 18, 25), Color(0.10, 0.13, 0.18, 0.72))
@@ -327,11 +384,11 @@ func _get_car_tex(sprite_path: String) -> Texture2D:
 	elif "suv" in sprite_path:
 		body_col = Color("#242B38")
 	img.fill_rect(Rect2i(6, 6, 52, 108), body_col)
-	img.fill_rect(Rect2i(11, 26, 42, 24), Color("#1A2436")) # Front windshield (UP -Y)
+	img.fill_rect(Rect2i(11, 26, 42, 24), Color("#1A2436"))
 	img.fill_rect(Rect2i(12, 52, 40, 36), body_col.lightened(0.10))
-	img.fill_rect(Rect2i(10, 7, 10, 5), Color("#FEF3C7")) # Headlights at nose (-Y)
+	img.fill_rect(Rect2i(10, 7, 10, 5), Color("#FEF3C7"))
 	img.fill_rect(Rect2i(44, 7, 10, 5), Color("#FEF3C7"))
-	img.fill_rect(Rect2i(10, 109, 12, 4), Color("#991B1B")) # Taillights at rear (+Y)
+	img.fill_rect(Rect2i(10, 109, 12, 4), Color("#991B1B"))
 	img.fill_rect(Rect2i(42, 109, 12, 4), Color("#991B1B"))
 	var tex: ImageTexture = ImageTexture.create_from_image(img)
 	_fallback_textures[sprite_path] = tex
@@ -343,7 +400,7 @@ func _get_prop_tex(sprite_path: String) -> Texture2D:
 
 
 # ==============================================================================
-# SUBVIEWPORT WORLD, LIGHTING & CRISP LOT HUD CONSTRUCTION
+# SUBVIEWPORT WORLD (1280 x 656), LIGHTING & CLEAN DE-CLUTTERED HUD
 # ==============================================================================
 
 func _build_viewport_world() -> void:
@@ -381,7 +438,6 @@ func _build_viewport_world() -> void:
 	_canopy_drawer.draw.connect(_draw_lot_canopies)
 	_world_root.add_child(_canopy_drawer)
 
-	# Sparse night CanvasModulate (only affects SubViewport world, never HUD!)
 	_canvas_mod = CanvasModulate.new()
 	_canvas_mod.color = Color(0.16, 0.20, 0.30, 1.0)
 	_sub_vp.add_child(_canvas_mod)
@@ -394,7 +450,6 @@ func _build_viewport_world() -> void:
 	_camera.enabled = true
 	_sub_vp.add_child(_camera)
 
-	# Additive mist/halo CanvasLayer (follow_viewport_enabled so BLEND_MODE_ADD glows crisply!)
 	_additive_layer = CanvasLayer.new()
 	_additive_layer.layer = 2
 	_additive_layer.follow_viewport_enabled = true
@@ -417,7 +472,6 @@ func _rebuild_static_lights() -> void:
 	if radial_tex == null:
 		radial_tex = _tex_light_radial
 
-	# 1. Warm golden-white spill from Glass CART RETURN Vestibule (580, 130)
 	_vestibule_point_light = _spawn_light_pair(
 		Vector2(580.0, 135.0),
 		radial_tex,
@@ -426,7 +480,6 @@ func _rebuild_static_lights() -> void:
 		1.45,
 		0.26
 	)
-	# Subtle Store Pickup awning glow (225, 162)
 	_spawn_light_pair(
 		Vector2(225.0, 162.0),
 		radial_tex,
@@ -436,7 +489,6 @@ func _rebuild_static_lights() -> void:
 		0.16
 	)
 
-	# 2. ONLY 3 tall sodium-vapor parking lot light poles (leaving spooky dark pockets!)
 	for lp in _light_poles:
 		var lx: float = float(lp.get("x", 500.0))
 		var ly: float = float(lp.get("y", 550.0))
@@ -451,7 +503,6 @@ func _rebuild_static_lights() -> void:
 			0.24
 		)
 
-	# 3. Yellow BETTER BUY pylon glow at bottom-right (1690, 1345)
 	_spawn_light_pair(
 		Vector2(1690.0, 1345.0),
 		radial_tex,
@@ -461,7 +512,6 @@ func _rebuild_static_lights() -> void:
 		0.28
 	)
 
-	# 4. Subtle cold visibility halo around the Player
 	_player_point_light = PointLight2D.new()
 	_player_point_light.texture = radial_tex
 	_player_point_light.color = Color(0.76, 0.86, 1.0, 1.0)
@@ -506,7 +556,6 @@ func _spawn_light_pair(
 
 
 func _build_hud() -> void:
-	# Frost vignette, floating world popups, & <=3 straggler radar pointers
 	_hud_overlay_drawer = Control.new()
 	_hud_overlay_drawer.position = Vector2.ZERO
 	_hud_overlay_drawer.size = Vector2(VIEW_WIDTH, VIEW_HEIGHT)
@@ -514,64 +563,58 @@ func _build_hud() -> void:
 	_hud_overlay_drawer.draw.connect(_draw_hud_overlays)
 	add_child(_hud_overlay_drawer)
 
-	# --- TOP-LEFT: VESTIBULE X / 25 + 5 CART MODEL BADGES ---
+	# --- TOP-LEFT: CLEAN COMPACT PILL ("CARTS: X / 25") ---
 	var inv_panel: PanelContainer = PanelContainer.new()
-	inv_panel.position = Vector2(8.0, 8.0)
-	UiTheme.style_panel(inv_panel, Color(0.06, 0.09, 0.15, 0.92), UiTheme.COL_BLUE, 2, 6)
+	inv_panel.position = Vector2(10.0, 8.0)
+	UiTheme.style_panel(inv_panel, Color(0.06, 0.09, 0.15, 0.90), UiTheme.COL_BLUE, 2, 7)
 	add_child(inv_panel)
 
-	var inv_vbox: VBoxContainer = VBoxContainer.new()
-	inv_vbox.add_theme_constant_override("separation", 4)
-	inv_panel.add_child(inv_vbox)
-
-	var inv_top: HBoxContainer = HBoxContainer.new()
-	inv_top.add_theme_constant_override("separation", 10)
-	inv_vbox.add_child(inv_top)
-
 	_lbl_vestibule_count = Label.new()
-	_lbl_vestibule_count.text = "VESTIBULE: 5 / 25"
+	_lbl_vestibule_count.text = "CARTS: 5 / 25"
 	_lbl_vestibule_count.add_theme_color_override("font_color", UiTheme.COL_YELLOW)
 	_lbl_vestibule_count.add_theme_font_size_override("font_size", 15)
-	inv_top.add_child(_lbl_vestibule_count)
+	inv_panel.add_child(_lbl_vestibule_count)
 
-	var slope_hint: Label = Label.new()
-	slope_hint.text = "•  5 INCOMPATIBLE TYPES  •  SLOPED HILL"
-	slope_hint.add_theme_color_override("font_color", UiTheme.COL_MUTED)
-	slope_hint.add_theme_font_size_override("font_size", 11)
-	inv_top.add_child(slope_hint)
+	# --- TOP-CENTER: SLEEK EARPIECE SUBTITLE STRIP ---
+	_earpiece_panel = PanelContainer.new()
+	_earpiece_panel.position = Vector2(VIEW_WIDTH * 0.5 - 470.0, 8.0)
+	_earpiece_panel.custom_minimum_size = Vector2(940.0, 30.0)
+	_earpiece_panel.size = Vector2(940.0, 0.0)
+	_earpiece_panel.visible = false
+	_earpiece_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	UiTheme.style_panel(_earpiece_panel, Color(0.05, 0.08, 0.14, 0.94), Color("#38BDF8"), 2, 6)
+	add_child(_earpiece_panel)
 
-	var badge_row: HBoxContainer = HBoxContainer.new()
-	badge_row.add_theme_constant_override("separation", 5)
-	inv_vbox.add_child(badge_row)
+	_earpiece_label = Label.new()
+	_earpiece_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_earpiece_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_earpiece_label.add_theme_color_override("font_color", UiTheme.COL_TEXT)
+	_earpiece_label.add_theme_font_size_override("font_size", 12)
+	_earpiece_panel.add_child(_earpiece_label)
 
-	_type_badges.clear()
-	for cid in CART_ORDER:
-		var cdef: Dictionary = _cart_defs.get(cid, {})
-		var b_col: Color = Color(str(cdef.get("color", "#2B72D6")))
-		var pill: PanelContainer = PanelContainer.new()
-		UiTheme.style_panel(pill, Color(0.09, 0.12, 0.19, 0.95), b_col, 2, 4)
-		var blbl: Label = Label.new()
-		blbl.text = "%s 1/5" % str(cdef.get("short", cid))
-		blbl.add_theme_color_override("font_color", UiTheme.COL_TEXT)
-		blbl.add_theme_font_size_override("font_size", 11)
-		pill.add_child(blbl)
-		badge_row.add_child(pill)
-		_type_badges[cid] = {"panel": pill, "label": blbl, "color": b_col}
+	# --- TOP-RIGHT: COLLAPSIBLE [DEV ▾] MENU (CLOSED BY DEFAULT) ---
+	_btn_dev_toggle = Button.new()
+	_btn_dev_toggle.text = "[DEV ▾]"
+	_btn_dev_toggle.position = Vector2(VIEW_WIDTH - 82.0, 8.0)
+	_btn_dev_toggle.custom_minimum_size = Vector2(72.0, 28.0)
+	UiTheme.style_button(_btn_dev_toggle, Color(0.08, 0.11, 0.18, 0.88), UiTheme.COL_MUTED, 11)
+	_btn_dev_toggle.pressed.connect(_toggle_dev_drawer)
+	add_child(_btn_dev_toggle)
 
-	# --- TOP-RIGHT: JUMP-STREET NIGHT 1 / 2 / 3 SWITCHER + MOUSE GUY + PODIUM ---
-	var dev_panel: PanelContainer = PanelContainer.new()
-	dev_panel.position = Vector2(VIEW_WIDTH - 372.0, 8.0)
-	UiTheme.style_panel(dev_panel, Color(0.06, 0.09, 0.15, 0.92), UiTheme.COL_BORDER, 2, 5)
-	add_child(dev_panel)
+	_dev_drawer_panel = PanelContainer.new()
+	_dev_drawer_panel.position = Vector2(VIEW_WIDTH - 548.0, 40.0)
+	_dev_drawer_panel.visible = false
+	UiTheme.style_panel(_dev_drawer_panel, Color(0.06, 0.09, 0.15, 0.95), UiTheme.COL_BLUE, 2, 6)
+	add_child(_dev_drawer_panel)
 
 	var dev_row: HBoxContainer = HBoxContainer.new()
 	dev_row.add_theme_constant_override("separation", 4)
-	dev_panel.add_child(dev_row)
+	_dev_drawer_panel.add_child(dev_row)
 
 	for n_idx in [1, 2, 3]:
 		var nb: Button = Button.new()
 		nb.text = "Night %d" % n_idx
-		nb.custom_minimum_size = Vector2(62.0, 28.0)
+		nb.custom_minimum_size = Vector2(60.0, 28.0)
 		UiTheme.style_button(nb, UiTheme.COL_BLUE, UiTheme.COL_TEXT, 11)
 		nb.pressed.connect(func() -> void:
 			ShiftState.start_cart_lot_night(n_idx)
@@ -581,43 +624,53 @@ func _build_hud() -> void:
 
 	var btn_mouse_test: Button = Button.new()
 	btn_mouse_test.text = "Mouse SUV"
-	btn_mouse_test.custom_minimum_size = Vector2(78.0, 28.0)
+	btn_mouse_test.custom_minimum_size = Vector2(76.0, 28.0)
 	UiTheme.style_button(btn_mouse_test, Color("#6B3410"), UiTheme.COL_YELLOW, 11)
 	btn_mouse_test.pressed.connect(_trigger_wireless_mouse_asshole)
 	dev_row.add_child(btn_mouse_test)
 
+	var btn_qte_test: Button = Button.new()
+	btn_qte_test.text = "Test QTE Ring"
+	btn_qte_test.custom_minimum_size = Vector2(92.0, 28.0)
+	UiTheme.style_button(btn_qte_test, Color("#5B4318"), UiTheme.COL_YELLOW, 11)
+	btn_qte_test.pressed.connect(_spawn_dev_test_qte_ring)
+	dev_row.add_child(btn_qte_test)
+
+	_btn_dev_second_hand = Button.new()
+	_btn_dev_second_hand.text = "2nd Hand: OFF"
+	_btn_dev_second_hand.custom_minimum_size = Vector2(92.0, 28.0)
+	UiTheme.style_button(_btn_dev_second_hand, Color("#28354D"), UiTheme.COL_TEXT, 11)
+	_btn_dev_second_hand.pressed.connect(_toggle_dev_second_hand)
+	dev_row.add_child(_btn_dev_second_hand)
+
 	var btn_back_podium: Button = Button.new()
 	btn_back_podium.text = "Podium"
-	btn_back_podium.custom_minimum_size = Vector2(64.0, 28.0)
+	btn_back_podium.custom_minimum_size = Vector2(62.0, 28.0)
 	UiTheme.style_button(btn_back_podium, Color("#1D5E3A"), UiTheme.COL_TEXT, 11)
 	btn_back_podium.pressed.connect(func() -> void:
 		ShiftState.return_to_podium()
 	)
 	dev_row.add_child(btn_back_podium)
 
-	# --- TOP-CENTER WIND GUST & TOAST BANNERS ---
+	# --- SUBTLE WIND & FEEDBACK BANNERS ---
 	_gust_banner = PanelContainer.new()
-	_gust_banner.position = Vector2(VIEW_WIDTH * 0.5 - 185.0, 68.0)
-	_gust_banner.custom_minimum_size = Vector2(370.0, 30.0)
+	_gust_banner.position = Vector2(VIEW_WIDTH * 0.5 - 175.0, 44.0)
+	_gust_banner.custom_minimum_size = Vector2(350.0, 28.0)
 	_gust_banner.visible = false
 	_gust_banner.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	UiTheme.style_panel(_gust_banner, Color(0.10, 0.19, 0.32, 0.92), Color("#63B3ED"), 2, 5)
+	UiTheme.style_panel(_gust_banner, Color(0.10, 0.19, 0.32, 0.88), Color("#63B3ED"), 2, 5)
 	add_child(_gust_banner)
 
 	_gust_label = Label.new()
-	_gust_label.text = (
-		"OCTOBER WIND GUST!  •  Handles Freezing  •  Watch Loose Carts!"
-		if ENABLE_COLD_HANDS_MECHANIC
-		else "OCTOBER WIND GUST!  •  Watch Unattended Carts on the Hill!"
-	)
+	_gust_label.text = "October wind gust picking up across the lot..."
 	_gust_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_gust_label.add_theme_color_override("font_color", Color("#BEE3F8"))
 	_gust_label.add_theme_font_size_override("font_size", 12)
 	_gust_banner.add_child(_gust_label)
 
 	_toast_panel = PanelContainer.new()
-	_toast_panel.position = Vector2(VIEW_WIDTH * 0.5 - 260.0, 524.0 if ENABLE_COLD_HANDS_MECHANIC else 552.0)
-	_toast_panel.custom_minimum_size = Vector2(520.0, 34.0)
+	_toast_panel.position = Vector2(VIEW_WIDTH * 0.5 - 260.0, VIEW_HEIGHT - 96.0)
+	_toast_panel.custom_minimum_size = Vector2(520.0, 32.0)
 	_toast_panel.visible = false
 	_toast_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	UiTheme.style_panel(_toast_panel, Color(0.14, 0.10, 0.05, 0.94), UiTheme.COL_YELLOW, 2, 6)
@@ -630,16 +683,16 @@ func _build_hud() -> void:
 	_toast_label.add_theme_font_size_override("font_size", 13)
 	_toast_panel.add_child(_toast_label)
 
-	# --- BOTTOM BAR: HELD HANDS CONTROLS + LOCK DOORS (Cold-Hands Meter Parked via ENABLE_COLD_HANDS_MECHANIC) ---
-	var bot_h: float = 74.0 if ENABLE_COLD_HANDS_MECHANIC else 48.0
+	# --- SLIM BOTTOM CONTEXT BAR (Cold-Hands Meter Parked via ENABLE_COLD_HANDS_MECHANIC) ---
+	var bot_h: float = 74.0 if ENABLE_COLD_HANDS_MECHANIC else 46.0
 	var bot_panel: PanelContainer = PanelContainer.new()
 	bot_panel.position = Vector2(8.0, VIEW_HEIGHT - (bot_h + 8.0))
 	bot_panel.size = Vector2(VIEW_WIDTH - 16.0, bot_h)
-	UiTheme.style_panel(bot_panel, Color(0.06, 0.09, 0.15, 0.93), UiTheme.COL_BLUE, 2, 6)
+	UiTheme.style_panel(bot_panel, Color(0.06, 0.09, 0.15, 0.92), UiTheme.COL_BLUE, 2, 6)
 	add_child(bot_panel)
 
 	var bot_vbox: VBoxContainer = VBoxContainer.new()
-	bot_vbox.add_theme_constant_override("separation", 5)
+	bot_vbox.add_theme_constant_override("separation", 4)
 	bot_panel.add_child(bot_vbox)
 
 	var warmth_row: HBoxContainer = HBoxContainer.new()
@@ -665,58 +718,117 @@ func _build_hud() -> void:
 
 	_lbl_warmth_state = Label.new()
 	_lbl_warmth_state.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_lbl_warmth_state.text = "100% (Warm Inside Vestibule)"
+	_lbl_warmth_state.text = "100%"
 	_lbl_warmth_state.add_theme_color_override("font_color", UiTheme.COL_GREEN)
 	_lbl_warmth_state.add_theme_font_size_override("font_size", 12)
 	warmth_row.add_child(_lbl_warmth_state)
 
-	var ctrl_hint: Label = Label.new()
-	ctrl_hint.text = "[WASD/Click] Move  •  Nose-Into-Rear Same Type = Nest"
-	ctrl_hint.add_theme_color_override("font_color", UiTheme.COL_MUTED)
-	ctrl_hint.add_theme_font_size_override("font_size", 11)
-	warmth_row.add_child(ctrl_hint)
-
 	var act_row: HBoxContainer = HBoxContainer.new()
-	act_row.add_theme_constant_override("separation", 6)
+	act_row.add_theme_constant_override("separation", 8)
 	bot_vbox.add_child(act_row)
 
+	var ctrl_hint: Label = Label.new()
+	ctrl_hint.text = "[WASD/Arrows] Walk (Tank Steer w/ Cart)  •  [E] Grab / Let Go"
+	ctrl_hint.add_theme_color_override("font_color", UiTheme.COL_MUTED)
+	ctrl_hint.add_theme_font_size_override("font_size", 12)
+	act_row.add_child(ctrl_hint)
+
+	var spacer: Control = Control.new()
+	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	act_row.add_child(spacer)
+
 	_btn_act_primary = Button.new()
-	_btn_act_primary.custom_minimum_size = Vector2(215.0, 32.0)
+	_btn_act_primary.custom_minimum_size = Vector2(190.0, 30.0)
 	UiTheme.style_button(_btn_act_primary, UiTheme.COL_BLUE, UiTheme.COL_TEXT, 12)
 	_btn_act_primary.pressed.connect(_on_action_primary_e)
 	act_row.add_child(_btn_act_primary)
 
 	_btn_act_secondary = Button.new()
-	_btn_act_secondary.custom_minimum_size = Vector2(205.0, 32.0)
+	_btn_act_secondary.custom_minimum_size = Vector2(142.0, 30.0)
+	_btn_act_secondary.visible = false
 	UiTheme.style_button(_btn_act_secondary, Color("#28354D"), UiTheme.COL_TEXT, 12)
 	_btn_act_secondary.pressed.connect(_on_action_secondary_q)
 	act_row.add_child(_btn_act_secondary)
 
 	_btn_act_split = Button.new()
-	_btn_act_split.text = "[X] Split 1 Cart"
-	_btn_act_split.custom_minimum_size = Vector2(124.0, 32.0)
+	_btn_act_split.text = "SPLIT 1 [X]"
+	_btn_act_split.custom_minimum_size = Vector2(108.0, 30.0)
+	_btn_act_split.visible = false
 	UiTheme.style_button(_btn_act_split, Color("#4A3720"), UiTheme.COL_YELLOW, 12)
 	_btn_act_split.pressed.connect(_on_action_split_x)
 	act_row.add_child(_btn_act_split)
 
 	_btn_act_warm = Button.new()
 	_btn_act_warm.text = "[R] Rub Hands"
-	_btn_act_warm.custom_minimum_size = Vector2(130.0, 32.0)
+	_btn_act_warm.custom_minimum_size = Vector2(120.0, 30.0)
 	_btn_act_warm.visible = ENABLE_COLD_HANDS_MECHANIC
 	UiTheme.style_button(_btn_act_warm, Color("#244A47"), UiTheme.COL_TEXT, 12)
 	_btn_act_warm.pressed.connect(_on_action_warm_r)
 	act_row.add_child(_btn_act_warm)
 
-	var spacer: Control = Control.new()
-	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	act_row.add_child(spacer)
-
 	_btn_lock_doors = Button.new()
-	_btn_lock_doors.text = "LOCK DOORS & CLOCK OUT [L]"
-	_btn_lock_doors.custom_minimum_size = Vector2(226.0, 32.0)
+	_btn_lock_doors.text = "LOCK DOORS [L] (5/25)"
+	_btn_lock_doors.custom_minimum_size = Vector2(204.0, 30.0)
 	UiTheme.style_button(_btn_lock_doors, Color("#1D5E3A"), UiTheme.COL_YELLOW, 12)
 	_btn_lock_doors.pressed.connect(_attempt_lock_doors_and_clock_out)
 	act_row.add_child(_btn_lock_doors)
+
+	# --- 9:05 PM GM BACK-OFFICE HR CORRECTIVE ACTION ("TRAINWRECK" WRITE-UP) MODAL ---
+	_writeup_overlay = ColorRect.new()
+	_writeup_overlay.color = Color(0.03, 0.03, 0.05, 0.92)
+	_writeup_overlay.position = Vector2.ZERO
+	_writeup_overlay.size = Vector2(VIEW_WIDTH, VIEW_HEIGHT)
+	_writeup_overlay.visible = false
+	add_child(_writeup_overlay)
+
+	var wu_card: PanelContainer = PanelContainer.new()
+	wu_card.position = Vector2(VIEW_WIDTH * 0.5 - 380.0, VIEW_HEIGHT * 0.5 - 205.0)
+	wu_card.size = Vector2(760.0, 410.0)
+	UiTheme.style_panel(wu_card, Color("#191D28"), UiTheme.COL_RED, 3, 18)
+	_writeup_overlay.add_child(wu_card)
+
+	var wu_hbox: HBoxContainer = HBoxContainer.new()
+	wu_hbox.add_theme_constant_override("separation", 18)
+	wu_card.add_child(wu_hbox)
+
+	_writeup_portrait = TextureRect.new()
+	_writeup_portrait.texture = ShiftState.safe_load_texture("res://assets/portraits/mod_neutral.png")
+	_writeup_portrait.custom_minimum_size = Vector2(180.0, 260.0)
+	_writeup_portrait.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_writeup_portrait.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	wu_hbox.add_child(_writeup_portrait)
+
+	var wu_vbox: VBoxContainer = VBoxContainer.new()
+	wu_vbox.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	wu_vbox.add_theme_constant_override("separation", 10)
+	wu_hbox.add_child(wu_vbox)
+
+	_writeup_header = Label.new()
+	_writeup_header.add_theme_color_override("font_color", UiTheme.COL_YELLOW)
+	_writeup_header.add_theme_font_size_override("font_size", 18)
+	wu_vbox.add_child(_writeup_header)
+
+	_writeup_strike_badge = Label.new()
+	_writeup_strike_badge.add_theme_color_override("font_color", UiTheme.COL_RED)
+	_writeup_strike_badge.add_theme_font_size_override("font_size", 14)
+	wu_vbox.add_child(_writeup_strike_badge)
+
+	var wu_div: ColorRect = ColorRect.new()
+	wu_div.color = UiTheme.COL_RED
+	wu_div.custom_minimum_size = Vector2(0.0, 2.0)
+	wu_vbox.add_child(wu_div)
+
+	_writeup_body = Label.new()
+	_writeup_body.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_writeup_body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_writeup_body.add_theme_color_override("font_color", UiTheme.COL_TEXT)
+	_writeup_body.add_theme_font_size_override("font_size", 14)
+	wu_vbox.add_child(_writeup_body)
+
+	_writeup_actions = HBoxContainer.new()
+	_writeup_actions.alignment = BoxContainer.ALIGNMENT_END
+	_writeup_actions.add_theme_constant_override("separation", 10)
+	wu_vbox.add_child(_writeup_actions)
 
 	# --- 25 / 25 NIGHT COMPLETE / EARLY DEMO DAY 3 FINALE OVERLAY ---
 	_finale_overlay = ColorRect.new()
@@ -727,8 +839,8 @@ func _build_hud() -> void:
 	add_child(_finale_overlay)
 
 	var fin_card: PanelContainer = PanelContainer.new()
-	fin_card.position = Vector2(VIEW_WIDTH * 0.5 - 310.0, VIEW_HEIGHT * 0.5 - 195.0)
-	fin_card.size = Vector2(620.0, 390.0)
+	fin_card.position = Vector2(VIEW_WIDTH * 0.5 - 320.0, VIEW_HEIGHT * 0.5 - 195.0)
+	fin_card.size = Vector2(640.0, 390.0)
 	UiTheme.style_panel(fin_card, UiTheme.COL_PANEL, UiTheme.COL_YELLOW, 3, 18)
 	_finale_overlay.add_child(fin_card)
 
@@ -760,6 +872,71 @@ func _build_hud() -> void:
 	fin_vbox.add_child(_finale_actions)
 
 
+func _toggle_dev_drawer() -> void:
+	Sfx.play_click()
+	_dev_drawer_open = not _dev_drawer_open
+	if _dev_drawer_panel != null:
+		_dev_drawer_panel.visible = _dev_drawer_open
+	if _btn_dev_toggle != null:
+		_btn_dev_toggle.text = "[DEV ▴]" if _dev_drawer_open else "[DEV ▾]"
+
+
+func _toggle_dev_second_hand() -> void:
+	Sfx.play_click()
+	_dev_second_hand_unlocked = not _dev_second_hand_unlocked
+	if _btn_dev_second_hand != null:
+		_btn_dev_second_hand.text = "2nd Hand: ON" if _dev_second_hand_unlocked else "2nd Hand: OFF"
+	if (not _can_use_second_hand()) and _secondary_count > 0:
+		_drop_held_stack(false, false)
+	_refresh_lot_hud()
+
+
+func _spawn_dev_test_qte_ring() -> void:
+	Sfx.play_click()
+	var test_pos: Vector2 = _clamp_world_point(_player_pos + Vector2(96.0, 54.0), 22.0)
+	if test_pos.y < 245.0:
+		test_pos.y = 268.0
+	var picked_idx: int = -1
+	for i in range(_loose_carts.size()):
+		var lc: Dictionary = _loose_carts[i]
+		if int(lc.get("count", 1)) >= 1:
+			picked_idx = i
+			break
+	var c_type: String = "blue_modern"
+	var c_cnt: int = 1
+	if picked_idx >= 0:
+		var old_c: Dictionary = _loose_carts[picked_idx]
+		c_type = str(old_c.get("type", "blue_modern"))
+		c_cnt = int(old_c.get("count", 1))
+		_loose_carts.remove_at(picked_idx)
+	elif ShiftState.carts_in_vestibule > 0:
+		for t_key in CART_ORDER:
+			if int(_vestibule_counts.get(t_key, 0)) > 0:
+				_vestibule_counts[t_key] = int(_vestibule_counts[t_key]) - 1
+				ShiftState.carts_in_vestibule -= 1
+				c_type = t_key
+				break
+	var base_down_ang: float = atan2(_slope_dir.x, -_slope_dir.y)
+	var d_ang: float = base_down_ang + _rng.randf_range(-0.55, 0.55)
+	_loose_carts.append({
+		"type": c_type,
+		"count": c_cnt,
+		"pos": test_pos,
+		"vel": _forward_vec(d_ang) * 18.0,
+		"rot": d_ang,
+		"is_bogged": false,
+		"is_wedged": false,
+		"wind_loose": false,
+		"roll_state": "QTE_RING",
+		"pre_creep_t": 0.0,
+		"qte_ring_t": 0.0,
+		"drift_angle": d_ang,
+		"curve_rate": _rng.randf_range(-0.28, 0.28)
+	})
+	Sfx.play_cart_roll(-5.0)
+	_refresh_lot_hud()
+
+
 # ==============================================================================
 # NIGHT SETUP & DETERMINISTIC 25-CART FLEET DISTRIBUTION
 # ==============================================================================
@@ -768,6 +945,8 @@ func _setup_night_state(night_num: int) -> void:
 	_night_completed = false
 	if _finale_overlay != null:
 		_finale_overlay.visible = false
+	if _writeup_overlay != null:
+		_writeup_overlay.visible = false
 
 	_player_pos = Vector2(580.0, 132.0)
 	_player_vel = Vector2.ZERO
@@ -775,7 +954,11 @@ func _setup_night_state(night_num: int) -> void:
 	_ang_vel = 0.0
 	_facing_cardinal = "down"
 	_click_walk_target = Vector2(-1.0, -1.0)
-	_cam_pos = Vector2(580.0, 328.0)
+	_lunge_timer = 0.0
+	_touch_joy_active = false
+	_touch_joy_touch_idx = -1
+	_touch_joy_vec = Vector2.ZERO
+	_cam_pos = Vector2(640.0, 328.0)
 	_cam_shake = 0.0
 
 	_primary_type = ""
@@ -798,10 +981,11 @@ func _setup_night_state(night_num: int) -> void:
 	_collected_this_night = 0
 	_trips_made = 0
 	_max_stack_pushed = 1
-	_dual_wield_trips = 0
-	_car_dents_tonight = 0
+	_second_hand_trips = 0
+	_trainwreck_smashes_tonight = 0
 	_mouse_survived = false
 	_sparks.clear()
+	_taillight_shards.clear()
 	_popups.clear()
 	_breath_puffs.clear()
 
@@ -815,7 +999,6 @@ func _setup_night_state(night_num: int) -> void:
 	if _gust_banner != null:
 		_gust_banner.visible = false
 
-	# Highlight active Night switcher button
 	for k in _night_btns.keys():
 		var nb: Button = _night_btns[k] as Button
 		var active_n: bool = (int(k) == night_num)
@@ -838,6 +1021,7 @@ func _setup_night_state(night_num: int) -> void:
 		fleet_totals[cid] = int(cdef.get("fleet_total", 5))
 		spawned_by_type[cid] = 0
 
+	var base_down_ang: float = atan2(_slope_dir.x, -_slope_dir.y)
 	_loose_carts.clear()
 	var spawn_templates: Array = _config.get("cart_spawns", [])
 	for raw_sp in spawn_templates:
@@ -847,13 +1031,13 @@ func _setup_night_state(night_num: int) -> void:
 			continue
 		var sp: Dictionary = raw_sp as Dictionary
 		var s_type: String = str(sp.get("type", "blue_modern"))
-		# Respect fleet_total per cart model; reassign to another type with headroom if needed
 		if int(spawned_by_type.get(s_type, 0)) >= int(fleet_totals.get(s_type, 5)):
 			for alt_t in CART_ORDER:
 				if int(spawned_by_type.get(alt_t, 0)) < int(fleet_totals.get(alt_t, 5)):
 					s_type = alt_t
 					break
 		spawned_by_type[s_type] = int(spawned_by_type.get(s_type, 0)) + 1
+		var d_ang: float = base_down_ang + _rng.randf_range(-0.68, 0.68)
 		_loose_carts.append({
 			"type": s_type,
 			"count": 1,
@@ -863,7 +1047,11 @@ func _setup_night_state(night_num: int) -> void:
 			"is_bogged": bool(sp.get("bogged", false)),
 			"is_wedged": bool(sp.get("wedged", true)),
 			"wind_loose": bool(sp.get("wind_loose", false)),
-			"creep_grace": 1.2
+			"roll_state": "REST",
+			"pre_creep_t": QTE_PRE_CREEP_SEC,
+			"qte_ring_t": 0.0,
+			"drift_angle": d_ang,
+			"curve_rate": _rng.randf_range(-0.28, 0.28)
 		})
 
 	_vestibule_counts.clear()
@@ -892,7 +1080,7 @@ func _setup_night_state(night_num: int) -> void:
 			"sprite": str(cd.get("sprite", "res://assets/carts/car_sedan_silver.png")),
 			"departs_at": dep_at,
 			"aisle_x": float(cd.get("aisle_x", 455.0)),
-			"state": "PARKED", # "PARKED", "WARMUP", "BACKING", "AISLE_DOWN", "LOOP_WEST", "PIKE_OUT", "GONE"
+			"state": "PARKED",
 			"state_timer": 0.0,
 			"alarm_timer": 0.0,
 			"horn_cd": 0.0,
@@ -901,11 +1089,6 @@ func _setup_night_state(night_num: int) -> void:
 
 	_pike_cars.clear()
 	_refresh_lot_hud()
-	_show_toast("NIGHT %d (%s) — %d Carts Scattered Out in the Cold! Bring All 25 Inside." % [
-		night_num,
-		ShiftState.calendar_label,
-		outside_needed
-	], 4.8)
 
 
 func _get_night_cfg(night_num: int) -> Dictionary:
@@ -939,17 +1122,80 @@ func _init_leaves() -> void:
 
 
 # ==============================================================================
-# INPUT HANDLING (KEYBOARD + MOUSE / MOBILE LANDSCAPE TOUCH)
+# INPUT HANDLING: FLOATING VIRTUAL THUMBSTICK, QTE RING TAP & KEYBOARD
 # ==============================================================================
 
 func _gui_input(event: InputEvent) -> void:
 	if not visible or _night_completed:
 		return
+
+	if event is InputEventScreenTouch:
+		var st: InputEventScreenTouch = event as InputEventScreenTouch
+		if st.pressed:
+			var world_tap: Vector2 = _screen_to_world(st.position)
+			if _try_qte_lunge_catch_at(world_tap, true):
+				return
+			if st.position.x < VIEW_WIDTH * 0.52 and st.position.y < VIEW_HEIGHT - 56.0:
+				_touch_joy_active = true
+				_touch_joy_touch_idx = st.index
+				_touch_joy_origin = st.position
+				_touch_joy_pos = st.position
+				_touch_joy_vec = Vector2.ZERO
+				_click_walk_target = Vector2(-1.0, -1.0)
+			elif (_primary_count + _secondary_count) == 0 and st.position.y < VIEW_HEIGHT - 56.0:
+				_click_walk_target = world_tap
+		else:
+			if _touch_joy_active and st.index == _touch_joy_touch_idx:
+				_touch_joy_active = false
+				_touch_joy_touch_idx = -1
+				_touch_joy_vec = Vector2.ZERO
+		return
+
+	if event is InputEventScreenDrag:
+		var sd: InputEventScreenDrag = event as InputEventScreenDrag
+		if _touch_joy_active and sd.index == _touch_joy_touch_idx:
+			_update_virtual_thumbstick(sd.position)
+		return
+
 	if event is InputEventMouseButton:
 		var mb: InputEventMouseButton = event as InputEventMouseButton
-		if mb.pressed and mb.button_index == MOUSE_BUTTON_LEFT:
-			var world_click: Vector2 = _screen_to_world(mb.position)
-			_click_walk_target = world_click
+		if mb.button_index == MOUSE_BUTTON_LEFT:
+			if mb.pressed:
+				var world_click: Vector2 = _screen_to_world(mb.position)
+				if _try_qte_lunge_catch_at(world_click, true):
+					return
+				if mb.position.x < VIEW_WIDTH * 0.52 and mb.position.y < VIEW_HEIGHT - 56.0:
+					_touch_joy_active = true
+					_touch_joy_touch_idx = -99
+					_touch_joy_origin = mb.position
+					_touch_joy_pos = mb.position
+					_touch_joy_vec = Vector2.ZERO
+					_click_walk_target = Vector2(-1.0, -1.0)
+				elif (_primary_count + _secondary_count) == 0 and mb.position.y < VIEW_HEIGHT - 56.0:
+					_click_walk_target = world_click
+			else:
+				if _touch_joy_active and _touch_joy_touch_idx == -99:
+					_touch_joy_active = false
+					_touch_joy_touch_idx = -1
+					_touch_joy_vec = Vector2.ZERO
+		return
+
+	if event is InputEventMouseMotion:
+		var mm: InputEventMouseMotion = event as InputEventMouseMotion
+		if _touch_joy_active and _touch_joy_touch_idx == -99:
+			_update_virtual_thumbstick(mm.position)
+
+
+func _update_virtual_thumbstick(cur_pos: Vector2) -> void:
+	var max_r: float = 54.0
+	var raw_d: Vector2 = cur_pos - _touch_joy_origin
+	if raw_d.length() <= 7.0:
+		_touch_joy_vec = Vector2.ZERO
+		_touch_joy_pos = _touch_joy_origin
+	else:
+		var clamped: Vector2 = raw_d.limit_length(max_r)
+		_touch_joy_vec = clamped / max_r
+		_touch_joy_pos = _touch_joy_origin + clamped
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -962,11 +1208,13 @@ func _unhandled_input(event: InputEvent) -> void:
 				_on_action_primary_e()
 				get_viewport().set_input_as_handled()
 			elif ke.keycode == KEY_Q:
-				_on_action_secondary_q()
-				get_viewport().set_input_as_handled()
+				if _can_use_second_hand() or _secondary_count > 0:
+					_on_action_secondary_q()
+					get_viewport().set_input_as_handled()
 			elif ke.keycode == KEY_X:
-				_on_action_split_x()
-				get_viewport().set_input_as_handled()
+				if _primary_count >= 2 and _secondary_count == 0:
+					_on_action_split_x()
+					get_viewport().set_input_as_handled()
 			elif ke.keycode == KEY_R and ENABLE_COLD_HANDS_MECHANIC:
 				_on_action_warm_r()
 				get_viewport().set_input_as_handled()
@@ -984,17 +1232,83 @@ func _world_to_screen(world_pt: Vector2) -> Vector2:
 
 
 # ==============================================================================
-# GRAB / DUAL-WIELD / SPLIT / WARM ACTIONS
+# GRAB / 2ND-HAND / SPLIT / QTE CATCH-RING HUSTLE-LUNGE SAVE
 # ==============================================================================
+
+func _get_qte_ring_radius(lc: Dictionary) -> float:
+	if str(lc.get("roll_state", "REST")) != "QTE_RING":
+		return 0.0
+	var qt: float = float(lc.get("qte_ring_t", 0.0))
+	return lerpf(QTE_RING_MAX_RADIUS, QTE_RING_MIN_RADIUS, clampf(qt / QTE_RING_DURATION_SEC, 0.0, 1.0))
+
+
+func _try_qte_lunge_catch_at(tap_world_pt: Vector2, is_tap: bool) -> bool:
+	for i in range(_loose_carts.size()):
+		var lc: Dictionary = _loose_carts[i]
+		if str(lc.get("roll_state", "REST")) != "QTE_RING":
+			continue
+		var qrad: float = _get_qte_ring_radius(lc)
+		if qrad <= QTE_RING_MIN_RADIUS:
+			continue
+		var cpos: Vector2 = lc.get("pos", Vector2.ZERO)
+		var ctype: String = str(lc.get("type", "blue_modern"))
+		var ccnt: int = int(lc.get("count", 1))
+		if is_tap and tap_world_pt.distance_to(cpos) > 75.0:
+			continue
+		if _player_pos.distance_to(cpos) > maxf(qrad, 68.0):
+			continue
+		var can_take_primary: bool = (_primary_count == 0 or _primary_type == ctype)
+		var can_take_second: bool = (_can_use_second_hand() and _primary_count > 0 and _secondary_count == 0)
+		if not can_take_primary and not can_take_second:
+			continue
+
+		# HUSTLE-LUNGE SAVE! Diegetic handle-slap + caster skid + breath puff (zero gamey ding!)
+		_loose_carts.remove_at(i)
+		var cfwd: Vector2 = _forward_vec(float(lc.get("rot", PI)))
+		var handle_pt: Vector2 = _clamp_world_point(cpos - cfwd * 24.0, 18.0)
+		_lunge_target = handle_pt
+		_lunge_timer = 0.14
+		_touch_joy_active = false
+		_touch_joy_vec = Vector2.ZERO
+		_click_walk_target = Vector2(-1.0, -1.0)
+
+		if _primary_count == 0:
+			_primary_type = ctype
+			_primary_count = ccnt
+			_heading_angle = float(lc.get("rot", PI))
+			_rebuild_primary_seg_angles()
+		elif _primary_type == ctype:
+			_primary_count += ccnt
+			_rebuild_primary_seg_angles()
+		else:
+			_secondary_type = ctype
+			_secondary_count = ccnt
+			_secondary_seg_angle = _heading_angle
+
+		_max_stack_pushed = maxi(_max_stack_pushed, _primary_count + _secondary_count)
+		Sfx.play_curb_hop(-2.0)
+		Sfx.play_cart_nest_clunk(-3.5)
+		_breath_puffs.append({
+			"pos": handle_pt + Vector2(0.0, -32.0),
+			"vel": _slope_dir * 16.0 + Vector2(0.0, -14.0),
+			"life": 0.85,
+			"max_life": 0.85
+		})
+		_refresh_lot_hud()
+		return true
+	return false
+
 
 func _on_action_primary_e() -> void:
 	if _numb_shiver_timer > 0.0:
-		_show_toast("Hands are numb! Rub hands [R] or duck inside the warm vestibule!", 2.2)
+		return
+
+	# First check if player is inside an active Shrinking Catch Ring QTE!
+	if _try_qte_lunge_catch_at(_player_pos, false):
 		return
 
 	if _primary_count == 0:
-		# Grab nearest loose cart stack into Primary right hand
-		var best_idx: int = _find_nearest_loose_cart(74.0)
+		var best_idx: int = _find_nearest_grab_cart(74.0)
 		if best_idx >= 0:
 			var picked: Dictionary = _loose_carts[best_idx]
 			_loose_carts.remove_at(best_idx)
@@ -1009,20 +1323,15 @@ func _on_action_primary_e() -> void:
 				_bog_pull_active = true
 				_bog_pull_timer = 0.35
 				Sfx.play_cart_roll(-3.0)
-				_show_toast("Bogged in mulch/grass — pull toward asphalt to pop it loose!", 2.6)
 			else:
 				_bog_pull_active = false
 				Sfx.play_cart_nest_clunk(-3.0)
 			_max_stack_pushed = maxi(_max_stack_pushed, _primary_count + _secondary_count)
 			_refresh_lot_hud()
 		else:
-			# If standing at vestibule bay without carts, allow quick lockup check
 			if _is_inside_vestibule(_player_pos) and ShiftState.carts_in_vestibule >= ShiftState.TOTAL_STORE_CARTS:
 				_attempt_lock_doors_and_clock_out()
-			else:
-				_show_toast("Walk close to a stray cart and press [E] to grab it.", 2.0)
 	else:
-		# Release Primary stack onto the lot (or promote Secondary into Primary if holding Secondary)
 		_drop_held_stack(true, false)
 		if _secondary_count > 0:
 			_primary_type = _secondary_type
@@ -1036,85 +1345,58 @@ func _on_action_primary_e() -> void:
 func _on_action_secondary_q() -> void:
 	if _numb_shiver_timer > 0.0:
 		return
+	if _secondary_count > 0:
+		_drop_held_stack(false, false)
+		_refresh_lot_hud()
+		return
+	if not _can_use_second_hand():
+		return
 	if _primary_count == 0:
-		# Convenience: if Primary is empty, [Q] grabs into Primary first
 		_on_action_primary_e()
 		return
-	if _secondary_count == 0:
-		var best_idx: int = _find_nearest_loose_cart(80.0)
-		if best_idx >= 0:
-			var picked: Dictionary = _loose_carts[best_idx]
-			_loose_carts.remove_at(best_idx)
-			var p_type: String = str(picked.get("type", "blue_modern"))
-			var p_cnt: int = int(picked.get("count", 1))
-			# If it actually matches Primary type, telescope-nest right into Primary!
-			if p_type == _primary_type and not bool(picked.get("is_bogged", false)):
-				_primary_count += p_cnt
-				_rebuild_primary_seg_angles()
-				Sfx.play_cart_nest_clunk()
-				_spawn_sparks(_player_pos + _forward_vec(_heading_angle) * 34.0)
-				_add_popup(_player_pos + Vector2(0, -34), "+%d NESTED (x%d)" % [p_cnt, _primary_count], UiTheme.COL_YELLOW)
-			else:
-				_secondary_type = p_type
-				_secondary_count = p_cnt
-				_secondary_seg_angle = _heading_angle
-				if bool(picked.get("is_bogged", false)):
-					_bog_pull_active = true
-					_bog_pull_timer = 0.35
-				Sfx.play_cart_nest_clunk(-2.0)
-				_show_toast(
-					"DUAL-WIELDING! Hauling 2 stacks — wider footprint & 2.1x cold drain!"
-					if ENABLE_COLD_HANDS_MECHANIC
-					else "DUAL-WIELDING! Hauling 2 incompatible stacks — wider lane footprint & heavier drag!",
-					3.2
-				)
-			_max_stack_pushed = maxi(_max_stack_pushed, _primary_count + _secondary_count)
-			_refresh_lot_hud()
+
+	var best_idx: int = _find_nearest_grab_cart(80.0)
+	if best_idx >= 0:
+		var picked: Dictionary = _loose_carts[best_idx]
+		_loose_carts.remove_at(best_idx)
+		var p_type: String = str(picked.get("type", "blue_modern"))
+		var p_cnt: int = int(picked.get("count", 1))
+		if p_type == _primary_type and not bool(picked.get("is_bogged", false)):
+			_primary_count += p_cnt
+			_rebuild_primary_seg_angles()
+			Sfx.play_cart_nest_clunk()
+			_spawn_sparks(_player_pos + _forward_vec(_heading_angle) * 34.0)
+			_add_popup(_player_pos + Vector2(0, -34), "+%d NESTED (x%d)" % [p_cnt, _primary_count], UiTheme.COL_YELLOW)
 		else:
-			_show_toast("Walk near a second cart/stack and press [Q] to Dual-Wield!", 2.3)
-	else:
-		_drop_held_stack(false, false)
+			_secondary_type = p_type
+			_secondary_count = p_cnt
+			_secondary_seg_angle = _heading_angle
+			if bool(picked.get("is_bogged", false)):
+				_bog_pull_active = true
+				_bog_pull_timer = 0.35
+			Sfx.play_cart_nest_clunk(-2.0)
+		_max_stack_pushed = maxi(_max_stack_pushed, _primary_count + _secondary_count)
 		_refresh_lot_hud()
 
 
 func _on_action_split_x() -> void:
-	if _primary_count < 2:
-		_show_toast("Need a 2+ cart stack to peel off 1 single cart for curb hopping.", 2.2)
-		return
-	if _secondary_count > 0:
-		_show_toast("Drop your left-hand [Q] stack first before splitting 1 cart for curb hop!", 2.4)
+	if _primary_count < 2 or _secondary_count > 0:
 		return
 	var remainder: int = _primary_count - 1
 	var fwd: Vector2 = _forward_vec(_heading_angle)
 	var drop_pos: Vector2 = _clamp_world_point(_player_pos + fwd * 48.0, 18.0)
-	var wedged_here: bool = _check_point_near_curb_or_wall(drop_pos)
-	_loose_carts.append({
-		"type": _primary_type,
-		"count": remainder,
-		"pos": drop_pos,
-		"vel": Vector2.ZERO,
-		"rot": _heading_angle,
-		"is_bogged": false,
-		"is_wedged": wedged_here,
-		"wind_loose": false,
-		"creep_grace": 1.2
-	})
+	_spawn_dropped_loose_stack(_primary_type, remainder, drop_pos, _heading_angle, false)
 	_primary_count = 1
 	_rebuild_primary_seg_angles()
 	Sfx.play_cart_nest_clunk(-2.5)
-	_add_popup(_player_pos + Vector2(0, -30), "SPLIT 1 CART (Curb-Hop Ready!)", UiTheme.COL_GREEN)
-	if not wedged_here:
-		_show_toast("Peeled 1 cart! Watch the parked x%d stack — it'll roll downhill in 1.2s if not wedged!" % remainder, 3.0)
 	_refresh_lot_hud()
 
 
 func _on_action_warm_r() -> void:
 	if _primary_count > 0 or _secondary_count > 0:
-		_show_toast("Release metal handles ([E]/[Q]) or step inside Vestibule to warm your hands!", 2.4)
 		return
 	_rub_hands_timer = 2.4
 	Sfx.play_click()
-	_add_popup(_player_pos + Vector2(0, -32), "*Blowing warm breath on hands*", Color("#FBD38D"))
 
 
 func _drop_held_stack(is_primary: bool, forced_by_numb: bool) -> void:
@@ -1126,18 +1408,8 @@ func _drop_held_stack(is_primary: bool, forced_by_numb: bool) -> void:
 	var left_v: Vector2 = -_right_vec(_heading_angle)
 	var drop_pos: Vector2 = _player_pos + fwd * 32.0 if is_primary else (_player_pos + left_v * 30.0 + fwd * 18.0)
 	drop_pos = _clamp_world_point(drop_pos, 18.0)
-	var wedged_here: bool = (not forced_by_numb) and _check_point_near_curb_or_wall(drop_pos)
-	_loose_carts.append({
-		"type": c_type,
-		"count": c_cnt,
-		"pos": drop_pos,
-		"vel": _slope_dir * (18.0 if forced_by_numb else 0.0),
-		"rot": _heading_angle,
-		"is_bogged": false,
-		"is_wedged": wedged_here,
-		"wind_loose": false,
-		"creep_grace": 0.35 if forced_by_numb else 1.2
-	})
+	_spawn_dropped_loose_stack(c_type, c_cnt, drop_pos, _heading_angle, forced_by_numb)
+
 	if is_primary:
 		_primary_type = ""
 		_primary_count = 0
@@ -1146,15 +1418,41 @@ func _drop_held_stack(is_primary: bool, forced_by_numb: bool) -> void:
 	else:
 		_secondary_type = ""
 		_secondary_count = 0
-
-	Sfx.play_cart_roll(-3.0)
-	if wedged_here:
-		_add_popup(drop_pos + Vector2(0, -24), "WEDGED AGAINST CURB", UiTheme.COL_GREEN)
-	elif not forced_by_numb:
-		_add_popup(drop_pos + Vector2(0, -24), "UNATTENDED ON HILL (1.2s)", UiTheme.COL_YELLOW)
+	Sfx.play_cart_roll(-3.5)
 
 
-func _find_nearest_loose_cart(max_dist: float) -> int:
+func _spawn_dropped_loose_stack(
+	c_type: String,
+	c_cnt: int,
+	drop_pos: Vector2,
+	rot_ang: float,
+	force_roll: bool
+) -> void:
+	var near_curb: bool = (not force_roll) and _check_point_near_curb_or_wall(drop_pos)
+	var base_down_ang: float = atan2(_slope_dir.x, -_slope_dir.y)
+	var d_ang: float = base_down_ang + _rng.randf_range(-0.68, 0.68)
+	var c_rate: float = _rng.randf_range(-0.28, 0.28)
+
+	# ~24% bad-luck rollaway on open asphalt; ~76% stays put so player gets lulled into trusting it!
+	var starts_creeping: bool = force_roll or ((not near_curb) and (_rng.randf() < 0.24))
+	_loose_carts.append({
+		"type": c_type,
+		"count": c_cnt,
+		"pos": drop_pos,
+		"vel": Vector2.ZERO,
+		"rot": rot_ang,
+		"is_bogged": false,
+		"is_wedged": (not starts_creeping),
+		"wind_loose": ((not near_curb) and (not starts_creeping) and (_rng.randf() < 0.22)),
+		"roll_state": "PRE_CREEP" if starts_creeping else "REST",
+		"pre_creep_t": 0.20 if force_roll else QTE_PRE_CREEP_SEC,
+		"qte_ring_t": 0.0,
+		"drift_angle": d_ang,
+		"curve_rate": c_rate
+	})
+
+
+func _find_nearest_grab_cart(max_dist: float) -> int:
 	var best_idx: int = -1
 	var best_d: float = max_dist
 	for i in range(_loose_carts.size()):
@@ -1163,6 +1461,14 @@ func _find_nearest_loose_cart(max_dist: float) -> int:
 		var cnt: int = int(c.get("count", 1))
 		var cfwd: Vector2 = _forward_vec(float(c.get("rot", 0.0)))
 		var handle_pt: Vector2 = cp - cfwd * 16.0
+		var r_state: String = str(c.get("roll_state", "REST"))
+		if r_state == "RUNAWAY":
+			# Once full runaway starts, you can only intercept the rear handle directly!
+			var dh: float = _player_pos.distance_to(handle_pt)
+			if dh < minf(best_d, 42.0):
+				best_d = dh
+				best_idx = i
+			continue
 		var nose_pt: Vector2 = cp + cfwd * (15.0 * float(maxi(0, cnt - 1)) + 14.0)
 		var d: float = minf(_player_pos.distance_to(cp), minf(_player_pos.distance_to(handle_pt), _player_pos.distance_to(nose_pt)))
 		if d < best_d:
@@ -1178,7 +1484,7 @@ func _rebuild_primary_seg_angles() -> void:
 
 
 # ==============================================================================
-# MAIN FRAME LOOP: KINEMATICS, CURB RULE, NESTING, COLD, WIND, CARS & AUDIO
+# MAIN FRAME LOOP: HYBRID TANK STEERING, QTE CATCH RING, SMASH THRESHOLD & AUDIO
 # ==============================================================================
 
 func _process(delta: float) -> void:
@@ -1201,6 +1507,11 @@ func _process(delta: float) -> void:
 		if _toast_timer <= 0.0 and _toast_panel != null:
 			_toast_panel.visible = false
 
+	if _earpiece_timer > 0.0:
+		_earpiece_timer = maxf(0.0, _earpiece_timer - delta)
+		if _earpiece_timer <= 0.0 and _earpiece_panel != null:
+			_earpiece_panel.visible = false
+
 	_update_wind_and_leaves(delta)
 	_update_player_and_trains(delta)
 	_update_vestibule_doors_and_banking(delta)
@@ -1212,7 +1523,6 @@ func _process(delta: float) -> void:
 	_update_particles_and_popups(delta)
 	_update_camera_and_lights(delta)
 
-	# Drive dynamic multi-layered rolling/clattering/squeaking/runaway audio
 	var total_held: int = _primary_count + _secondary_count
 	var speed_ratio: float = clampf(_player_vel.length() / 210.0, 0.0, 1.0)
 	var has_10yr: bool = (
@@ -1246,17 +1556,18 @@ func _update_wind_and_leaves(delta: float) -> void:
 			_wind_gust_timer = 4.6
 			if _gust_banner != null:
 				_gust_banner.visible = true
-			# Shake at most 1 exposed wind_loose cart near the player so the slope feels alive & fair
+			# Occasional wind gust nudges at most 1 nearby wind_loose cart into a fair Catch Ring QTE!
 			for i in range(_loose_carts.size()):
 				var lc: Dictionary = _loose_carts[i]
-				if bool(lc.get("wind_loose", false)) and bool(lc.get("is_wedged", false)):
+				if bool(lc.get("wind_loose", false)) and str(lc.get("roll_state", "REST")) == "REST":
 					var lpos: Vector2 = lc.get("pos", Vector2.ZERO)
-					if lpos.distance_to(_player_pos) < 560.0:
+					if lpos.distance_to(_player_pos) < 380.0:
 						lc["is_wedged"] = false
 						lc["wind_loose"] = false
-						lc["creep_grace"] = 0.9
+						lc["roll_state"] = "PRE_CREEP"
+						lc["pre_creep_t"] = 0.35
+						lc["qte_ring_t"] = 0.0
 						_loose_carts[i] = lc
-						_add_popup(lpos + Vector2(0, -24), "BLOWN LOOSE BY GUST!", Color("#90CDF4"))
 						break
 
 	var gust_mult: float = 3.2 if _wind_gust_active else 1.0
@@ -1274,116 +1585,130 @@ func _update_wind_and_leaves(delta: float) -> void:
 		_leaves[i] = lf
 
 
-func _update_player_and_trains(delta: float) -> void:
-	var input_dir: Vector2 = Vector2.ZERO
-	if _numb_shiver_timer <= 0.0:
-		if Input.is_key_pressed(KEY_W) or Input.is_key_pressed(KEY_UP):
-			input_dir.y -= 1.0
-		if Input.is_key_pressed(KEY_S) or Input.is_key_pressed(KEY_DOWN):
-			input_dir.y += 1.0
-		if Input.is_key_pressed(KEY_A) or Input.is_key_pressed(KEY_LEFT):
-			input_dir.x -= 1.0
-		if Input.is_key_pressed(KEY_D) or Input.is_key_pressed(KEY_RIGHT):
-			input_dir.x += 1.0
+func _get_cart_type_turn_agility(cart_type: String) -> float:
+	match cart_type:
+		"flatbed_tv":
+			return 0.80
+		"half_kid":
+			return 1.05
+		"full_5yr":
+			return 0.93
+		"full_10yr":
+			return 0.88
+		_:
+			return 1.00
 
-	if input_dir.length() > 0.0:
-		_click_walk_target = Vector2(-1.0, -1.0)
-		input_dir = input_dir.normalized()
-		_rub_hands_timer = 0.0
-	elif _click_walk_target.x >= 0.0 and _numb_shiver_timer <= 0.0:
-		var diff: Vector2 = _click_walk_target - _player_pos
-		if diff.length() > 12.0:
-			input_dir = diff.normalized()
-			_rub_hands_timer = 0.0
-		else:
-			_click_walk_target = Vector2(-1.0, -1.0)
+
+func _update_player_and_trains(delta: float) -> void:
+	# Smooth 0.14s Hustle-Lunge snap when catching a QTE Ring cart
+	if _lunge_timer > 0.0:
+		_lunge_timer = maxf(0.0, _lunge_timer - delta)
+		_player_pos = _player_pos.lerp(_lunge_target, clampf(delta * 26.0, 0.0, 1.0))
+		_player_vel = Vector2.ZERO
+		return
 
 	var total_carts: int = _primary_count + _secondary_count
 	var primary_len: int = maxi(1, _primary_count)
 	var is_dual: bool = (_secondary_count > 0)
 
-	# Bogged cart pull-out resistance (0.35s tug then pop onto asphalt!)
-	if _bog_pull_active and total_carts > 0:
-		if input_dir.length() > 0.1:
-			_bog_pull_timer -= delta
-			if _bog_pull_timer <= 0.0:
-				_bog_pull_active = false
-				Sfx.play_curb_hop()
-				_cam_shake = 3.2
-				_add_popup(_player_pos + Vector2(0, -30), "*POP* Freed off curb!", UiTheme.COL_GREEN)
-			else:
-				_player_vel = input_dir * 26.0
-				_player_pos += _player_vel * delta * 0.25
-				return
-		else:
-			_player_vel = Vector2.ZERO
-			return
+	var kb_x: float = 0.0
+	var kb_y: float = 0.0
+	if _numb_shiver_timer <= 0.0:
+		if Input.is_key_pressed(KEY_W) or Input.is_key_pressed(KEY_UP):
+			kb_y -= 1.0
+		if Input.is_key_pressed(KEY_S) or Input.is_key_pressed(KEY_DOWN):
+			kb_y += 1.0
+		if Input.is_key_pressed(KEY_A) or Input.is_key_pressed(KEY_LEFT):
+			kb_x -= 1.0
+		if Input.is_key_pressed(KEY_D) or Input.is_key_pressed(KEY_RIGHT):
+			kb_x += 1.0
 
 	if total_carts == 0:
-		# Agile empty-handed Host movement
-		var target_vel: Vector2 = input_dir * 238.0
+		# --- ON-FOOT: SNAPPY DIRECTIONAL ("ZELDA") WALKING ---
+		var walk_vec: Vector2 = Vector2(kb_x, kb_y)
+		if walk_vec.length() > 0.0:
+			_click_walk_target = Vector2(-1.0, -1.0)
+			walk_vec = walk_vec.normalized()
+		elif _touch_joy_active and _touch_joy_vec.length() > 0.06:
+			_click_walk_target = Vector2(-1.0, -1.0)
+			walk_vec = _touch_joy_vec
+		elif _click_walk_target.x >= 0.0:
+			var diff: Vector2 = _click_walk_target - _player_pos
+			if diff.length() > 12.0:
+				walk_vec = diff.normalized()
+			else:
+				_click_walk_target = Vector2(-1.0, -1.0)
+
+		var target_vel: Vector2 = walk_vec * 238.0
 		if _curb_hop_slow_timer > 0.0:
 			target_vel *= 0.55
 		_player_vel = _player_vel.lerp(target_vel, clampf(delta * 14.0, 0.0, 1.0))
-		if input_dir.length() > 0.05:
-			var target_ang: float = atan2(input_dir.x, -input_dir.y)
+		if walk_vec.length() > 0.05:
+			var target_ang: float = atan2(walk_vec.x, -walk_vec.y)
 			_heading_angle = lerp_angle(_heading_angle, target_ang, clampf(delta * 14.0, 0.0, 1.0))
 	else:
-		# Continuous articulated cart-train kinematics with mass, length & rotational inertia!
-		var mass_mult: float = 1.0 / (1.0 + 0.13 * float(maxi(0, total_carts - 1)))
-		var turn_mult: float = 1.0 / (1.0 + 0.30 * float(maxi(0, primary_len - 1)))
-		var warmth_turn_mult: float = lerpf(0.58, 1.0, clampf(_hand_warmth / 30.0, 0.0, 1.0))
-		var max_turn_rate: float = 4.4 * turn_mult * warmth_turn_mult * (0.82 if is_dual else 1.0)
+		# --- HOLDING CARTS: TRUE SHOPPING-CART TANK STEERING ---
+		_click_walk_target = Vector2(-1.0, -1.0)
+		var throttle: float = -kb_y # W/Up = +1.0 forward, S/Down = -1.0 reverse
+		var steer_input: float = kb_x # D/Right = +1.0 clockwise, A/Left = -1.0 counter-clockwise
 
-		var fwd: Vector2 = _forward_vec(_heading_angle)
-		var reversing: bool = false
+		if absf(throttle) < 0.01 and absf(steer_input) < 0.01 and _touch_joy_active:
+			steer_input = clampf(_touch_joy_vec.x, -1.0, 1.0)
+			throttle = clampf(-_touch_joy_vec.y, -1.0, 1.0)
 
-		if input_dir.length() > 0.05:
-			var desired_ang: float = atan2(input_dir.x, -input_dir.y)
-			var ang_diff: float = angle_difference(_heading_angle, desired_ang)
-			# Allow controlled reverse pull when pulling sharply opposite heading
-			if absf(ang_diff) > 2.25:
-				reversing = true
-				var rev_ang: float = atan2(-input_dir.x, input_dir.y)
-				var rev_diff: float = angle_difference(_heading_angle, rev_ang)
-				var target_av_r: float = clampf(rev_diff * 3.2, -max_turn_rate * 0.7, max_turn_rate * 0.7)
-				_ang_vel = lerpf(_ang_vel, target_av_r, clampf(delta * 6.0, 0.0, 1.0))
+		# Bogged mulch/grass 0.35s tug resistance (speaks for itself via tactile feel + curb thud!)
+		if _bog_pull_active:
+			if absf(throttle) > 0.1 or absf(steer_input) > 0.2:
+				_bog_pull_timer -= delta
+				if _bog_pull_timer <= 0.0:
+					_bog_pull_active = false
+					Sfx.play_curb_hop()
+					_cam_shake = 2.8
+				else:
+					var tug_sign: float = 1.0 if throttle >= 0.0 else -1.0
+					_player_vel = _forward_vec(_heading_angle) * (24.0 * tug_sign)
+					_player_pos += _player_vel * delta * 0.25
+					return
 			else:
-				var target_av: float = clampf(ang_diff * 5.0, -max_turn_rate, max_turn_rate)
-				_ang_vel = lerpf(_ang_vel, target_av, clampf(delta * 6.5, 0.0, 1.0))
-		else:
-			_ang_vel = lerpf(_ang_vel, 0.0, clampf(delta * 9.0, 0.0, 1.0))
+				_player_vel = Vector2.ZERO
+				return
 
-		# 10-Yr Ancient Fleet Cart busted front-left caster shimmy!
+		var mass_mult: float = 1.0 / (1.0 + 0.13 * float(maxi(0, total_carts - 1)))
+		var type_turn: float = _get_cart_type_turn_agility(_primary_type)
+		var len_turn_mult: float = 1.0 / (1.0 + 0.28 * float(maxi(0, primary_len - 1)))
+		var pivot_scale: float = 0.78 if absf(throttle) < 0.08 else 1.0
+		var max_turn_rate: float = 2.95 * type_turn * len_turn_mult * pivot_scale * (0.82 if is_dual else 1.0)
+
+		var target_av: float = steer_input * max_turn_rate
+		_ang_vel = lerpf(_ang_vel, target_av, clampf(delta * 8.5, 0.0, 1.0))
+
+		# 10-Yr Ancient Cart subtle rusty front-left caster pull while moving
 		var has_10yr: bool = (_primary_type == "full_10yr" or (_secondary_count > 0 and _secondary_type == "full_10yr"))
-		if has_10yr and _player_vel.length() > 18.0:
-			_wobble_phase += delta * 9.5
-			_ang_vel += sin(_wobble_phase) * 0.42
+		if has_10yr and absf(throttle) > 0.08:
+			_wobble_phase += delta * 9.0
+			_ang_vel += sin(_wobble_phase) * 0.34
 
 		_heading_angle = wrapf(_heading_angle + _ang_vel * delta, -PI, PI)
-		fwd = _forward_vec(_heading_angle)
+		var fwd: Vector2 = _forward_vec(_heading_angle)
 
 		var base_push_speed: float = 208.0 * mass_mult * (0.85 if is_dual else 1.0)
 		if _curb_hop_slow_timer > 0.0:
 			base_push_speed *= 0.45
 
-		var slope_dot: float = fwd.dot(_slope_dir) # +1 downhill, -1 uphill
+		var slope_dot: float = fwd.dot(_slope_dir)
 		var slope_factor: float = 1.0 + (slope_dot * 0.18 if slope_dot >= 0.0 else slope_dot * (0.14 + 0.025 * float(total_carts)))
 		slope_factor = clampf(slope_factor, 0.52, 1.26)
 
 		var target_push_vel: Vector2 = Vector2.ZERO
-		if input_dir.length() > 0.05:
-			if reversing:
-				target_push_vel = -fwd * (base_push_speed * 0.56)
-			else:
-				var align_scale: float = clampf(0.42 + 0.58 * maxf(0.0, fwd.dot(input_dir)), 0.40, 1.0)
-				target_push_vel = fwd * (base_push_speed * slope_factor * align_scale)
+		if throttle > 0.04:
+			target_push_vel = fwd * (base_push_speed * slope_factor * throttle)
+		elif throttle < -0.04:
+			target_push_vel = fwd * (base_push_speed * 0.58 * throttle)
 		else:
-			# Subtle downhill tug on heavy stacks if standing idle on the hill
 			if total_carts >= 3 and not _is_inside_vestibule(_player_pos) and _player_pos.y > 225.0:
-				target_push_vel = _slope_dir * (8.0 + float(total_carts) * 2.0)
+				target_push_vel = _slope_dir * (7.0 + float(total_carts) * 1.8)
 
-		_player_vel = _player_vel.lerp(target_push_vel, clampf(delta * 7.5, 0.0, 1.0))
+		_player_vel = _player_vel.lerp(target_push_vel, clampf(delta * 8.0, 0.0, 1.0))
 
 	# Proposed displacement + 6-INCH CURB RULE & OBSTACLE COLLISION
 	var prev_pos: Vector2 = _player_pos
@@ -1400,30 +1725,21 @@ func _update_player_and_trains(delta: float) -> void:
 	if _secondary_count > 0:
 		_secondary_seg_angle = lerp_angle(_secondary_seg_angle, _heading_angle, clampf(delta * 10.0, 0.2, 1.0))
 
-	# Check front-nose telescoping nesting vs. mismatch clang against loose carts
+	# Front-nose telescoping nesting vs. mismatch clang
 	if _primary_count > 0:
 		_check_held_stack_cart_collisions(true)
 	if _secondary_count > 0:
 		_check_held_stack_cart_collisions(false)
 
-	# Update cardinal sprite animation for player
-	if _player_vel.length() > 10.0:
-		var fv: Vector2 = _forward_vec(_heading_angle) if total_carts > 0 else _player_vel.normalized()
-		if absf(fv.x) > absf(fv.y):
-			_facing_cardinal = "right" if fv.x > 0.0 else "left"
+	# Cardinal sprite orientation for bearded Host protagonist
+	var face_vec: Vector2 = _forward_vec(_heading_angle) if total_carts > 0 else _player_vel
+	if face_vec.length() > 0.08:
+		if absf(face_vec.x) > absf(face_vec.y):
+			_facing_cardinal = "right" if face_vec.x > 0.0 else "left"
 		else:
-			_facing_cardinal = "down" if fv.y > 0.0 else "up"
+			_facing_cardinal = "down" if face_vec.y > 0.0 else "up"
+	if _player_vel.length() > 10.0 or absf(_ang_vel) > 0.45:
 		_walk_anim_t += delta * 8.5
-
-		# Gentle push-assist if bumping an unheld cart empty-handed
-		if total_carts == 0:
-			for i in range(_loose_carts.size()):
-				var lc: Dictionary = _loose_carts[i]
-				var lpos: Vector2 = lc.get("pos", Vector2.ZERO)
-				if _player_pos.distance_to(lpos) < 30.0 and not bool(lc.get("is_bogged", false)):
-					var push_dir: Vector2 = (_player_pos.direction_to(lpos))
-					lc["pos"] = _clamp_world_point(lpos + push_dir * 42.0 * delta, 18.0)
-					_loose_carts[i] = lc
 
 
 func _resolve_world_and_curb_collision(
@@ -1440,20 +1756,16 @@ func _resolve_world_and_curb_collision(
 	var nose_prev: Vector2 = prev_pos + fwd * front_reach
 	var nose_next: Vector2 = res + fwd * front_reach
 
-	# 1. Outer perimeter walls (Retaining wall x=70, Right fence x=1840, Berm edge y=1340)
 	var side_pad: float = 34.0 if is_dual else 20.0
 	res.x = clampf(res.x, 76.0 + side_pad, 1834.0 - side_pad)
 	res.y = clampf(res.y, 38.0, 1336.0)
 
-	# 2. Storefront solid buildings (leaving ONLY Vestibule x=388..772 open above y=165!)
 	var check_y: float = minf(res.y, nose_next.y)
 	if check_y < 165.0:
-		# Left Store Pickup building (x < 388) and Right Striped Cinderblock Wall (x > 772)
 		if prev_pos.x < 388.0 or prev_pos.x > 772.0:
 			var push_down: float = 166.0 - check_y
 			res.y += push_down
 		else:
-			# Inside vestibule X range: check front glass walls on either side of sliding doors (x=495..665)
 			if prev_pos.y >= 164.0 and check_y < 164.0:
 				var cross_x: float = nose_next.x if _primary_count > 0 else res.x
 				if cross_x < 498.0 or cross_x > 662.0:
@@ -1461,7 +1773,7 @@ func _resolve_world_and_curb_collision(
 			res.x = clampf(res.x, 396.0, 764.0)
 			res.y = maxf(res.y, 40.0)
 
-	# 3. THE 6-INCH SIDEWALK CURB & SINGLE FLUSH ADA CROSSWALK RAMP (y = 215, flush ramp x = 510..650)
+	# THE 6-INCH SIDEWALK CURB & SINGLE FLUSH ADA CROSSWALK RAMP (y = 215, flush ramp x = 510..650)
 	var curb_y: float = 215.0
 	if total_carts <= 1 and (not is_dual):
 		var prev_cy: float = nose_prev.y if (_primary_count > 0 and res.y < prev_pos.y) else prev_pos.y
@@ -1479,17 +1791,15 @@ func _resolve_world_and_curb_collision(
 						_curb_hop_slow_timer = 0.28
 						Sfx.play_curb_hop()
 						if total_carts == 1:
-							_cam_shake = 2.4
-							_add_popup(res + Vector2(0, -28), "*THUD* 1-Cart Curb Hop!", UiTheme.COL_YELLOW)
+							_cam_shake = 2.2
 				else:
 					res.y = (curb_y + 2.0) if hop_up else (curb_y - 2.0)
 	else:
-		# IMPASSABLE 6-INCH CURB FOR 2+ STACKED CARTS OR DUAL-WIELDING (blocks both push & rotation swing!)
 		var blocked_by_curb: bool = false
 		if prev_pos.y >= curb_y:
-			var tip_Now: Vector2 = res + fwd * front_reach
-			if tip_Now.y < curb_y + 2.0 and (tip_Now.x < 510.0 or tip_Now.x > 650.0):
-				res.y += (curb_y + 2.0) - tip_Now.y
+			var tip_now: Vector2 = res + fwd * front_reach
+			if tip_now.y < curb_y + 2.0 and (tip_now.x < 510.0 or tip_now.x > 650.0):
+				res.y += (curb_y + 2.0) - tip_now.y
 				blocked_by_curb = true
 			if res.y < curb_y + 2.0 and (res.x < 510.0 or res.x > 650.0):
 				res.y = curb_y + 2.0
@@ -1506,10 +1816,9 @@ func _resolve_world_and_curb_collision(
 				_curb_block_cd = 1.15
 				Sfx.play_cart_mismatch_clang(-2.0)
 				Sfx.play_curb_hop(-1.5)
-				_cam_shake = 3.0
-				_show_toast("Can't jump a 6-inch curb with multiple carts — use the flush crosswalk ramp!", 3.2)
+				_cam_shake = 2.8
+				_show_toast("Can't jump a 6-inch curb with multiple carts — use the flush crosswalk ramp!", 3.0)
 
-	# 4. Concrete Bollards (radius 13px) & Flexible Delineators
 	var body_rad: float = 26.0 if is_dual else 16.0
 	for bol in _bollards:
 		res = _push_circle_from_point(res, bol, body_rad + 11.0)
@@ -1521,7 +1830,6 @@ func _resolve_world_and_curb_collision(
 	for del_pt in _delineators:
 		res = _push_circle_from_point(res, del_pt, body_rad + 8.0)
 
-	# 5. Curbed Mulch / Autumn Tree Islands
 	for isl in _islands:
 		var r_arr: Array = isl.get("rect", [0.0, 0.0, 10.0, 10.0])
 		var ir: Rect2 = Rect2(float(r_arr[0]), float(r_arr[1]), float(r_arr[2]), float(r_arr[3]))
@@ -1531,17 +1839,20 @@ func _resolve_world_and_curb_collision(
 			var pushed_n2: Vector2 = _push_point_from_rect(n_pt2, ir, 16.0)
 			res += (pushed_n2 - n_pt2)
 
-	# 6. Parked / Moving Cars & Wireless-Mouse SUV Blockade!
 	for car in _lot_cars:
 		if str(car.get("state", "")) == "GONE":
 			continue
 		var car_rect: Rect2 = _get_car_aabb(car.get("pos", Vector2.ZERO), float(car.get("rot", 0.0)))
+		var before_car: Vector2 = res
 		res = _push_point_from_rect(res, car_rect, body_rad)
 		if _primary_count > 0:
 			var mid_pt: Vector2 = res + fwd * (front_reach * 0.55)
 			var tip_pt: Vector2 = res + fwd * front_reach
 			res += (_push_point_from_rect(mid_pt, car_rect, 15.0) - mid_pt)
 			res += (_push_point_from_rect(tip_pt, car_rect, 15.0) - tip_pt)
+		if res.distance_to(before_car) > 0.5 and _curb_hop_sfx_cd <= 0.0:
+			_curb_hop_sfx_cd = 0.55
+			Sfx.play_curb_hop(-5.0)
 
 	if _mouse_state in ["ARRIVING_UP", "ARRIVING_CUT", "SHOPPER_IN", "PARKED", "SHOPPER_OUT", "LEAVING"]:
 		var suv_rect: Rect2 = _get_car_aabb(_mouse_suv_pos, _mouse_suv_rot)
@@ -1551,8 +1862,9 @@ func _resolve_world_and_curb_collision(
 			var pushed_suv: Vector2 = _push_point_from_rect(tip_suv, suv_rect, 16.0)
 			if pushed_suv.distance_to(tip_suv) > 0.1 and _curb_block_cd <= 0.0 and _mouse_state == "PARKED":
 				_curb_block_cd = 1.4
-				Sfx.play_cart_mismatch_clang(-2.5)
-				_show_toast("SUV is blocking the flush ramp! Wait him out, or press [X] to split 1 cart over the curb!", 3.4)
+				Sfx.play_curb_hop(-4.0)
+				if _primary_count >= 2:
+					_show_toast("SUV is blocking the flush ramp — wait him out or press [X] to split 1 cart over the curb!", 3.2)
 			res += (pushed_suv - tip_suv)
 
 	return res
@@ -1577,7 +1889,6 @@ func _check_held_stack_cart_collisions(is_primary: bool) -> void:
 		var dist: float = minf(nose_pt.distance_to(lpos), base_pt.distance_to(lpos))
 		if dist < 34.0:
 			if ltype == h_type and not bool(lc.get("is_bogged", false)):
-				# TELESCOPING SAME-TYPE MERGE!
 				_loose_carts.remove_at(i)
 				if is_primary:
 					_primary_count += lcnt
@@ -1587,12 +1898,11 @@ func _check_held_stack_cart_collisions(is_primary: bool) -> void:
 				var new_total: int = _primary_count if is_primary else _secondary_count
 				_max_stack_pushed = maxi(_max_stack_pushed, _primary_count + _secondary_count)
 				Sfx.play_cart_nest_clunk()
-				_cam_shake = 4.2
+				_cam_shake = 3.8
 				_spawn_sparks(lpos)
 				_add_popup(lpos + Vector2(0, -28), "+%d NESTED (x%d)" % [lcnt, new_total], UiTheme.COL_YELLOW)
 				return
 			elif ltype != h_type:
-				# INCOMPATIBLE CART FRAME MISMATCH CLANG!
 				var push_away: Vector2 = _player_pos.direction_to(lpos)
 				if not bool(lc.get("is_bogged", false)):
 					lc["pos"] = _clamp_world_point(lpos + push_away * 14.0, 18.0)
@@ -1601,18 +1911,18 @@ func _check_held_stack_cart_collisions(is_primary: bool) -> void:
 				if _mismatch_cd <= 0.0:
 					_mismatch_cd = 0.85
 					Sfx.play_cart_mismatch_clang()
-					_cam_shake = 3.0
+					_cam_shake = 2.8
 					_spawn_sparks((nose_pt + lpos) * 0.5)
 					_show_toast("%s won't nest into a %s!" % [
 						ShiftState.get_cart_type_label(h_type),
 						ShiftState.get_cart_type_label(ltype)
-					], 2.8)
+					], 2.6)
 				return
 		i -= 1
 
 
 # ==============================================================================
-# VESTIBULE SLIDING DOORS, AUTO-BANKING & 25/25 COMPLETION GATE
+# VESTIBULE SLIDING DOORS, AUTO-BANKING & 9:05 PM GM WRITE-UP / FINALE GATE
 # ==============================================================================
 
 func _update_vestibule_doors_and_banking(delta: float) -> void:
@@ -1630,7 +1940,6 @@ func _update_vestibule_doors_and_banking(delta: float) -> void:
 		_door_was_open = false
 		Sfx.play_door_close()
 
-	# Auto-bank held cart stacks as soon as they are wheeled cleanly inside the warm Vestibule Bay!
 	if _primary_count > 0 or _secondary_count > 0:
 		var fwd: Vector2 = _forward_vec(_heading_angle)
 		var nose_pt: Vector2 = _player_pos + fwd * (28.0 + 15.0 * float(maxi(0, _primary_count - 1)))
@@ -1645,7 +1954,7 @@ func _is_inside_vestibule(pt: Vector2) -> bool:
 
 func _bank_held_stacks_into_vestibule() -> void:
 	var banked_now: int = 0
-	var was_dual: bool = (_primary_count > 0 and _secondary_count > 0)
+	var used_second: bool = (_primary_count > 0 and _secondary_count > 0)
 	if _primary_count > 0:
 		_vestibule_counts[_primary_type] = int(_vestibule_counts.get(_primary_type, 0)) + _primary_count
 		banked_now += _primary_count
@@ -1663,30 +1972,26 @@ func _bank_held_stacks_into_vestibule() -> void:
 		return
 
 	_trips_made += 1
-	if was_dual:
-		_dual_wield_trips += 1
+	if used_second:
+		_second_hand_trips += 1
 	_collected_this_night += banked_now
 	ShiftState.carts_in_vestibule = mini(ShiftState.TOTAL_STORE_CARTS, ShiftState.carts_in_vestibule + banked_now)
 	Sfx.play_cart_nest_clunk(1.5)
-	Sfx.play_confirm()
-	_cam_shake = 3.5
+	_cam_shake = 3.0
 
 	_add_popup(
 		Vector2(580.0, 108.0),
-		"+%d BANKED! (%d / %d)" % [banked_now, ShiftState.carts_in_vestibule, ShiftState.TOTAL_STORE_CARTS],
+		"+%d (%d / %d)" % [banked_now, ShiftState.carts_in_vestibule, ShiftState.TOTAL_STORE_CARTS],
 		UiTheme.COL_GREEN
 	)
 
 	if ShiftState.carts_in_vestibule >= ShiftState.TOTAL_STORE_CARTS:
-		_show_toast("ALL 25 / 25 CARTS IN THE BAY! Click [LOCK DOORS & CLOCK OUT] or press [L]!", 6.0)
+		_show_toast("All 25 / 25 carts are in the bay — press [L] or click LOCK DOORS!", 5.5)
 		ShiftState.add_walkie(
 			"MOD",
-			"Count's 25 out of 25 in the vestibule! Step inside and hit Lock Doors [L] so we can set the alarm and get out of here!",
+			"Count's 25 out of 25 in the vestibule! Step inside and hit Lock Doors [L] so we can lock up!",
 			"normal"
 		)
-	else:
-		var rem: int = ShiftState.TOTAL_STORE_CARTS - ShiftState.carts_in_vestibule
-		_show_toast("Banked +%d! Vestibule: %d/25 (%d left out in the dark)." % [banked_now, ShiftState.carts_in_vestibule, rem], 3.2)
 
 	ShiftState.task_updated.emit()
 	ShiftState.state_updated.emit()
@@ -1698,21 +2003,31 @@ func _attempt_lock_doors_and_clock_out() -> void:
 		var missing: int = ShiftState.TOTAL_STORE_CARTS - count_now
 		Sfx.play_wrong()
 		var msg: String = "Count's %d/25! Leave one cart on that hill in this wind and a morning shopper's filing an insurance claim before we open. Go get the last %d!" % [count_now, missing]
-		_show_toast(msg, 4.4)
+		_show_toast(msg, 4.2)
 		ShiftState.add_walkie("MOD", msg, "urgent")
 		return
 
-	# 25 / 25 COMPLETE!
 	_night_completed = true
-	Sfx.play_confirm()
 	Sfx.play_door_close()
 	Sfx.update_cart_push_audio(0.0, 0, false, 0.0)
 
 	var day_n: int = ShiftState.current_day
+	if _trainwreck_smashes_tonight > 0:
+		# 9:05 PM IMPROMPTU GM BACK-OFFICE "WTF" WRITE-UP!
+		ShiftState.shift_minutes = 1265 # 9:05 PM
+		var strike_num: int = ShiftState.record_trainwreck(
+			"lot_car_smash",
+			"Runaway cart shattered customer taillight in parking lot"
+		)
+		Sfx.play_wrong()
+		_open_gm_writeup_modal(day_n, strike_num)
+		return
+
+	Sfx.play_confirm()
 	if day_n >= 3:
 		ShiftState.add_walkie(
 			"MOD",
-			"Twenty-five out of twenty-five in the bay, zero morning insurance claims. First full solo shift without Dale in the books, Host. Doors are locked — go warm your hands up.",
+			"Twenty-five out of twenty-five in the bay, zero morning insurance claims. First full solo shift without Dale in the books, Host. Doors are locked.",
 			"normal"
 		)
 	else:
@@ -1721,8 +2036,59 @@ func _attempt_lock_doors_and_clock_out() -> void:
 			"All twenty-five carts accounted for. Deadbolt's turned, alarm's armed. See you back at the podium tomorrow, Host.",
 			"normal"
 		)
-
 	_open_finale_modal(day_n)
+
+
+func _open_gm_writeup_modal(day_n: int, strike_num: int) -> void:
+	if _writeup_overlay == null:
+		_open_finale_modal(day_n)
+		return
+	_writeup_overlay.visible = true
+	for c in _writeup_actions.get_children():
+		c.queue_free()
+
+	var terminated: bool = (strike_num >= ShiftState.MAX_TRAINWRECK_STRIKES)
+	if terminated:
+		_writeup_header.text = "9:05 PM — GM BACK OFFICE  •  SEPARATION NOTICE"
+		_writeup_strike_badge.text = "PROMOTED TO CUSTOMER — TERMINATED (3 TRAINWRECKS)"
+		_writeup_body.text = (
+			"\"Shut the office door, Host.\n\n"
+			+ "A shopper's taillight is in red plastic pieces out on the Oak Ridge Pike lot, Corporate Claims is already emailing me, and this puts you at THREE formal Trainwrecks on your file.\n\n"
+			+ "Hand over your walkie earpiece and your Blue Shirt. You're promoted to customer.\""
+		)
+		var btn_retry: Button = Button.new()
+		btn_retry.text = "Restart Night %d" % day_n
+		btn_retry.custom_minimum_size = Vector2(180.0, 40.0)
+		UiTheme.style_button(btn_retry, UiTheme.COL_RED, UiTheme.COL_YELLOW, 14)
+		btn_retry.pressed.connect(func() -> void:
+			_writeup_overlay.visible = false
+			ShiftState.trainwreck_strikes = maxi(0, ShiftState.trainwreck_strikes - 1)
+			if not ShiftState.trainwreck_history.is_empty():
+				ShiftState.trainwreck_history.pop_back()
+			ShiftState.start_cart_lot_night(day_n)
+		)
+		_writeup_actions.add_child(btn_retry)
+	else:
+		_writeup_header.text = "9:05 PM — GM BACK OFFICE  •  WTF HAPPENED OUT THERE?!"
+		_writeup_strike_badge.text = "HR CORRECTIVE ACTION — TRAINWRECK STRIKE %d OF %d" % [
+			strike_num,
+			ShiftState.MAX_TRAINWRECK_STRIKES
+		]
+		_writeup_body.text = (
+			"\"Sit down. Do you have ANY idea how loud that crash was through the front glass?!\n\n"
+			+ "You let an unattended cart get up to full downhill steam on the asphalt and blow out a customer's taillight! Now instead of running Store #0412 tomorrow morning, I get to pull camera footage for an insurance claim.\n\n"
+			+ "Sign the HR Corrective Action form. Three Trainwrecks and you're promoted to customer — understood?\""
+		)
+		var btn_sign: Button = Button.new()
+		btn_sign.text = "Sign Write-Up & Clock Out"
+		btn_sign.custom_minimum_size = Vector2(226.0, 40.0)
+		UiTheme.style_button(btn_sign, Color("#6B3410"), UiTheme.COL_YELLOW, 14)
+		btn_sign.pressed.connect(func() -> void:
+			Sfx.play_click()
+			_writeup_overlay.visible = false
+			_open_finale_modal(day_n)
+		)
+		_writeup_actions.add_child(btn_sign)
 
 
 func _open_finale_modal(day_n: int) -> void:
@@ -1732,37 +2098,40 @@ func _open_finale_modal(day_n: int) -> void:
 	for c in _finale_actions.get_children():
 		c.queue_free()
 
+	var strikes_line: String = (
+		"Clean Record (0 / 3)"
+		if ShiftState.trainwreck_strikes == 0
+		else "%d / %d Active" % [ShiftState.trainwreck_strikes, ShiftState.MAX_TRAINWRECK_STRIKES]
+	)
+
 	if day_n >= 3:
 		_finale_title.text = "EARLY DEMO FINALE COMPLETE — DAY 3 (%s)" % ShiftState.calendar_label
 		_finale_body.text = (
 			"9:00 PM — Store #0412 is locked tight.\n\n"
-			+ "Without Dale beside you on the stand, you survived a full solo day at Better Buy and hauled every single incompatible cart model off the freezing Oak Ridge Pike hill before anyone could show up tomorrow morning with a dented fender.\n\n"
-			+ "• Vestibule Cart Count:  25 / 25 Secured (Zero Insurance Claims)\n"
-			+ "• Hauls Completed:  %d Trips  |  Largest Train Pushed:  x%d Carts\n"
-			+ "• Dual-Wield Hauls:  %d  |  Runaway Car Dents:  %d\n"
-			+ "• Wireless-Mouse Fire-Lane Blockade:  %s  |  Final Shift CSAT:  %d%%"
+			+ "Without Dale beside you on the stand, you survived your first full solo day at Better Buy and hauled every single incompatible cart model off the Oak Ridge Pike hill.\n\n"
+			+ "• Vestibule Cart Count:  25 / 25 Secured\n"
+			+ "• Hauls Completed:  %d Trips  |  Largest Stack Pushed:  x%d Carts\n"
+			+ "• Wireless-Mouse Fire-Lane Blockade:  %s\n"
+			+ "• HR Trainwreck Record:  %s  |  Final Shift CSAT:  %d%%"
 		) % [
 			maxi(1, _trips_made),
 			_max_stack_pushed,
-			_dual_wield_trips,
-			_car_dents_tonight,
 			"Survived" if _mouse_survived else "Clear",
+			strikes_line,
 			ShiftState.csat_score
 		]
 	else:
 		_finale_title.text = "NIGHT %d LOCKUP COMPLETE — %s (25 / 25)" % [day_n, ShiftState.calendar_label]
 		_finale_body.text = (
-			"9:00 PM — All 25 store carts are nested cleanly across the 5 vestibule return lanes.\n\n"
+			"9:00 PM — All 25 store carts are nested cleanly inside the vestibule bay.\n\n"
 			+ "• Vestibule Cart Count:  25 / 25 Secured\n"
-			+ "• Hauls Completed:  %d Trips  |  Largest Train Pushed:  x%d Carts\n"
-			+ "• Dual-Wield Hauls:  %d  |  Runaway Car Dents:  %d\n"
-			+ "• Final Shift CSAT:  %d%%\n\n"
-			+ "Tomorrow's closing sweep gets steeper and colder as October wears on."
+			+ "• Hauls Completed:  %d Trips  |  Largest Stack Pushed:  x%d Carts\n"
+			+ "• HR Trainwreck Record:  %s  |  Final Shift CSAT:  %d%%\n\n"
+			+ "Tomorrow's closing sweep gets steeper as October wears on."
 		) % [
 			maxi(1, _trips_made),
 			_max_stack_pushed,
-			_dual_wield_trips,
-			_car_dents_tonight,
+			strikes_line,
 			ShiftState.csat_score
 		]
 
@@ -1807,7 +2176,7 @@ func _open_finale_modal(day_n: int) -> void:
 
 
 # ==============================================================================
-# FREEZING METAL HANDLES, BREATH PUFFS & RUNAWAY CART HILL PHYSICS
+# BREATH PUFFS, CATCH-RING QTE, NON-HOMING DRIFT & SPEED-THRESHOLD SMASHES
 # ==============================================================================
 
 func _update_hand_warmth_and_breath(delta: float) -> void:
@@ -1833,80 +2202,80 @@ func _update_hand_warmth_and_breath(delta: float) -> void:
 	var night_cold: float = float(n_cfg.get("cold_mult", 1.0))
 	var gust_mult: float = 1.45 if _wind_gust_active else 1.0
 	var r_key: bool = Input.is_key_pressed(KEY_R) and _primary_count == 0 and _secondary_count == 0
-
 	if _rub_hands_timer > 0.0:
 		_rub_hands_timer = maxf(0.0, _rub_hands_timer - delta)
-
 	if in_vest:
 		_hand_warmth = minf(100.0, _hand_warmth + 45.0 * delta)
 	elif (_rub_hands_timer > 0.0 or r_key) and _primary_count == 0 and _secondary_count == 0:
 		_hand_warmth = minf(100.0, _hand_warmth + 22.0 * delta)
 	elif _primary_count > 0 and _secondary_count > 0:
-		# Dual-wielding bare cold steel drains 2.1x faster (-6.0%/s base)!
 		_hand_warmth = maxf(0.0, _hand_warmth - 6.0 * night_cold * gust_mult * delta)
 	elif _primary_count > 0 or _secondary_count > 0:
 		_hand_warmth = maxf(0.0, _hand_warmth - 2.8 * night_cold * gust_mult * delta)
-	else:
-		if _hand_warmth > 55.0:
-			_hand_warmth = maxf(55.0, _hand_warmth - 0.35 * night_cold * delta)
-
-	# 0% Warmth -> HANDS NUMB!
-	if _hand_warmth <= 0.01 and _numb_shiver_timer <= 0.0:
-		if _secondary_count > 0:
-			_drop_held_stack(false, true)
-			_numb_shiver_timer = 0.85
-			_hand_warmth = 16.0
-			Sfx.play_cart_mismatch_clang()
-			_show_toast("HANDS NUMB! Left hand lost grip & dropped off-hand stack on the hill!", 3.8)
-		elif _primary_count > 0:
-			_drop_held_stack(true, true)
-			_numb_shiver_timer = 1.2
-			_hand_warmth = 18.0
-			Sfx.play_cart_mismatch_clang()
-			_show_toast("HANDS NUMB! Fingers froze on the steel handle — rub hands [R] or get inside!", 3.8)
-
-	# Visible cold white breath puffs every 2.2s outside
-	if not in_vest:
-		_breath_timer -= delta * (2.2 if (_rub_hands_timer > 0.0 or r_key) else 1.0)
-		if _breath_timer <= 0.0:
-			_breath_timer = 2.2
-			var fdir: Vector2 = _forward_vec(_heading_angle)
-			_breath_puffs.append({
-				"pos": _player_pos + Vector2(0.0, -34.0) + fdir * 8.0,
-				"vel": fdir * 12.0 + _slope_dir * (26.0 if _wind_gust_active else 9.0) + Vector2(0.0, -8.0),
-				"life": 1.15,
-				"max_life": 1.15
-			})
 
 
 func _update_loose_carts_physics(delta: float) -> float:
 	var max_runaway_ratio: float = 0.0
+	var base_down_ang: float = atan2(_slope_dir.x, -_slope_dir.y)
+
 	for i in range(_loose_carts.size()):
 		var lc: Dictionary = _loose_carts[i]
-		if bool(lc.get("is_bogged", false)) or bool(lc.get("is_wedged", false)):
+		var r_state: String = str(lc.get("roll_state", "REST"))
+		if bool(lc.get("is_bogged", false)) or bool(lc.get("is_wedged", false)) or r_state == "REST":
 			lc["vel"] = Vector2.ZERO
+			lc["roll_state"] = "REST"
 			_loose_carts[i] = lc
 			continue
 
 		var pos: Vector2 = lc.get("pos", Vector2.ZERO)
 		var vel: Vector2 = lc.get("vel", Vector2.ZERO)
-		var grace: float = float(lc.get("creep_grace", 1.2))
-		if grace > 0.0:
-			grace -= delta * (1.5 if _wind_gust_active else 1.0)
-			lc["creep_grace"] = grace
+		var d_ang: float = float(lc.get("drift_angle", base_down_ang))
+		var c_rate: float = float(lc.get("curve_rate", 0.0))
+
+		if r_state == "PRE_CREEP":
+			var pt: float = float(lc.get("pre_creep_t", QTE_PRE_CREEP_SEC)) - delta
+			if pt <= 0.0:
+				lc["roll_state"] = "QTE_RING"
+				lc["qte_ring_t"] = 0.0
+				Sfx.play_cart_roll(-5.0)
+			else:
+				lc["pre_creep_t"] = pt
 			_loose_carts[i] = lc
 			continue
 
-		# Gravity + October wind gust accelerates unattended cart downhill along SLOPE_DIR!
-		var accel: float = 96.0 if _wind_gust_active else 66.0
-		vel += _slope_dir * accel * delta
+		if r_state == "QTE_RING":
+			var qt: float = float(lc.get("qte_ring_t", 0.0)) + delta
+			lc["qte_ring_t"] = qt
+			var creep_dir: Vector2 = _forward_vec(d_ang)
+			vel = creep_dir * 18.0
+			var next_q: Vector2 = _clamp_world_point(pos + vel * delta, 18.0)
+			lc["pos"] = next_q
+			lc["vel"] = vel
+			lc["rot"] = lerp_angle(float(lc.get("rot", d_ang)), d_ang, clampf(delta * 3.5, 0.0, 1.0))
+			if qt >= QTE_RING_DURATION_SEC:
+				lc["roll_state"] = "RUNAWAY"
+			_loose_carts[i] = lc
+			continue
+
+		# NON-HOMING RANDOM CASTER VEER ("RUNAWAY" — crooked curved trajectory, NEVER homes onto cars!)
+		d_ang += c_rate * delta
+		var diff_from_down: float = angle_difference(base_down_ang, d_ang)
+		if absf(diff_from_down) > 1.12:
+			d_ang = base_down_ang + signf(diff_from_down) * 1.12
+			c_rate = -c_rate * 0.5
+		lc["drift_angle"] = d_ang
+		lc["curve_rate"] = c_rate
+
+		var veer_dir: Vector2 = _forward_vec(d_ang)
+		var accel: float = 102.0 if _wind_gust_active else 74.0
+		vel += veer_dir * accel * delta
 		if vel.length() > 215.0:
 			vel = vel.normalized() * 215.0
 		var next_p: Vector2 = pos + vel * delta
 		if vel.length() > 14.0:
-			lc["rot"] = lerp_angle(float(lc.get("rot", PI)), atan2(vel.x, -vel.y), clampf(delta * 5.0, 0.0, 1.0))
+			lc["rot"] = lerp_angle(float(lc.get("rot", d_ang)), atan2(vel.x, -vel.y), clampf(delta * 5.5, 0.0, 1.0))
 
-		# Check collision with parked/moving cars -> CAR DENT ALARM!
+		# VELOCITY-THRESHOLD CAR COLLISIONS (< 145 px/s = harmless thud; >= 145 px/s = Trainwreck Smash!)
 		var hit_car: bool = false
 		for c_idx in range(_lot_cars.size()):
 			var car: Dictionary = _lot_cars[c_idx]
@@ -1919,24 +2288,28 @@ func _update_loose_carts_physics(delta: float) -> float:
 				next_p = _push_point_from_rect(next_p, crect, 18.0)
 				vel = Vector2.ZERO
 				lc["is_wedged"] = true
-				if impact_spd > 42.0 and float(car.get("alarm_timer", 0.0)) <= 0.0:
-					car["alarm_timer"] = 3.0
+				lc["roll_state"] = "REST"
+				if impact_spd >= SMASH_SPEED_THRESHOLD:
+					car["alarm_timer"] = 4.0
 					_lot_cars[c_idx] = car
-					_car_dents_tonight += 1
-					ShiftState.csat_score = maxi(0, ShiftState.csat_score - 6)
+					_trainwreck_smashes_tonight += 1
+					ShiftState.csat_score = maxi(0, ShiftState.csat_score - 8)
 					ShiftState.state_updated.emit()
+					Sfx.play_cart_crash_shelf(1.5)
 					Sfx.play_car_dent_alarm()
-					_cam_shake = 6.5
+					_cam_shake = 7.5
 					_spawn_sparks(next_p)
-					_add_popup(next_p + Vector2(0, -34), "CAR ALARM! (-6% CSAT)", UiTheme.COL_RED)
+					_spawn_taillight_shards(next_p)
 					ShiftState.add_walkie(
 						"MOD",
-						"Host, is that a CAR ALARM out in the lot?! Do NOT let runaway carts roll down that hill into parked cars!",
+						"What the hell was that crash?! Finish getting all 25 carts inside — then get into the GM's office before you clock out!",
 						"urgent"
 					)
+				else:
+					# Low/medium bump: harmless soft bumper thud, zero alarm, zero penalty!
+					Sfx.play_curb_hop(-5.0)
 				break
 
-		# Check islands, curbs, & perimeter berm (wedges cleanly instead of escaping bounds!)
 		if not hit_car:
 			for isl in _islands:
 				var r_arr: Array = isl.get("rect", [0.0, 0.0, 10.0, 10.0])
@@ -1945,7 +2318,8 @@ func _update_loose_carts_physics(delta: float) -> float:
 					next_p = _push_point_from_rect(next_p, ir, 16.0)
 					vel = Vector2.ZERO
 					lc["is_wedged"] = true
-					Sfx.play_curb_hop(-3.0)
+					lc["roll_state"] = "REST"
+					Sfx.play_curb_hop(-3.5)
 					break
 
 			if next_p.x <= 86.0 or next_p.x >= 1824.0 or next_p.y >= 1322.0 or (next_p.y <= 220.0 and (next_p.x < 510.0 or next_p.x > 650.0)):
@@ -1954,8 +2328,9 @@ func _update_loose_carts_physics(delta: float) -> float:
 					lc["is_bogged"] = true
 				else:
 					lc["is_wedged"] = true
+				lc["roll_state"] = "REST"
 				vel = Vector2.ZERO
-				Sfx.play_curb_hop(-3.0)
+				Sfx.play_curb_hop(-3.5)
 
 		lc["pos"] = next_p
 		lc["vel"] = vel
@@ -1966,7 +2341,7 @@ func _update_loose_carts_physics(delta: float) -> float:
 
 
 # ==============================================================================
-# DEPARTING PARKED CARS, 8:53 PM WIRELESS-MOUSE SUV & OAK RIDGE PIKE TRAFFIC
+# DEPARTING CARS, HOME-STRETCH (>=20/25) WIRELESS-MOUSE SUV & PIKE TRAFFIC
 # ==============================================================================
 
 func _update_lot_cars(delta: float) -> void:
@@ -2005,7 +2380,6 @@ func _update_lot_cars(delta: float) -> void:
 				if horn_cd <= 0.0:
 					car["horn_cd"] = 2.2
 					Sfx.play_car_horn()
-					_add_popup(cpos + Vector2(0, -44), "*HONK!* Backing Out!", UiTheme.COL_YELLOW)
 			else:
 				cpos.x = move_toward(cpos.x, target_x, 48.0 * delta)
 				if absf(cpos.x - target_x) <= 2.0:
@@ -2017,7 +2391,6 @@ func _update_lot_cars(delta: float) -> void:
 				if horn_cd <= 0.0:
 					car["horn_cd"] = 2.2
 					Sfx.play_car_horn()
-					_add_popup(cpos + Vector2(0, -44), "*BEEP BEEP!*", UiTheme.COL_YELLOW)
 			else:
 				cpos.y = move_toward(cpos.y, 1255.0, 118.0 * delta)
 				if absf(cpos.y - 1255.0) <= 3.0:
@@ -2046,23 +2419,23 @@ func _update_lot_cars(delta: float) -> void:
 
 func _trigger_wireless_mouse_asshole() -> void:
 	if _mouse_state in ["ARRIVING_UP", "ARRIVING_CUT", "SHOPPER_IN", "PARKED", "SHOPPER_OUT"]:
-		_show_toast("Wireless-Mouse SUV is already active in the Fire Lane!", 2.0)
 		return
 	_mouse_triggered = true
 	_mouse_state = "ARRIVING_UP"
 	_mouse_suv_pos = Vector2(155.0, 1410.0)
-	_mouse_suv_rot = 0.0 # Nose UP (-Y)
+	_mouse_suv_rot = 0.0
 	_mouse_shopper_visible = false
 	_mouse_bubble_text = ""
 	Sfx.play_firelane_screech()
-	_show_toast("SCREECHING TIRES AT LOT ENTRANCE — WATCH THE FIRE LANE!!", 3.6)
 
 
 func _update_wireless_mouse_event(delta: float) -> void:
 	_mouse_horn_cd = maxf(0.0, _mouse_horn_cd - delta)
 	var n_cfg: Dictionary = _get_night_cfg(ShiftState.current_day)
+	# Home-stretch trigger ONLY once >= 20/25 carts are in the bay!
 	if (not _mouse_triggered) and bool(n_cfg.get("mouse_asshole_enabled", false)):
-		if _night_elapsed >= 28.0 or _collected_this_night >= 4:
+		var in_bay: int = ShiftState.carts_in_vestibule
+		if in_bay >= 20 and (in_bay < ShiftState.TOTAL_STORE_CARTS or _primary_count > 0 or _secondary_count > 0):
 			_trigger_wireless_mouse_asshole()
 
 	match _mouse_state:
@@ -2078,7 +2451,7 @@ func _update_wireless_mouse_event(delta: float) -> void:
 			_mouse_suv_pos = _mouse_suv_pos.move_toward(Vector2(575.0, 222.0), 360.0 * delta)
 			if _mouse_suv_pos.distance_to(Vector2(575.0, 222.0)) <= 3.0:
 				_mouse_suv_pos = Vector2(575.0, 222.0)
-				_mouse_suv_rot = PI * 0.5 # Parked SIDEWAYS right across the x=510..650 flush ramp!
+				_mouse_suv_rot = PI * 0.5
 				_mouse_state = "SHOPPER_IN"
 				_mouse_shopper_visible = true
 				_mouse_shopper_pos = Vector2(575.0, 196.0)
@@ -2086,7 +2459,7 @@ func _update_wireless_mouse_event(delta: float) -> void:
 				Sfx.play_car_horn(-2.0)
 				ShiftState.add_walkie(
 					"MOD",
-					"Are you KIDDING me?! Some guy in a dark SUV just parked sideways across the Fire Lane ramp at 8:53 PM yelling 'I JUST NEED A WIRELESS MOUSE!!' Flush ramp's blocked for ~38s!",
+					"Are you KIDDING me?! Some guy in a dark SUV just parked sideways across the Fire Lane ramp yelling 'I JUST NEED A WIRELESS MOUSE!!' Ramp's blocked until we ring him out!",
 					"urgent"
 				)
 		"SHOPPER_IN":
@@ -2105,7 +2478,7 @@ func _update_wireless_mouse_event(delta: float) -> void:
 				_mouse_bubble_text = "GOT IT THANKS BRO!!"
 				ShiftState.add_walkie(
 					"STORE PICKUP",
-					"Wireless-mouse guy finally tapped his card (declined the Better Buy Card, obviously). He's sprinting back out to his SUV now!",
+					"Wireless-mouse guy finally tapped his card. He's sprinting back out to his SUV now!",
 					"normal"
 				)
 		"SHOPPER_OUT":
@@ -2116,7 +2489,6 @@ func _update_wireless_mouse_event(delta: float) -> void:
 				_mouse_survived = true
 				_mouse_state = "LEAVING"
 				Sfx.play_firelane_screech(-1.5)
-				_show_toast("Flush Crosswalk Ramp is CLEAR again!", 3.2)
 		"LEAVING":
 			if _mouse_suv_pos.x < 1765.0:
 				_mouse_suv_rot = lerp_angle(_mouse_suv_rot, PI * 0.5, clampf(delta * 8.0, 0.0, 1.0))
@@ -2190,6 +2562,20 @@ func _update_particles_and_popups(delta: float) -> void:
 			_sparks[si] = sp
 		si -= 1
 
+	var ti: int = _taillight_shards.size() - 1
+	while ti >= 0:
+		var sh: Dictionary = _taillight_shards[ti]
+		var tlife: float = float(sh.get("life", 0.0)) - delta
+		if tlife <= 0.0:
+			_taillight_shards.remove_at(ti)
+		else:
+			sh["life"] = tlife
+			var svel: Vector2 = sh.get("vel", Vector2.ZERO) as Vector2
+			sh["vel"] = svel * maxf(0.0, 1.0 - delta * 4.5)
+			sh["pos"] = (sh.get("pos", Vector2.ZERO) as Vector2) + svel * delta
+			_taillight_shards[ti] = sh
+		ti -= 1
+
 	var pi: int = _popups.size() - 1
 	while pi >= 0:
 		var pop: Dictionary = _popups[pi]
@@ -2228,10 +2614,8 @@ func _update_camera_and_lights(delta: float) -> void:
 func _draw_lot_ground() -> void:
 	var font: Font = ThemeDB.fallback_font
 
-	# 1. Base dark sloped asphalt
 	_ground_drawer.draw_rect(Rect2(0.0, 0.0, WORLD_W, WORLD_H), Color("#232730"), true)
 
-	# Subtle asphalt aggregate bands + painted hill drainage arrows along _slope_dir
 	for row_y in [420.0, 680.0, 960.0, 1245.0]:
 		for col_x in [150.0, 455.0, 990.0, 1500.0, 1765.0]:
 			var apt: Vector2 = Vector2(col_x, row_y)
@@ -2241,7 +2625,6 @@ func _draw_lot_ground() -> void:
 			_ground_drawer.draw_line(tip, tip - _slope_dir * 9.0 + perp * 6.0, Color(0.55, 0.60, 0.68, 0.16), 2.0)
 			_ground_drawer.draw_line(tip, tip - _slope_dir * 9.0 - perp * 6.0, Color(0.55, 0.60, 0.68, 0.16), 2.0)
 
-	# 2. Left Stone Retaining Wall (x = 0..70) & Right Old Fence/Wall (x = 1840..1920)
 	_ground_drawer.draw_rect(Rect2(0.0, 0.0, 70.0, 1340.0), Color("#4A4E58"), true)
 	for sy in range(0, 1340, 28):
 		_ground_drawer.draw_line(Vector2(0.0, float(sy)), Vector2(70.0, float(sy)), Color("#2F333B"), 2.0)
@@ -2252,14 +2635,11 @@ func _draw_lot_ground() -> void:
 		_ground_drawer.draw_rect(Rect2(1838.0, float(fy), 10.0, 10.0), Color("#594A3E"), true)
 	_ground_drawer.draw_line(Vector2(1840.0, 160.0), Vector2(1840.0, 1340.0), Color("#6E5D4F"), 4.0)
 
-	# 3. Bottom Grassy Highway Berm (y = 1325..1385, x = 305..1845) + 4-Lane Oak Ridge Pike (y = 1385..1440)
 	_ground_drawer.draw_rect(Rect2(0.0, 1325.0, 115.0, 60.0), Color("#2D3B28"), true)
 	_ground_drawer.draw_rect(Rect2(305.0, 1325.0, 1615.0, 60.0), Color("#2F4229"), true)
 	_ground_drawer.draw_line(Vector2(305.0, 1325.0), Vector2(1840.0, 1325.0), Color("#9AA1AE"), 4.0)
-	# Entrance/Exit throat apron at x = 115..305
 	_ground_drawer.draw_line(Vector2(210.0, 1315.0), Vector2(210.0, 1385.0), Color("#D69E2E"), 2.0)
 
-	# 4-Lane Oak Ridge Pike highway
 	_ground_drawer.draw_rect(Rect2(0.0, 1385.0, WORLD_W, 55.0), Color("#161920"), true)
 	_ground_drawer.draw_line(Vector2(0.0, 1412.0), Vector2(WORLD_W, 1412.0), Color("#D69E2E"), 2.0)
 	_ground_drawer.draw_line(Vector2(0.0, 1415.0), Vector2(WORLD_W, 1415.0), Color("#D69E2E"), 2.0)
@@ -2267,36 +2647,28 @@ func _draw_lot_ground() -> void:
 		_ground_drawer.draw_line(Vector2(float(hx), 1399.0), Vector2(float(hx + 28), 1399.0), Color(0.8, 0.84, 0.9, 0.35), 1.5)
 		_ground_drawer.draw_line(Vector2(float(hx), 1427.0), Vector2(float(hx + 28), 1427.0), Color(0.8, 0.84, 0.9, 0.35), 1.5)
 	if font != null:
-		_ground_drawer.draw_string(font, Vector2(540.0, 1376.0), "OAK RIDGE PIKE  (4-LANE)", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color(0.75, 0.82, 0.72, 0.55))
+		_ground_drawer.draw_string(font, Vector2(540.0, 1376.0), "OAK RIDGE PIKE", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color(0.75, 0.82, 0.72, 0.45))
 
-	# Glowing Yellow BETTER BUY Pylon Sign at (1690, 1345)
 	_ground_drawer.draw_rect(Rect2(1684.0, 1340.0, 12.0, 26.0), Color("#374151"), true)
 	_ground_drawer.draw_rect(Rect2(1636.0, 1308.0, 108.0, 34.0), Color("#1E4C8A"), true)
 	_ground_drawer.draw_rect(Rect2(1642.0, 1312.0, 96.0, 26.0), Color("#F7D02C"), true)
 	if font != null:
 		_ground_drawer.draw_string(font, Vector2(1647.0, 1330.0), "BETTER BUY", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color("#0B0E14"))
 
-	# 4. Raised Concrete Sidewalk (y = 165..215) + THE 6-INCH CURB + SINGLE FLUSH CROSSWALK RAMP (x = 510..650)
 	_ground_drawer.draw_rect(Rect2(70.0, 165.0, 1770.0, 50.0), Color("#8B929E"), true)
 	for jx in range(80, 1840, 60):
 		_ground_drawer.draw_line(Vector2(float(jx), 165.0), Vector2(float(jx), 215.0), Color("#6C7380"), 1.5)
 
-	# 6-Inch Raised Curb Lip & Drop Shadow EVERYWHERE except x = 510..650!
 	_ground_drawer.draw_rect(Rect2(70.0, 215.0, 440.0, 7.0), Color("#111318"), true)
 	_ground_drawer.draw_line(Vector2(70.0, 214.0), Vector2(510.0, 214.0), Color("#CBD5E1"), 3.0)
 	_ground_drawer.draw_rect(Rect2(650.0, 215.0, 1190.0, 7.0), Color("#111318"), true)
 	_ground_drawer.draw_line(Vector2(650.0, 214.0), Vector2(1840.0, 214.0), Color("#CBD5E1"), 3.0)
 
-	# Single White Diagonal-Striped FLUSH ADA CROSSWALK RAMP (x = 510..650, y = 165..252)
 	_ground_drawer.draw_rect(Rect2(510.0, 198.0, 140.0, 56.0), Color("#383E4B"), true)
-	_ground_drawer.draw_rect(Rect2(522.0, 200.0, 116.0, 12.0), Color("#ECC94B"), true) # Tactile ADA dome pad
+	_ground_drawer.draw_rect(Rect2(522.0, 200.0, 116.0, 12.0), Color("#ECC94B"), true)
 	for rx in range(516, 646, 18):
 		_ground_drawer.draw_line(Vector2(float(rx), 215.0), Vector2(float(rx - 8), 252.0), Color("#F1F5F9"), 5.0)
-	if font != null:
-		_ground_drawer.draw_string(font, Vector2(526.0, 194.0), "FLUSH RAMP", HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color("#1E293B"))
 
-	# 5. Top Storefront Architecture: Left Curved STORE PICKUP + Warm Glass VESTIBULE + Right Striped Cinderblock Wall
-	# Left curved Store Pickup overhang (x = 70..380, y = 0..165)
 	_ground_drawer.draw_rect(Rect2(70.0, 0.0, 310.0, 165.0), Color("#1E3A6D"), true)
 	_ground_drawer.draw_rect(Rect2(84.0, 118.0, 282.0, 47.0), Color("#254E93"), true)
 	_ground_drawer.draw_circle(Vector2(104.0, 145.0), 28.0, Color("#2B5AA8"))
@@ -2304,36 +2676,30 @@ func _draw_lot_ground() -> void:
 	if font != null:
 		_ground_drawer.draw_string(font, Vector2(148.0, 146.0), "STORE PICKUP", HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color("#F7D02C"))
 
-	# Glowing Glass CART RETURN VESTIBULE (x = 380..780, y = 24..165) + 5 Color-Coded Return Lanes!
+	# Glowing Glass CART RETURN VESTIBULE (subtle floor lane lines & parked cart sprites — no text headers!)
 	_ground_drawer.draw_rect(Rect2(380.0, 0.0, 400.0, 24.0), Color("#1B2434"), true)
-	_ground_drawer.draw_rect(Rect2(380.0, 24.0, 400.0, 141.0), Color("#463E33"), true) # Warm lit vestibule tile
-	_ground_drawer.draw_rect(Rect2(485.0, 126.0, 190.0, 38.0), Color("#262930"), true) # Entrance walk-off mat
+	_ground_drawer.draw_rect(Rect2(380.0, 24.0, 400.0, 141.0), Color("#463E33"), true)
+	_ground_drawer.draw_rect(Rect2(485.0, 126.0, 190.0, 38.0), Color("#262930"), true)
 
-	# Draw the 5 color-coded cart return lanes & visibly nested banked carts inside!
 	for cid in CART_ORDER:
 		var cdef: Dictionary = _cart_defs.get(cid, {})
 		var lx: float = float(cdef.get("lane_x", 580.0))
 		var lcol: Color = Color(str(cdef.get("color", "#2B72D6")))
-		_ground_drawer.draw_rect(Rect2(lx - 28.0, 30.0, 56.0, 88.0), Color(lcol.r, lcol.g, lcol.b, 0.20), true)
-		_ground_drawer.draw_rect(Rect2(lx - 28.0, 30.0, 56.0, 88.0), Color(lcol.r, lcol.g, lcol.b, 0.70), false, 2.0)
-		if font != null:
-			_ground_drawer.draw_string(font, Vector2(lx - 25.0, 20.0), str(cdef.get("short", "")), HORIZONTAL_ALIGNMENT_LEFT, -1, 10, lcol.lightened(0.25))
+		_ground_drawer.draw_rect(Rect2(lx - 28.0, 30.0, 56.0, 92.0), Color(lcol.r, lcol.g, lcol.b, 0.14), true)
+		_ground_drawer.draw_rect(Rect2(lx - 28.0, 30.0, 56.0, 92.0), Color(lcol.r, lcol.g, lcol.b, 0.45), false, 1.5)
 		var banked_n: int = int(_vestibule_counts.get(cid, 0))
 		var ctex: Texture2D = _get_cart_tex(cid)
+		var step_y: float = 8.5 if banked_n > 6 else 11.0
 		for k in range(banked_n):
-			var cy: float = 44.0 + float(k) * 11.5
+			var cy: float = 42.0 + float(k) * step_y
 			_ground_drawer.draw_texture_rect(ctex, Rect2(lx - 15.0, cy - 18.0, 30.0, 40.0), false)
 
-	# Vestibule glass frame & automatic sliding doors (x = 495..665)
 	_ground_drawer.draw_rect(Rect2(380.0, 158.0, 115.0, 8.0), Color("#7DD3FC"), true)
 	_ground_drawer.draw_rect(Rect2(665.0, 158.0, 115.0, 8.0), Color("#7DD3FC"), true)
 	var slide_px: float = _door_open_ratio * 76.0
 	_ground_drawer.draw_rect(Rect2(495.0 - slide_px, 159.0, 85.0, 6.0), Color(0.75, 0.92, 1.0, 0.82), true)
 	_ground_drawer.draw_rect(Rect2(580.0 + slide_px, 159.0, 85.0, 6.0), Color(0.75, 0.92, 1.0, 0.82), true)
-	if font != null:
-		_ground_drawer.draw_string(font, Vector2(522.0, 146.0), "CART RETURN BAY", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color("#FDE68A"))
 
-	# Right Side (x = 780..1840, y = 0..165): Authentic Grey-and-White Horizontal-Striped Cinderblock Store Wall!
 	_ground_drawer.draw_rect(Rect2(780.0, 0.0, 1060.0, 40.0), Color("#2D323B"), true)
 	for band in range(8):
 		var by: float = 40.0 + float(band) * 15.6
@@ -2342,7 +2708,6 @@ func _draw_lot_ground() -> void:
 	_ground_drawer.draw_rect(Rect2(1760.0, 40.0, 80.0, 125.0), Color("#3F4550"), true)
 	_ground_drawer.draw_line(Vector2(780.0, 165.0), Vector2(1840.0, 165.0), Color("#2A2F38"), 4.0)
 
-	# 6. Yellow FIRE LANE (y = 225..310)
 	_ground_drawer.draw_line(Vector2(110.0, 228.0), Vector2(1750.0, 228.0), Color("#ECC94B"), 3.0)
 	_ground_drawer.draw_line(Vector2(110.0, 306.0), Vector2(1750.0, 306.0), Color("#ECC94B"), 3.0)
 	for fx in range(130, 1730, 48):
@@ -2352,7 +2717,6 @@ func _draw_lot_ground() -> void:
 		for st_x in [270.0, 830.0, 1310.0]:
 			_ground_drawer.draw_string(font, Vector2(st_x, 274.0), "FIRE LANE — NO PARKING", HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color(0.95, 0.80, 0.28, 0.72))
 
-	# 7. 3 Double-Sided Perpendicular Parking Aisles (y = 393..1065)
 	var stall_banks: Array[Array] = [
 		[225.0, 345.0], [565.0, 685.0],
 		[765.0, 885.0], [1095.0, 1215.0],
@@ -2369,15 +2733,13 @@ func _draw_lot_ground() -> void:
 		var spine_x: float = sx0 if (bank_idx % 2 == 0) else sx1
 		_ground_drawer.draw_line(Vector2(spine_x, 393.0), Vector2(spine_x, 1065.0), stripe_paint, 2.5)
 
-	# 8. Curbed Mulch / Grass Islands
 	for isl in _islands:
 		var r_arr: Array = isl.get("rect", [0.0, 0.0, 10.0, 10.0])
 		var ir: Rect2 = Rect2(float(r_arr[0]), float(r_arr[1]), float(r_arr[2]), float(r_arr[3]))
-		_ground_drawer.draw_rect(ir.grow(3.0), Color("#9AA2B1"), true) # Concrete island curb
-		_ground_drawer.draw_rect(ir, Color("#3B2D23"), true) # Dark autumn mulch
-		_ground_drawer.draw_rect(ir.grow(-9.0), Color("#2D3F28"), true) # Inner turf
+		_ground_drawer.draw_rect(ir.grow(3.0), Color("#9AA2B1"), true)
+		_ground_drawer.draw_rect(ir, Color("#3B2D23"), true)
+		_ground_drawer.draw_rect(ir.grow(-9.0), Color("#2D3F28"), true)
 
-	# 9. Drifting Autumn Leaves
 	for lf in _leaves:
 		var lp: Vector2 = lf.get("pos", Vector2.ZERO)
 		var lcol: Color = lf.get("col", Color("#D97706"))
@@ -2389,7 +2751,6 @@ func _draw_lot_ground() -> void:
 func _draw_lot_entities() -> void:
 	var font: Font = ThemeDB.fallback_font
 
-	# 1. Bollards, Orange Delineator Posts, & Blue Curbside 1-4 Cones
 	var bol_tex: Texture2D = _get_prop_tex("res://assets/carts/prop_bollard.png")
 	for bp in _bollards:
 		_entity_drawer.draw_circle(bp + Vector2(2.0, 5.0), 8.0, Color(0, 0, 0, 0.42))
@@ -2419,7 +2780,6 @@ func _draw_lot_entities() -> void:
 		if font != null:
 			_entity_drawer.draw_string(font, cp + Vector2(-4.0, 14.0), "#%d" % cnum, HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color("#93C5FD"))
 
-	# 2. Oak Ridge Pike Ambient Streaking Cars (bottom 4-lane highway)
 	for pc in _pike_cars:
 		var pp: Vector2 = pc.get("pos", Vector2.ZERO)
 		var vx: float = float(pc.get("vel_x", 360.0))
@@ -2430,7 +2790,6 @@ func _draw_lot_entities() -> void:
 		_entity_drawer.draw_rect(Rect2(front_x, pp.y - 5.0, 4.0, 10.0), Color("#FEF08A"), true)
 		_entity_drawer.draw_rect(Rect2(rear_x, pp.y - 5.0, 4.0, 10.0), Color("#EF4444"), true)
 
-	# 3. Parked & Departing Lot Cars + Wireless-Mouse SUV
 	for car in _lot_cars:
 		if str(car.get("state", "")) == "GONE":
 			continue
@@ -2444,31 +2803,26 @@ func _draw_lot_entities() -> void:
 	if _mouse_state in ["ARRIVING_UP", "ARRIVING_CUT", "SHOPPER_IN", "PARKED", "SHOPPER_OUT", "LEAVING"]:
 		_draw_rotated_car(_mouse_suv_pos, _mouse_suv_rot, "res://assets/carts/car_suv_dark.png", true)
 
-	# Wireless-Mouse tiny sprinting shopper
 	if _mouse_shopper_visible:
 		_entity_drawer.draw_circle(_mouse_shopper_pos + Vector2(0.0, 8.0), 8.0, Color(0, 0, 0, 0.45))
 		_entity_drawer.draw_rect(Rect2(_mouse_shopper_pos.x - 8.0, _mouse_shopper_pos.y - 18.0, 16.0, 24.0), Color("#DC2626"), true)
 		_entity_drawer.draw_circle(_mouse_shopper_pos + Vector2(0.0, -22.0), 7.0, Color("#FBD38D"))
 
-	# 4. Loose Carts & Multi-Cart Loose Stacks in the Lot
 	for lc in _loose_carts:
 		var lpos: Vector2 = lc.get("pos", Vector2.ZERO)
 		var lrot: float = float(lc.get("rot", 0.0))
 		var ltype: String = str(lc.get("type", "blue_modern"))
 		var lcnt: int = int(lc.get("count", 1))
 		var bogged: bool = bool(lc.get("is_bogged", false))
-		var wedged: bool = bool(lc.get("is_wedged", false))
-		var grace: float = float(lc.get("creep_grace", 1.2))
-		var wobble_ang: float = 0.0
-		if (not bogged) and (not wedged) and grace > 0.0:
-			wobble_ang = sin(_night_elapsed * 22.0) * 0.08
+		var r_state: String = str(lc.get("roll_state", "REST"))
+		var wobble_ang: float = sin(_night_elapsed * 20.0) * 0.05 if r_state == "QTE_RING" else 0.0
 		var lfwd: Vector2 = _forward_vec(lrot + wobble_ang)
 		var ctex: Texture2D = _get_cart_tex(ltype)
 		for k in range(lcnt):
 			var seg_p: Vector2 = lpos + lfwd * (15.0 * float(k))
 			_draw_rotated_sprite(_entity_drawer, ctex, seg_p, lrot + wobble_ang + (0.14 if bogged else 0.0), Vector2(1.0, 1.0))
 
-	# 5. Held Primary ([E]) & Secondary ([Q] Dual-Wield) Articulated Cart Trains + Player!
+	# Held Articulated Cart Trains + Player (preserving parent hand_anchor & Y-order fix!)
 	var fwd: Vector2 = _forward_vec(_heading_angle)
 	var left_v: Vector2 = -_right_vec(_heading_angle)
 	var right_v: Vector2 = _right_vec(_heading_angle)
@@ -2505,7 +2859,7 @@ func _draw_lot_entities() -> void:
 func _draw_player_character() -> void:
 	_entity_drawer.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	_entity_drawer.draw_circle(_player_pos + Vector2(0.0, 3.0), 14.0, Color(0, 0, 0, 0.48))
-	var frame_suffix: String = "walk" if (_player_vel.length() > 10.0 and int(_walk_anim_t) % 2 == 0) else "idle"
+	var frame_suffix: String = "walk" if ((_player_vel.length() > 10.0 or absf(_ang_vel) > 0.45) and int(_walk_anim_t) % 2 == 0) else "idle"
 	var p_spr: Texture2D = _player_textures.get(_facing_cardinal + "_" + frame_suffix, null) as Texture2D
 	var shiver_x: float = sin(_night_elapsed * 42.0) * 2.5 if _numb_shiver_timer > 0.0 else 0.0
 	if p_spr != null:
@@ -2515,7 +2869,6 @@ func _draw_player_character() -> void:
 
 
 func _draw_lot_canopies() -> void:
-	# Autumn Tree Canopies & 3 Tall Light Pole Heads (drawn above cars & carts!)
 	var tree_tex: Texture2D = _get_prop_tex("res://assets/carts/prop_autumn_tree.png")
 	for isl in _islands:
 		var t_arr: Array = isl.get("trees", [])
@@ -2538,7 +2891,6 @@ func _draw_lot_canopies() -> void:
 			_canopy_drawer.draw_circle(pp, 9.0, Color("#475569"))
 			_canopy_drawer.draw_circle(pp, 4.0, Color("#FDE68A"))
 
-	# Cold White Breath Puffs & Metallic Nesting Sparks
 	for bp in _breath_puffs:
 		var bpos: Vector2 = bp.get("pos", Vector2.ZERO)
 		var blife: float = float(bp.get("life", 0.5))
@@ -2552,9 +2904,15 @@ func _draw_lot_canopies() -> void:
 		var slife: float = float(sp.get("life", 0.2))
 		_canopy_drawer.draw_rect(Rect2(spos.x - 2.0, spos.y - 2.0, 4.0, 4.0), Color(1.0, 0.90, 0.45, clampf(slife * 3.0, 0.0, 1.0)), true)
 
+	# Shattered red taillight plastic shards on high-speed car smash!
+	for sh in _taillight_shards:
+		var sh_pos: Vector2 = sh.get("pos", Vector2.ZERO)
+		var sh_col: Color = sh.get("col", Color("#EF4444"))
+		sh_col.a = clampf(float(sh.get("life", 0.5)) * 0.9, 0.0, 0.95)
+		_canopy_drawer.draw_rect(Rect2(sh_pos.x - 2.5, sh_pos.y - 2.0, 5.0, 4.0), sh_col, true)
+
 
 func _draw_additive_dynamic_lights() -> void:
-	# Moving Car Headlight Cones, Red Brake Glows, & Amber Flashing Hazard Lights (BLEND_MODE_ADD!)
 	var blink_on: bool = (int(_night_elapsed * 4.4) % 2 == 0)
 
 	for car in _lot_cars:
@@ -2570,12 +2928,10 @@ func _draw_additive_dynamic_lights() -> void:
 		if lights_on or (alarm_on and blink_on):
 			_draw_car_light_beams(cpos, crot, st == "WARMUP" or st == "BACKING", alarm_on and blink_on)
 
-	# Wireless-Mouse SUV headlights + blinking amber hazards!
 	if _mouse_state in ["ARRIVING_UP", "ARRIVING_CUT", "SHOPPER_IN", "PARKED", "SHOPPER_OUT", "LEAVING"]:
 		var show_haz: bool = blink_on and (_mouse_state in ["SHOPPER_IN", "PARKED", "SHOPPER_OUT"])
 		_draw_car_light_beams(_mouse_suv_pos, _mouse_suv_rot, _mouse_state == "PARKED", show_haz)
 
-	# Pike Traffic Headlight & Taillight Blooms
 	for pc in _pike_cars:
 		var pp: Vector2 = pc.get("pos", Vector2.ZERO)
 		var vx: float = float(pc.get("vel_x", 360.0))
@@ -2589,19 +2945,16 @@ func _draw_additive_dynamic_lights() -> void:
 func _draw_car_light_beams(cpos: Vector2, crot: float, brake_bright: bool, hazard_flash: bool) -> void:
 	var cfwd: Vector2 = _forward_vec(crot)
 	var cright: Vector2 = _right_vec(crot)
-	# Headlight cone fan pointing UP (-Y) in local space -> place ahead of nose!
 	var cone_center: Vector2 = cpos + cfwd * 165.0
 	_additive_root.draw_set_transform(cone_center, crot, Vector2(0.88, 0.92))
 	_additive_root.draw_texture(_tex_headlight_cone, -_tex_headlight_cone.get_size() * 0.5, Color(1.0, 0.95, 0.80, 0.34))
 	_additive_root.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
-	# Red rear brake lights
 	var tail_pt: Vector2 = cpos - cfwd * 56.0
 	var b_alpha: float = 0.42 if brake_bright else 0.22
 	_additive_root.draw_circle(tail_pt + cright * 18.0, 14.0, Color(1.0, 0.16, 0.16, b_alpha))
 	_additive_root.draw_circle(tail_pt - cright * 18.0, 14.0, Color(1.0, 0.16, 0.16, b_alpha))
 
-	# Amber 4-corner hazard lights
 	if hazard_flash:
 		var nose_pt: Vector2 = cpos + cfwd * 54.0
 		for hp in [nose_pt + cright * 24.0, nose_pt - cright * 24.0, tail_pt + cright * 24.0, tail_pt - cright * 24.0]:
@@ -2633,7 +2986,7 @@ func _draw_rotated_sprite(canvas: Node2D, tex: Texture2D, center: Vector2, rot: 
 
 
 # ==============================================================================
-# CRISP SCREEN-SPACE OVERLAYS: FROST VIGNETTE, SPEECH BUBBLES & STRAGGLER RADAR
+# CRISP SCREEN-SPACE OVERLAYS: SHRINKING CATCH RING, VIRTUAL THUMBSTICK & RADAR
 # ==============================================================================
 
 func _draw_hud_overlays() -> void:
@@ -2641,62 +2994,53 @@ func _draw_hud_overlays() -> void:
 	if font == null:
 		return
 
-	# 1. Icy Blue Frost Vignette when Hand Warmth < 30%
-	if _hand_warmth < 30.0:
-		var frost_t: float = clampf((30.0 - _hand_warmth) / 30.0, 0.0, 1.0)
-		var f_col: Color = Color(0.45, 0.80, 1.0, 0.36 * frost_t)
-		var rim: float = lerpf(10.0, 44.0, frost_t)
-		_hud_overlay_drawer.draw_rect(Rect2(0.0, 0.0, VIEW_WIDTH, rim), f_col, true)
-		_hud_overlay_drawer.draw_rect(Rect2(0.0, VIEW_HEIGHT - rim, VIEW_WIDTH, rim), f_col, true)
-		_hud_overlay_drawer.draw_rect(Rect2(0.0, 0.0, rim, VIEW_HEIGHT), f_col, true)
-		_hud_overlay_drawer.draw_rect(Rect2(VIEW_WIDTH - rim, 0.0, rim, VIEW_HEIGHT), f_col, true)
+	# 1. Floating Left-Half Virtual Thumbstick (drawn ONLY while finger/mouse is held!)
+	if _touch_joy_active:
+		_hud_overlay_drawer.draw_arc(_touch_joy_origin, 54.0, 0.0, TAU, 40, Color(0.85, 0.92, 1.0, 0.30), 2.0, true)
+		_hud_overlay_drawer.draw_circle(_touch_joy_origin, 54.0, Color(0.08, 0.12, 0.20, 0.22))
+		_hud_overlay_drawer.draw_circle(_touch_joy_pos, 20.0, Color(0.96, 0.82, 0.28, 0.52))
+		_hud_overlay_drawer.draw_arc(_touch_joy_pos, 20.0, 0.0, TAU, 28, Color(1.0, 0.95, 0.75, 0.70), 2.0, true)
 
-	# 2. World-anchored context tags (Bogged, Rolling, SUV Countdown, Wireless-Mouse Shout)
+	# 2. Shrinking "Willie Makeit" Catch Ring QTE (2.5px stroke, zero text!) + Minimal [E] Grab Prompt
 	for lc in _loose_carts:
 		var lpos: Vector2 = lc.get("pos", Vector2.ZERO)
 		var sp: Vector2 = _world_to_screen(lpos)
-		if sp.x < -40.0 or sp.x > VIEW_WIDTH + 40.0 or sp.y < -40.0 or sp.y > VIEW_HEIGHT - 84.0:
+		if sp.x < -180.0 or sp.x > VIEW_WIDTH + 180.0 or sp.y < -180.0 or sp.y > VIEW_HEIGHT + 180.0:
 			continue
-		var bogged: bool = bool(lc.get("is_bogged", false))
-		var wedged: bool = bool(lc.get("is_wedged", false))
-		var lvel: Vector2 = lc.get("vel", Vector2.ZERO)
-		if bogged and _player_pos.distance_to(lpos) < 220.0:
-			_hud_overlay_drawer.draw_string(font, sp + Vector2(-46.0, -28.0), "[BOGGED — PULL [E]]", HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color("#FBD38D"))
-		elif (not wedged) and lvel.length() > 12.0:
-			_hud_overlay_drawer.draw_string(font, sp + Vector2(-38.0, -28.0), "! RUNAWAY !", HORIZONTAL_ALIGNMENT_LEFT, -1, 12, UiTheme.COL_RED)
-		elif _player_pos.distance_to(lpos) < 84.0:
-			var cdef: Dictionary = _cart_defs.get(str(lc.get("type", "")), {})
-			var tag: String = "[E] %s x%d" % [str(cdef.get("short", "Cart")), int(lc.get("count", 1))]
-			if _primary_count > 0 and _secondary_count == 0 and str(lc.get("type", "")) != _primary_type:
-				tag = "[Q] Dual-Wield %s" % str(cdef.get("short", "Cart"))
-			_hud_overlay_drawer.draw_string(font, sp + Vector2(-48.0, -28.0), tag, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, UiTheme.COL_YELLOW)
 
-	# Wireless-Mouse SUV Ramp Blockade Countdown & Sprinter Shout Bubble
-	if _mouse_state == "PARKED":
-		var suv_sp: Vector2 = _world_to_screen(_mouse_suv_pos)
-		if suv_sp.y > 20.0 and suv_sp.y < VIEW_HEIGHT - 90.0:
-			var box_r: Rect2 = Rect2(suv_sp.x - 108.0, suv_sp.y - 54.0, 216.0, 24.0)
-			_hud_overlay_drawer.draw_rect(box_r, Color(0.22, 0.08, 0.08, 0.92), true)
-			_hud_overlay_drawer.draw_rect(box_r, UiTheme.COL_YELLOW, false, 2.0)
-			_hud_overlay_drawer.draw_string(
-				font,
-				suv_sp + Vector2(-98.0, -37.0),
-				"RAMP BLOCKED (MOUSE GUY): %ds" % int(ceilf(_mouse_timer)),
-				HORIZONTAL_ALIGNMENT_LEFT,
-				-1,
-				12,
-				UiTheme.COL_YELLOW
-			)
+		var r_state: String = str(lc.get("roll_state", "REST"))
+		if r_state == "QTE_RING":
+			var qrad: float = _get_qte_ring_radius(lc)
+			if qrad > QTE_RING_MIN_RADIUS:
+				var prog: float = clampf((qrad - QTE_RING_MIN_RADIUS) / (QTE_RING_MAX_RADIUS - QTE_RING_MIN_RADIUS), 0.0, 1.0)
+				var in_reach: bool = (_player_pos.distance_to(lpos) <= maxf(qrad, 68.0))
+				var ring_col: Color = Color(1.0, 0.92, 0.68, 0.78) if in_reach else Color(0.98, 0.76, 0.32, 0.58)
+				if prog < 0.32:
+					ring_col = Color(1.0, 0.62, 0.28, 0.82)
+				_hud_overlay_drawer.draw_arc(sp, qrad, 0.0, TAU, 52, ring_col, 2.5, true)
+			continue
 
+		if r_state == "RUNAWAY":
+			continue
+
+		# Ultra-minimal proximity prompt (< 76px) — zero gamer slang!
+		if _player_pos.distance_to(lpos) < 76.0 and sp.y < VIEW_HEIGHT - 64.0:
+			var ltype: String = str(lc.get("type", ""))
+			if _primary_count == 0:
+				_hud_overlay_drawer.draw_string(font, sp + Vector2(-26.0, -28.0), "[E] Grab", HORIZONTAL_ALIGNMENT_LEFT, -1, 12, UiTheme.COL_YELLOW)
+			elif _secondary_count == 0 and ltype != _primary_type and _can_use_second_hand():
+				_hud_overlay_drawer.draw_string(font, sp + Vector2(-38.0, -28.0), "[Q] 2nd Hand", HORIZONTAL_ALIGNMENT_LEFT, -1, 12, UiTheme.COL_YELLOW)
+
+	# 3. Wireless-Mouse Sprinter Speech Bubble
 	if _mouse_shopper_visible and not _mouse_bubble_text.is_empty():
 		var msp: Vector2 = _world_to_screen(_mouse_shopper_pos)
 		var bw: float = float(_mouse_bubble_text.length()) * 6.8 + 20.0
-		var br: Rect2 = Rect2(clampf(msp.x - bw * 0.5, 10.0, VIEW_WIDTH - bw - 10.0), maxf(58.0, msp.y - 52.0), bw, 24.0)
+		var br: Rect2 = Rect2(clampf(msp.x - bw * 0.5, 10.0, VIEW_WIDTH - bw - 10.0), maxf(52.0, msp.y - 52.0), bw, 24.0)
 		_hud_overlay_drawer.draw_rect(br, Color(0.10, 0.12, 0.18, 0.95), true)
 		_hud_overlay_drawer.draw_rect(br, UiTheme.COL_YELLOW, false, 2.0)
 		_hud_overlay_drawer.draw_string(font, br.position + Vector2(10.0, 17.0), _mouse_bubble_text, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, UiTheme.COL_YELLOW)
 
-	# 3. Subtle Radar Edge Pointers ONLY when <= 3 loose straggler carts remain!
+	# 4. Subtle Straggler Edge Pointers ONLY when <= 3 loose carts remain outside!
 	var loose_remaining: int = 0
 	for lc2 in _loose_carts:
 		loose_remaining += int(lc2.get("count", 1))
@@ -2704,99 +3048,60 @@ func _draw_hud_overlays() -> void:
 		for lc3 in _loose_carts:
 			var cpos: Vector2 = lc3.get("pos", Vector2.ZERO)
 			var csp: Vector2 = _world_to_screen(cpos)
-			if csp.x >= 28.0 and csp.x <= VIEW_WIDTH - 28.0 and csp.y >= 68.0 and csp.y <= VIEW_HEIGHT - 96.0:
+			if csp.x >= 28.0 and csp.x <= VIEW_WIDTH - 28.0 and csp.y >= 54.0 and csp.y <= VIEW_HEIGHT - 74.0:
 				continue
 			var edge_pt: Vector2 = Vector2(
-				clampf(csp.x, 42.0, VIEW_WIDTH - 128.0),
-				clampf(csp.y, 76.0, VIEW_HEIGHT - 106.0)
+				clampf(csp.x, 24.0, VIEW_WIDTH - 86.0),
+				clampf(csp.y, 58.0, VIEW_HEIGHT - 84.0)
 			)
-			var cdef3: Dictionary = _cart_defs.get(str(lc3.get("type", "")), {})
-			var rcol: Color = Color(str(cdef3.get("color", "#F7D02C")))
-			rcol.a = 0.65 + 0.30 * sin(_night_elapsed * 5.0)
-			var pill_r: Rect2 = Rect2(edge_pt.x, edge_pt.y, 96.0, 22.0)
-			_hud_overlay_drawer.draw_rect(pill_r, Color(0.06, 0.09, 0.15, 0.88), true)
-			_hud_overlay_drawer.draw_rect(pill_r, rcol, false, 2.0)
-			_hud_overlay_drawer.draw_string(
-				font,
-				edge_pt + Vector2(7.0, 15.0),
-				"-> %s" % str(cdef3.get("short", "Cart")),
-				HORIZONTAL_ALIGNMENT_LEFT,
-				-1,
-				11,
-				rcol
-			)
+			var rcol: Color = Color(0.97, 0.82, 0.18, 0.62 + 0.28 * sin(_night_elapsed * 5.0))
+			var pill_r: Rect2 = Rect2(edge_pt.x, edge_pt.y, 64.0, 20.0)
+			_hud_overlay_drawer.draw_rect(pill_r, Color(0.06, 0.09, 0.15, 0.86), true)
+			_hud_overlay_drawer.draw_rect(pill_r, rcol, false, 1.5)
+			_hud_overlay_drawer.draw_string(font, edge_pt + Vector2(8.0, 14.0), "-> Cart", HORIZONTAL_ALIGNMENT_LEFT, -1, 11, rcol)
 
-	# 4. Floating Feedback Popups (+1 NESTED, BANKED, etc.)
+	# 5. Clean Nest / Bank Popups
 	for pop in _popups:
 		var psp: Vector2 = _world_to_screen(pop.get("pos", Vector2.ZERO))
 		var pcol: Color = pop.get("col", UiTheme.COL_YELLOW)
 		pcol.a = clampf(float(pop.get("life", 1.0)) * 1.4, 0.0, 1.0)
-		_hud_overlay_drawer.draw_string(font, psp + Vector2(-56.0, 0.0), str(pop.get("text", "")), HORIZONTAL_ALIGNMENT_LEFT, -1, 13, pcol)
+		_hud_overlay_drawer.draw_string(font, psp + Vector2(-42.0, 0.0), str(pop.get("text", "")), HORIZONTAL_ALIGNMENT_LEFT, -1, 13, pcol)
 
 
 func _refresh_lot_hud() -> void:
 	if _lbl_vestibule_count == null:
 		return
 	var in_bay: int = ShiftState.carts_in_vestibule
-	_lbl_vestibule_count.text = "VESTIBULE: %d / %d" % [in_bay, ShiftState.TOTAL_STORE_CARTS]
+	_lbl_vestibule_count.text = "CARTS: %d / %d" % [in_bay, ShiftState.TOTAL_STORE_CARTS]
 	_lbl_vestibule_count.add_theme_color_override(
 		"font_color",
 		UiTheme.COL_GREEN if in_bay >= ShiftState.TOTAL_STORE_CARTS else UiTheme.COL_YELLOW
 	)
 
-	for cid in CART_ORDER:
-		if not _type_badges.has(cid):
-			continue
-		var b_entry: Dictionary = _type_badges[cid]
-		var blbl: Label = b_entry["label"] as Label
-		var bpan: PanelContainer = b_entry["panel"] as PanelContainer
-		var bcol: Color = b_entry["color"] as Color
-		var cdef: Dictionary = _cart_defs.get(cid, {})
-		var cur_in: int = int(_vestibule_counts.get(cid, 0))
-		var tot_in_fleet: int = int(cdef.get("fleet_total", 5))
-		var done_type: bool = (cur_in >= tot_in_fleet)
-		blbl.text = "%s %d/%d%s" % [str(cdef.get("short", cid)), cur_in, tot_in_fleet, " ✓" if done_type else ""]
-		blbl.add_theme_color_override("font_color", UiTheme.COL_GREEN if done_type else UiTheme.COL_TEXT)
-		UiTheme.style_panel(bpan, Color(0.08, 0.18, 0.12, 0.95) if done_type else Color(0.09, 0.12, 0.19, 0.95), UiTheme.COL_GREEN if done_type else bcol, 2, 4)
-
-	_warmth_bar.value = _hand_warmth
-	var in_vest: bool = _is_inside_vestibule(_player_pos)
-	if in_vest:
-		_lbl_warmth_state.text = "%d%%  •  WARMING IN VESTIBULE (+45%%/s)" % int(_hand_warmth)
-		_lbl_warmth_state.add_theme_color_override("font_color", UiTheme.COL_GREEN)
-	elif _hand_warmth < 30.0:
-		_lbl_warmth_state.text = "%d%%  •  FREEZING NUMB! Warm Up [R] or Enter Bay!" % int(_hand_warmth)
-		_lbl_warmth_state.add_theme_color_override("font_color", UiTheme.COL_RED)
-	elif _primary_count > 0 and _secondary_count > 0:
-		_lbl_warmth_state.text = "%d%%  •  Dual-Wielding Cold Steel (2.1x Drain)" % int(_hand_warmth)
-		_lbl_warmth_state.add_theme_color_override("font_color", UiTheme.COL_YELLOW)
-	else:
-		_lbl_warmth_state.text = "%d%%  •  Cold Night Air" % int(_hand_warmth)
-		_lbl_warmth_state.add_theme_color_override("font_color", UiTheme.COL_TEXT)
-
 	if _primary_count > 0:
 		var pd: Dictionary = _cart_defs.get(_primary_type, {})
-		_btn_act_primary.text = "[E] Right: %s x%d (Drop)" % [str(pd.get("short", "Cart")), _primary_count]
+		_btn_act_primary.text = "LET GO [E] (%s x%d)" % [str(pd.get("short", "Cart")), _primary_count]
 	else:
-		_btn_act_primary.text = "[E] Right: Empty (Grab)"
+		_btn_act_primary.text = "GRAB CART [E]"
 
-	if _secondary_count > 0:
-		var sd: Dictionary = _cart_defs.get(_secondary_type, {})
-		_btn_act_secondary.text = "[Q] Left: %s x%d (Drop)" % [str(sd.get("short", "Cart")), _secondary_count]
-	else:
-		_btn_act_secondary.text = "[Q] Left: Empty (Dual-Wield)"
+	var show_second: bool = _can_use_second_hand() or (_secondary_count > 0)
+	_btn_act_secondary.visible = show_second
+	if show_second:
+		if _secondary_count > 0:
+			_btn_act_secondary.text = "[Q] Let Go 2nd"
+		else:
+			_btn_act_secondary.text = "[Q] 2nd Hand"
 
-	_btn_act_split.disabled = (_primary_count < 2 or _secondary_count > 0)
-	_btn_act_warm.disabled = (_primary_count > 0 or _secondary_count > 0)
+	_btn_act_split.visible = (_primary_count >= 2 and _secondary_count == 0)
 
 	if in_bay >= ShiftState.TOTAL_STORE_CARTS:
-		_btn_lock_doors.text = "LOCK DOORS & CLOCK OUT [L] (25/25 ✓)"
+		_btn_lock_doors.text = "LOCK DOORS [L] (25/25 ✓)"
 	else:
 		_btn_lock_doors.text = "LOCK DOORS [L] (%d/25)" % in_bay
 
 
 # ==============================================================================
-# GEOMETRY & VECTOR HELPERS
+# GEOMETRY, SHARDS & VECTOR HELPERS
 # ==============================================================================
 
 func _forward_vec(ang: float) -> Vector2:
@@ -2808,7 +3113,6 @@ func _right_vec(ang: float) -> Vector2:
 
 
 func _get_car_aabb(pos: Vector2, rot: float) -> Rect2:
-	# Car sprite is 64x120 when vertical (rot ~ 0 or PI) and 120x64 when horizontal (rot ~ +-PI/2)
 	var horiz: bool = (absf(sin(rot)) > 0.707)
 	var hw: float = 56.0 if horiz else 29.0
 	var hh: float = 29.0 if horiz else 56.0
@@ -2889,6 +3193,19 @@ func _spawn_sparks(world_pt: Vector2) -> void:
 			"pos": world_pt,
 			"vel": Vector2(cos(ang), sin(ang)) * spd,
 			"life": _rng.randf_range(0.22, 0.42)
+		})
+
+
+func _spawn_taillight_shards(world_pt: Vector2) -> void:
+	var shard_cols: Array[Color] = [Color("#DC2626"), Color("#EF4444"), Color("#B91C1C"), Color("#F59E0B")]
+	for i in range(14):
+		var ang: float = _rng.randf_range(0.0, TAU)
+		var spd: float = _rng.randf_range(45.0, 150.0)
+		_taillight_shards.append({
+			"pos": world_pt,
+			"vel": Vector2(cos(ang), sin(ang)) * spd,
+			"col": shard_cols[i % shard_cols.size()],
+			"life": _rng.randf_range(1.6, 2.8)
 		})
 
 

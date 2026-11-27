@@ -1,5 +1,5 @@
 {
-  "version": 1,
+  "version": 2,
   "store_id": "Store #0412",
   "brand_name": "BETTER BUY",
   "highway_name": "Oak Ridge Pike",
@@ -13,7 +13,7 @@
       "short": "Flatbed",
       "sprite": "res://assets/carts/cart_flatbed_tv.png",
       "color": "#E8922D",
-      "fleet_total": 4,
+      "fleet_total": 2,
       "lane_x": 430.0
     },
     {
@@ -22,7 +22,7 @@
       "short": "Half-Kid",
       "sprite": "res://assets/carts/cart_half_kid.png",
       "color": "#38B2AC",
-      "fleet_total": 5,
+      "fleet_total": 3,
       "lane_x": 505.0
     },
     {
@@ -31,7 +31,7 @@
       "short": "Blue",
       "sprite": "res://assets/carts/cart_blue_modern.png",
       "color": "#2B72D6",
-      "fleet_total": 6,
+      "fleet_total": 10,
       "lane_x": 580.0
     },
     {
@@ -40,7 +40,7 @@
       "short": "5-Yr",
       "sprite": "res://assets/carts/cart_full_5yr.png",
       "color": "#A0AEC0",
-      "fleet_total": 5,
+      "fleet_total": 6,
       "lane_x": 655.0
     },
     {
@@ -49,7 +49,7 @@
       "short": "10-Yr",
       "sprite": "res://assets/carts/cart_full_10yr.png",
       "color": "#C87D55",
-      "fleet_total": 5,
+      "fleet_total": 4,
       "lane_x": 730.0
     }
   ],
@@ -147,21 +147,21 @@
     {"type": "full_5yr", "x": 625.0, "y": 603.0, "rot": -1.62, "bogged": false, "wedged": true, "note": "Wedged in stall beside red sedan"},
     {"type": "full_10yr", "x": 756.0, "y": 535.0, "rot": -0.45, "bogged": true, "wedged": false, "note": "Half-bogged up on Mulch Tree Island A"},
     {"type": "blue_modern", "x": 825.0, "y": 603.0, "rot": 1.50, "bogged": false, "wedged": true, "note": "Aisle 2 stall"},
-    {"type": "half_kid", "x": 1185.0, "y": 238.0, "rot": 1.60, "bogged": false, "wedged": true, "note": "Dark cinderblock wall"},
-    {"type": "flatbed_tv", "x": 465.0, "y": 760.0, "rot": 2.40, "bogged": false, "wedged": true, "wind_loose": true, "note": "Crooked in Aisle 1 under light pole"},
-    {"type": "full_5yr", "x": 1155.0, "y": 771.0, "rot": -1.52, "bogged": false, "wedged": true, "note": "Aisle 2 lower stall"},
+    {"type": "blue_modern", "x": 1185.0, "y": 238.0, "rot": 1.60, "bogged": false, "wedged": true, "note": "Dark cinderblock wall"},
+    {"type": "full_5yr", "x": 465.0, "y": 760.0, "rot": 2.40, "bogged": false, "wedged": true, "wind_loose": true, "note": "Crooked in Aisle 1 under light pole"},
+    {"type": "blue_modern", "x": 1155.0, "y": 771.0, "rot": -1.52, "bogged": false, "wedged": true, "note": "Aisle 2 lower stall"},
     {"type": "full_10yr", "x": 525.0, "y": 1318.0, "rot": 2.85, "bogged": true, "wedged": false, "note": "Bogged on grassy Oak Ridge Pike berm"},
     {"type": "blue_modern", "x": 1355.0, "y": 687.0, "rot": 1.64, "bogged": false, "wedged": true, "note": "Aisle 3 mid stall"},
     {"type": "half_kid", "x": 1286.0, "y": 885.0, "rot": 0.42, "bogged": true, "wedged": false, "note": "Half-bogged on Mulch Tree Island B"},
-    {"type": "flatbed_tv", "x": 1465.0, "y": 238.0, "rot": -1.55, "bogged": false, "wedged": true, "note": "Deep dark cinderblock wall"},
+    {"type": "blue_modern", "x": 1465.0, "y": 238.0, "rot": -1.55, "bogged": false, "wedged": true, "note": "Deep dark cinderblock wall"},
     {"type": "full_5yr", "x": 98.0, "y": 865.0, "rot": -1.45, "bogged": false, "wedged": true, "note": "Against left stone retaining wall"},
     {"type": "full_10yr", "x": 1060.0, "y": 1318.0, "rot": -2.70, "bogged": true, "wedged": false, "note": "Bogged on center highway berm"},
-    {"type": "half_kid", "x": 285.0, "y": 1023.0, "rot": 1.48, "bogged": false, "wedged": true, "note": "Far bottom-left stall behind blue truck"},
+    {"type": "flatbed_tv", "x": 285.0, "y": 1023.0, "rot": 1.48, "bogged": false, "wedged": true, "note": "Far bottom-left stall behind blue truck"},
     {"type": "blue_modern", "x": 1645.0, "y": 1023.0, "rot": -1.58, "bogged": false, "wedged": true, "note": "Far bottom-right corner stall"},
     {"type": "blue_modern", "x": 1695.0, "y": 240.0, "rot": 1.62, "bogged": false, "wedged": true, "note": "Far upper-right end of cinderblock wall"},
     {"type": "full_5yr", "x": 1490.0, "y": 1318.0, "rot": 2.95, "bogged": true, "wedged": false, "note": "Bogged on grassy berm near Better Buy pylon"},
-    {"type": "full_10yr", "x": 1808.0, "y": 980.0, "rot": 1.52, "bogged": false, "wedged": true, "note": "Far right perimeter old fence"},
-    {"type": "flatbed_tv", "x": 825.0, "y": 1023.0, "rot": 1.55, "bogged": false, "wedged": true, "note": "Bottom of Aisle 2"},
+    {"type": "full_5yr", "x": 1808.0, "y": 980.0, "rot": 1.52, "bogged": false, "wedged": true, "note": "Far right perimeter old fence"},
+    {"type": "half_kid", "x": 825.0, "y": 1023.0, "rot": 1.55, "bogged": false, "wedged": true, "note": "Bottom of Aisle 2"},
     {"type": "blue_modern", "x": 625.0, "y": 1023.0, "rot": -1.55, "bogged": false, "wedged": true, "note": "Bottom of Aisle 1"},
     {"type": "full_5yr", "x": 1355.0, "y": 1023.0, "rot": 1.55, "bogged": false, "wedged": true, "note": "Bottom of Aisle 3"}
   ]
