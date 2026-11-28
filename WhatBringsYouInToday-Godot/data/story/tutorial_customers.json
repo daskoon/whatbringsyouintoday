@@ -1,5 +1,5 @@
 {
-  "version": 1,
+  "version": 2,
   "note": "Curveball-free training encounters for Days 1 & 2 (referenced by story/INTRODUCTION.md and data/story/intro_manifest.json).",
   "day1_dale_demo": [
     {
@@ -7,7 +7,8 @@
       "name": "Cable Guy",
       "sprite": "res://assets/sprites/customer_cap.png",
       "podium_art": "res://assets/podium/customers/tutorial_cable_guy.png",
-      "greeting": "Morning! Looking for a six-foot digital optical audio wire — the little square plug with the red light?",
+      "dale_opener": "Morning! What brings you in today?",
+      "greeting": "Hey! Looking for a six-foot digital optical audio wire — the little square plug with the red light?",
       "dale_callout": "Optical cable — you're headed to Home Theater, straight back, Aisle 6, left side halfway down, third peg from the top. Black box.",
       "reply": "Whoa, third peg? Thanks man!",
       "correct_department": "Home Theater"
@@ -17,8 +18,9 @@
       "name": "Truck Owner",
       "sprite": "res://assets/sprites/customer_suit.png",
       "podium_art": "res://assets/podium/customers/tutorial_car_radio.png",
-      "greeting": "Hey, do you guys still sell single-DIN car radios? My truck's dash stereo finally died.",
-      "dale_callout": "Sure do! Portable Audio — hang a right past the headphones, Aisle 11, back wall. Trailblazer Audio decks are eye-level, wiring harnesses right underneath.",
+      "dale_opener": "Hey there — what brings you in today?",
+      "greeting": "Do you guys still sell single-DIN car radios? My truck's dash stereo finally died.",
+      "dale_callout": "Sure do! Portable Audio — hang a left past the headphones, Aisle 11, side wall. Trailblazer Audio decks are eye-level, wiring harnesses right underneath.",
       "reply": "Awesome, appreciate it.",
       "correct_department": "Portable Audio"
     },
@@ -27,8 +29,12 @@
       "name": "Photo Backup Mom",
       "sprite": "res://assets/sprites/customer_pink.png",
       "podium_art": "res://assets/podium/customers/tutorial_hard_drive.png",
+      "dale_opener": "Welcome in! What brings you in today?",
       "greeting": "Hi! I need one of those little plug-in external hard drives to back up my family photos? Like two terabytes?",
-      "dale_callout": "Easy — Computers, straight through the center and hang a left. Aisle 3, mid-bay. Look for the EastByte drives in the blue boxes — let me radio someone to unlock it for you.",
+      "dale_callout": "Easy — Computers, straight through the center and hang a left. Aisle 3, mid-bay. Look for the EastByte drives in the blue boxes — they're locked on pegs, so let me radio someone to unlock it for you.",
+      "dale_walkie_call": "Hey Computers, got a guest headed to Aisle 3 for an EastByte 2TB, needs a key.",
+      "floor_walkie_sender": "COMPUTERS",
+      "floor_walkie_reply": "Copy Dale, walking over now!",
       "reply": "You guys are so organized! Thank you!",
       "correct_department": "Computers"
     }
@@ -44,7 +50,7 @@
       "walkie_query_label": "Ask Floor: H-Pee Printer Ink",
       "player_walkie_ask": "Uh, hey floor — quick check from Host. Where's the H-Pee printer ink?",
       "floor_walkie_reply_sender": "COMPUTERS",
-      "floor_walkie_reply": "Got you, rookie — Computers, back wall next to the printers, Aisle 5!",
+      "floor_walkie_reply": "Got you, rookie — Computers, left side back wall next to the printers, Aisle 5!",
       "correct_reply": "Computers, Aisle 5 — awesome, thank you!",
       "gentle_retry_hint": "Hmm, let's check with the floor on the walkie just to be sure — no rush."
     },
@@ -58,7 +64,7 @@
       "walkie_query_label": "Ask Floor: 55-inch TV Mounts",
       "player_walkie_ask": "Host to floor — where do we stock the 55-inch TV mounts?",
       "floor_walkie_reply_sender": "HOME THEATER",
-      "floor_walkie_reply": "Home Theater, right past the display TVs, Aisle 8. Send 'em back!",
+      "floor_walkie_reply": "Home Theater, straight back past the display TVs, Aisle 8. Send 'em back!",
       "correct_reply": "Home Theater, got it. Thanks!",
       "gentle_retry_hint": "Try checking on the walkie — Home Theater team will point you straight to the aisle."
     },
@@ -86,9 +92,9 @@
       "walkie_query_label": "Ask Floor: Workout Earbuds",
       "player_walkie_ask": "Hey team, quick location check on sport earbuds?",
       "floor_walkie_reply_sender": "PORTABLE AUDIO",
-      "floor_walkie_reply": "Portable Audio, left side of the main floor, Aisle 10!",
+      "floor_walkie_reply": "Portable Audio, hang a left onto the main floor, Aisle 10!",
       "correct_reply": "Bet, appreciate you.",
-      "gentle_retry_hint": "Key the walkie if you're not sure — Audio team's standing right by them."
+      "gentle_retry_hint": "Key the walkie if you're not sure — Audio team's standing right by them on the left."
     }
   ],
   "day2_training": [
@@ -99,7 +105,9 @@
       "podium_art": "res://assets/podium/customers/tutorial_browser.png",
       "type": "no_route_browse",
       "greeting": "Oh, I'm just looking!",
-      "dale_note": "Corporate says chase 'em with a Better Buy Card flyer. Real world? Say 'holler if you need anything,' let 'em breathe, and keep your eyes on the door."
+      "browse_button_label": "Say: \"No problem, holler if you need anything!\"",
+      "browse_reply": "Thanks!",
+      "dale_note": "Corporate training says chase 'em with a Better Buy Card flyer and ask three follow-up questions. Real-world policy? Say 'No problem, holler if you need anything,' let 'em breathe, and keep your eyes on the door. Don't take it personally when people treat you like furniture."
     },
     {
       "id": "day2_hdmi_recall",
@@ -111,8 +119,9 @@
       "walkie_query_label": "Ask Floor: 10ft HDMI Cable",
       "player_walkie_ask": "Quick check — HDMI cords are back in Home Theater Aisle 6, right?",
       "floor_walkie_reply_sender": "HOME THEATER",
-      "floor_walkie_reply": "Yep! Right next to the optical cables on Aisle 6.",
+      "floor_walkie_reply": "Yep! Straight back next to the optical cables on Aisle 6.",
       "correct_reply": "Home Theater, awesome. Have a good one!",
+      "gentle_retry_hint": "Remember Dale's optical cable call yesterday — TV & HDMI cables live straight back in Home Theater!",
       "dale_correct": "Boom. You didn't even break a sweat on that one."
     },
     {
@@ -125,9 +134,40 @@
       "walkie_query_label": "Ask Floor: Laptop Repair Check-In",
       "player_walkie_ask": "Host to Tech Bench — 11:00 laptop check-in heading your way?",
       "floor_walkie_reply_sender": "TECH BENCH",
-      "floor_walkie_reply": "Copy! Send 'em right past Store Pickup to the Tech Bench counter!",
-      "correct_reply": "Tech Bench counter, got it. Thank you!",
+      "floor_walkie_reply": "Copy! Send 'em right past Store Pickup and the waiting chairs to the Tech Bench counter!",
+      "correct_reply": "Tech Bench counter on the right, got it. Thank you!",
+      "gentle_retry_hint": "Repair check-ins head right — past Store Pickup to the Tech Bench counter.",
       "dale_correct": "Clean call. Funny seeing Tech Bench from this side of the door, huh?"
+    },
+    {
+      "id": "day2_bluetooth_turntable",
+      "name": "Vinyl Collector",
+      "sprite": "res://assets/sprites/customer_cap.png",
+      "podium_art": "res://assets/podium/customers/tutorial_cable_guy.png",
+      "greeting": "Hey! Do you carry Bluetooth record players — or at least bookshelf speakers that plug straight into a turntable?",
+      "correct_department": "Portable Audio",
+      "walkie_query_label": "Ask Floor: Turntables & Speakers",
+      "player_walkie_ask": "Host to Audio — turntables and powered bookshelf speakers on Aisle 9?",
+      "floor_walkie_reply_sender": "PORTABLE AUDIO",
+      "floor_walkie_reply": "Yep! Hang a left into Portable Audio, Aisle 9 endcap!",
+      "correct_reply": "Portable Audio Aisle 9 — sweet, appreciate it!",
+      "gentle_retry_hint": "Speakers and turntables live over on the left in Portable Audio.",
+      "dale_correct": "Look at you — smooth as butter."
+    },
+    {
+      "id": "day2_curbside_barcode",
+      "name": "Lunch-Break Shopper",
+      "sprite": "res://assets/sprites/customer_suit.png",
+      "podium_art": "res://assets/podium/customers/tutorial_car_radio.png",
+      "greeting": "Afternoon! Got my ready-for-pickup email for a coffee grinder — straight to the right?",
+      "correct_department": "Store Pickup",
+      "walkie_query_label": "Ask Floor: Ready Order Pickup",
+      "player_walkie_ask": "Quick check Pickup — guest has the ready barcode, send him right over?",
+      "floor_walkie_reply_sender": "STORE PICKUP",
+      "floor_walkie_reply": "Send him right over to Store Pickup, line's clear!",
+      "correct_reply": "Awesome, in and out on my lunch break. Thanks!",
+      "gentle_retry_hint": "Ready online orders go right to Store Pickup.",
+      "dale_correct": "Honestly? You barely even need me standing here anymore."
     }
   ]
 }

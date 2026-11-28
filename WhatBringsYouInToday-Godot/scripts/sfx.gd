@@ -1,19 +1,20 @@
 extends Node
 
-## Retail Audio Engine for "What Brings You In Today?" (WBYIT)
+## Retail & Cutscene Audio Engine for "What Brings You In Today?" (WBYIT)
 ## Loads assets from res://data/audio_manifest.json with pooled SFX channels,
-## unreliable GM-controlled store Muzak, ambient retail beds (fluorescent hum,
-## wall clock, shopper chatter), random cart/scanner chaos, and "blibby blibbedy"
-## formant voice blips for letter-by-letter dialogue.
+## dedicated cutscene BGM & ambience decks, unreliable GM-controlled store Muzak,
+## ambient retail beds (fluorescent hum, wall clock, shopper chatter), random
+## cart/scanner chaos, and "blibby blibbedy" formant voice blips.
 
 signal muzak_state_changed(is_playing: bool, reason: String)
 
-const MANIFEST_PATH := "res://data/audio_manifest.json"
-const SFX_POOL_SIZE := 8
+const MANIFEST_PATH: String = "res://data/audio_manifest.json"
+const SFX_POOL_SIZE: int = 8
+const CUTSCENE_AMB_SLOTS: int = 3
 
 var _manifest: Dictionary = {}
 var _stream_cache: Dictionary = {}
-var _rng := RandomNumberGenerator.new()
+var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
 
 # Pooled one-shot SFX players
 var _sfx_pool: Array[AudioStreamPlayer] = []
@@ -24,12 +25,19 @@ var _voice_player: AudioStreamPlayer
 var _last_voice_ms: int = 0
 var _last_voice_clip_idx: int = -1
 
-# Continuous ambience & Muzak decks
+# Continuous indoor ambience & Muzak decks
 var _muzak_player: AudioStreamPlayer
 var _hum_player: AudioStreamPlayer
 var _clock_player: AudioStreamPlayer
 var _chatter_light_player: AudioStreamPlayer
 var _chatter_busy_player: AudioStreamPlayer
+
+# Dedicated Cutscene BGM & multi-bed Ambience decks
+var _cutscene_bgm_player: AudioStreamPlayer
+var _cutscene_amb_players: Array[AudioStreamPlayer] = []
+var _cutscene_bgm_active: bool = false
+var _cutscene_amb_active: bool = false
+var _current_cutscene_bgm_id: String = ""
 
 # Dedicated outdoor closing Cart-Lot audio decks
 var _lot_wind_player: AudioStreamPlayer
@@ -45,7 +53,7 @@ var _chaos_timer: Timer
 # Runtime state
 var _shift_active: bool = false
 var _cart_lot_active: bool = false
-var _manifest_reloaded_for_lot: bool = false
+var _manifest_reloaded_runtime: bool = false
 var _muzak_on: bool = false
 var _muzak_track_idx: int = 0
 var _crowd_level: String = "light"
@@ -58,25 +66,23 @@ func _ready() -> void:
 	_load_manifest()
 	_setup_players()
 	_setup_timers()
-	# Automatically bring the Better Buy store floor to life on launch
-	start_shift_audio("light")
 
 
 func _load_manifest() -> void:
 	if not FileAccess.file_exists(MANIFEST_PATH):
 		push_warning("Sfx: audio_manifest.json not found at %s" % MANIFEST_PATH)
 		return
-	var text := FileAccess.get_file_as_string(MANIFEST_PATH)
-	var parsed = JSON.parse_string(text)
+	var text: String = FileAccess.get_file_as_string(MANIFEST_PATH)
+	var parsed: Variant = JSON.parse_string(text)
 	if parsed is Dictionary:
-		_manifest = parsed
+		_manifest = parsed as Dictionary
 	else:
 		push_warning("Sfx: failed to parse %s" % MANIFEST_PATH)
 
 
 func _setup_players() -> void:
 	for i in range(SFX_POOL_SIZE):
-		var p := AudioStreamPlayer.new()
+		var p: AudioStreamPlayer = AudioStreamPlayer.new()
 		p.name = "SfxPool_%d" % i
 		add_child(p)
 		_sfx_pool.append(p)
@@ -95,6 +101,25 @@ func _setup_players() -> void:
 	_chatter_light_player = _make_loop_player("ChatterLightPlayer")
 	_chatter_busy_player = _make_loop_player("ChatterBusyPlayer")
 
+	_cutscene_bgm_player = AudioStreamPlayer.new()
+	_cutscene_bgm_player.name = "CutsceneBgmPlayer"
+	_cutscene_bgm_player.finished.connect(func() -> void:
+		if _cutscene_bgm_active and _cutscene_bgm_player.stream != null:
+			_cutscene_bgm_player.play()
+	)
+	add_child(_cutscene_bgm_player)
+
+	_cutscene_amb_players.clear()
+	for idx in range(CUTSCENE_AMB_SLOTS):
+		var cp: AudioStreamPlayer = AudioStreamPlayer.new()
+		cp.name = "CutsceneAmbPlayer_%d" % idx
+		cp.finished.connect(func() -> void:
+			if _cutscene_amb_active and cp.stream != null:
+				cp.play()
+		)
+		add_child(cp)
+		_cutscene_amb_players.append(cp)
+
 	_lot_wind_player = _make_lot_loop_player("NightLotWindPlayer")
 	_cart_single_loop_player = _make_lot_loop_player("CartSingleLoopPlayer")
 	_cart_stack_loop_player = _make_lot_loop_player("CartStackLoopPlayer")
@@ -103,7 +128,7 @@ func _setup_players() -> void:
 
 
 func _make_loop_player(node_name: String) -> AudioStreamPlayer:
-	var p := AudioStreamPlayer.new()
+	var p: AudioStreamPlayer = AudioStreamPlayer.new()
 	p.name = node_name
 	p.finished.connect(func() -> void:
 		if _shift_active and p.stream != null:
@@ -216,52 +241,96 @@ func _next_sfx_player() -> AudioStreamPlayer:
 	for p in _sfx_pool:
 		if not p.playing:
 			return p
-	var p := _sfx_pool[_sfx_pool_idx]
+	var p: AudioStreamPlayer = _sfx_pool[_sfx_pool_idx]
 	_sfx_pool_idx = (_sfx_pool_idx + 1) % SFX_POOL_SIZE
 	return p
 
 
+func _normalize_key(raw_id: String) -> String:
+	var k: String = raw_id.strip_edges()
+	if k.begins_with("res://"):
+		k = k.get_file().get_basename()
+	return k
+
+
 func _resolve_audio_entry(key: String, want_ambience_first: bool = false) -> Dictionary:
+	var norm_key: String = _normalize_key(key)
 	var amb_table: Dictionary = _manifest.get("ambience", {})
 	var sfx_table: Dictionary = _manifest.get("sfx", {})
-	if want_ambience_first and amb_table.has(key):
-		var a_val: Dictionary = amb_table[key]
-		return a_val
-	if sfx_table.has(key):
-		var s_val: Dictionary = sfx_table[key]
-		return s_val
-	if amb_table.has(key):
-		var a_val2: Dictionary = amb_table[key]
-		return a_val2
-	if not _manifest_reloaded_for_lot:
-		_manifest_reloaded_for_lot = true
+	if want_ambience_first and amb_table.has(norm_key) and amb_table[norm_key] is Dictionary:
+		return amb_table[norm_key] as Dictionary
+	if sfx_table.has(norm_key) and sfx_table[norm_key] is Dictionary:
+		return sfx_table[norm_key] as Dictionary
+	if amb_table.has(norm_key) and amb_table[norm_key] is Dictionary:
+		return amb_table[norm_key] as Dictionary
+
+	if not _manifest_reloaded_runtime:
+		_manifest_reloaded_runtime = true
 		_load_manifest()
 		amb_table = _manifest.get("ambience", {})
 		sfx_table = _manifest.get("sfx", {})
-		if want_ambience_first and amb_table.has(key):
-			var ar: Dictionary = amb_table[key]
-			return ar
-		if sfx_table.has(key):
-			var sr: Dictionary = sfx_table[key]
-			return sr
-		if amb_table.has(key):
-			var ar2: Dictionary = amb_table[key]
-			return ar2
-	# Candidate direct paths if manifest has not been updated yet
+		if want_ambience_first and amb_table.has(norm_key) and amb_table[norm_key] is Dictionary:
+			return amb_table[norm_key] as Dictionary
+		if sfx_table.has(norm_key) and sfx_table[norm_key] is Dictionary:
+			return sfx_table[norm_key] as Dictionary
+		if amb_table.has(norm_key) and amb_table[norm_key] is Dictionary:
+			return amb_table[norm_key] as Dictionary
+
+	if key.begins_with("res://assets/") and (ResourceLoader.exists(key) or FileAccess.file_exists(key)):
+		return {"path": key, "volume_db": -13.0}
+
 	var candidates: Array[String] = [
-		"res://assets/audio/sfx/%s.wav" % key,
-		"res://assets/audio/sfx/%s.ogg" % key,
-		"res://assets/audio/ambience/%s.ogg" % key,
-		"res://assets/audio/ambience/%s.wav" % key
+		"res://assets/audio/cutscenes/%s.wav" % norm_key,
+		"res://assets/audio/cutscenes/%s.ogg" % norm_key,
+		"res://assets/audio/sfx/%s.wav" % norm_key,
+		"res://assets/audio/sfx/%s.ogg" % norm_key,
+		"res://assets/audio/ambience/%s.ogg" % norm_key,
+		"res://assets/audio/ambience/%s.wav" % norm_key
 	]
 	for cand in candidates:
 		if ResourceLoader.exists(cand) or FileAccess.file_exists(cand):
-			return {"path": cand, "volume_db": -13.0}
+			return {"path": cand, "volume_db": -14.0 if want_ambience_first else -12.0}
+	return {}
+
+
+func _resolve_cutscene_bgm_entry(bgm_id: String) -> Dictionary:
+	var norm_id: String = _normalize_key(bgm_id)
+	var raw_bgm: Variant = _manifest.get("cutscene_bgm", {})
+	if raw_bgm is Dictionary:
+		var bdict: Dictionary = raw_bgm as Dictionary
+		if bdict.has(norm_id):
+			var v: Variant = bdict[norm_id]
+			if v is Dictionary:
+				return v as Dictionary
+			if v is String:
+				return {"path": str(v), "volume_db": -15.0}
+	elif raw_bgm is Array:
+		var barr: Array = raw_bgm as Array
+		for item in barr:
+			if item is Dictionary:
+				var idict: Dictionary = item as Dictionary
+				if str(idict.get("id", "")) == norm_id:
+					return idict
+
+	if not _manifest_reloaded_runtime:
+		_manifest_reloaded_runtime = true
+		_load_manifest()
+		return _resolve_cutscene_bgm_entry(bgm_id)
+
+	var candidates: Array[String] = [
+		"res://assets/audio/cutscenes/%s.wav" % norm_id,
+		"res://assets/audio/cutscenes/%s.ogg" % norm_id
+	]
+	if bgm_id.begins_with("res://assets/"):
+		candidates.push_front(bgm_id)
+	for cand in candidates:
+		if ResourceLoader.exists(cand) or FileAccess.file_exists(cand):
+			return {"path": cand, "volume_db": -15.5}
 	return {}
 
 
 func play_sfx(sfx_id: String, pitch_jitter: float = 0.0, volume_offset_db: float = 0.0) -> void:
-	if DisplayServer.get_name() == "headless":
+	if DisplayServer.get_name() == "headless" or sfx_id.is_empty():
 		return
 	var entry: Dictionary = _resolve_audio_entry(sfx_id, false)
 	if entry.is_empty():
@@ -279,26 +348,118 @@ func play_sfx(sfx_id: String, pitch_jitter: float = 0.0, volume_offset_db: float
 
 
 # ==============================================================================
+# CUTSCENE BGM & AMBIENCE HELPERS
+# ==============================================================================
+
+func play_cutscene_bgm(bgm_id: String) -> void:
+	if DisplayServer.get_name() == "headless":
+		_current_cutscene_bgm_id = _normalize_key(bgm_id)
+		_cutscene_bgm_active = not _current_cutscene_bgm_id.is_empty()
+		return
+	stop_shift_audio()
+	var norm_id: String = _normalize_key(bgm_id)
+	if norm_id.is_empty():
+		stop_cutscene_bgm()
+		return
+	if _cutscene_bgm_active and _current_cutscene_bgm_id == norm_id and _cutscene_bgm_player != null and _cutscene_bgm_player.playing:
+		return
+	var entry: Dictionary = _resolve_cutscene_bgm_entry(bgm_id)
+	if entry.is_empty() or _cutscene_bgm_player == null:
+		_current_cutscene_bgm_id = norm_id
+		return
+	var stream: AudioStream = _get_stream(str(entry.get("path", "")), true)
+	if stream == null:
+		return
+	var target_db: float = float(entry.get("volume_db", -15.5))
+	_current_cutscene_bgm_id = norm_id
+	_cutscene_bgm_active = true
+	_cutscene_bgm_player.stream = stream
+	_cutscene_bgm_player.volume_db = -34.0
+	_cutscene_bgm_player.pitch_scale = 1.0
+	_cutscene_bgm_player.play()
+	var tw: Tween = create_tween()
+	tw.tween_property(_cutscene_bgm_player, "volume_db", target_db, 0.9)
+
+
+func stop_cutscene_bgm() -> void:
+	_cutscene_bgm_active = false
+	_current_cutscene_bgm_id = ""
+	if _cutscene_bgm_player != null and _cutscene_bgm_player.playing:
+		_cutscene_bgm_player.stop()
+
+
+func play_cutscene_ambience(amb_ids: Array) -> void:
+	if DisplayServer.get_name() == "headless":
+		_cutscene_amb_active = not amb_ids.is_empty()
+		return
+	stop_shift_audio()
+	stop_cutscene_ambience()
+	if amb_ids.is_empty():
+		return
+	_cutscene_amb_active = true
+	var slot_idx: int = 0
+	for raw_id in amb_ids:
+		if slot_idx >= _cutscene_amb_players.size():
+			break
+		var key_str: String = str(raw_id)
+		var entry: Dictionary = _resolve_audio_entry(key_str, true)
+		if entry.is_empty():
+			continue
+		var stream: AudioStream = _get_stream(str(entry.get("path", "")), true)
+		if stream == null:
+			continue
+		var p: AudioStreamPlayer = _cutscene_amb_players[slot_idx]
+		p.stream = stream
+		p.volume_db = float(entry.get("volume_db", -19.0))
+		p.pitch_scale = 1.0
+		p.play()
+		slot_idx += 1
+
+
+func stop_cutscene_ambience() -> void:
+	_cutscene_amb_active = false
+	for p in _cutscene_amb_players:
+		if p != null and p.playing:
+			p.stop()
+
+
+func stop_all_cutscene_audio(resume_indoor: bool = false) -> void:
+	stop_cutscene_bgm()
+	stop_cutscene_ambience()
+	if resume_indoor and DisplayServer.get_name() != "headless" and not _shift_active:
+		start_shift_audio(_crowd_level)
+
+
+# ==============================================================================
 # SHIFT AMBIENCE & FLAKY GM MUZAK SYSTEM
 # ==============================================================================
 
 func start_shift_audio(crowd_level: String = "light") -> void:
 	if DisplayServer.get_name() == "headless":
 		return
+	stop_cutscene_bgm()
+	stop_cutscene_ambience()
+	if _shift_active:
+		set_crowd_level(crowd_level)
+		return
 	_shift_active = true
 	var amb: Dictionary = _manifest.get("ambience", {})
 
-	_start_ambience_bed(_hum_player, amb.get("fluorescent_hum", {}))
-	_start_ambience_bed(_clock_player, amb.get("clock_tick", {}))
-	_start_ambience_bed(_chatter_light_player, amb.get("chatter_light", {}))
-	_start_ambience_bed(_chatter_busy_player, amb.get("chatter_busy", {}))
+	var hum_entry: Dictionary = amb.get("fluorescent_hum", {}) if amb.get("fluorescent_hum") is Dictionary else {}
+	var clk_entry: Dictionary = amb.get("clock_tick", {}) if amb.get("clock_tick") is Dictionary else {}
+	var cl_entry: Dictionary = amb.get("chatter_light", {}) if amb.get("chatter_light") is Dictionary else {}
+	var cb_entry: Dictionary = amb.get("chatter_busy", {}) if amb.get("chatter_busy") is Dictionary else {}
+
+	_start_ambience_bed(_hum_player, hum_entry)
+	_start_ambience_bed(_clock_player, clk_entry)
+	_start_ambience_bed(_chatter_light_player, cl_entry)
+	_start_ambience_bed(_chatter_busy_player, cb_entry)
 
 	set_crowd_level(crowd_level)
 
-	# Roll whether the GM actually remembered to turn on the store sound system today
 	var cfg: Dictionary = _manifest.get("gm_muzak_config", {})
-	var start_prob := float(cfg.get("start_on_probability", 0.55))
-	var start_on := _rng.randf() < start_prob
+	var start_prob: float = float(cfg.get("start_on_probability", 0.55))
+	var start_on: bool = _rng.randf() < start_prob
 	set_muzak_enabled(start_on, false, "shift_start_on" if start_on else "gm_forgot")
 
 	_schedule_gm_muzak_check()
@@ -307,12 +468,12 @@ func start_shift_audio(crowd_level: String = "light") -> void:
 
 func stop_shift_audio() -> void:
 	_shift_active = false
-	if _gm_muzak_timer:
+	if _gm_muzak_timer != null:
 		_gm_muzak_timer.stop()
-	if _chaos_timer:
+	if _chaos_timer != null:
 		_chaos_timer.stop()
 	for p in [_muzak_player, _hum_player, _clock_player, _chatter_light_player, _chatter_busy_player]:
-		if p:
+		if p != null:
 			p.stop()
 	_muzak_on = false
 
@@ -320,7 +481,7 @@ func stop_shift_audio() -> void:
 func _start_ambience_bed(player: AudioStreamPlayer, entry: Dictionary) -> void:
 	if player == null or entry.is_empty():
 		return
-	var stream := _get_stream(str(entry.get("path", "")), true)
+	var stream: AudioStream = _get_stream(str(entry.get("path", "")), true)
 	if stream == null:
 		return
 	player.stream = stream
@@ -330,48 +491,50 @@ func _start_ambience_bed(player: AudioStreamPlayer, entry: Dictionary) -> void:
 
 
 func set_crowd_level(level: String) -> void:
-	## Adjusts shopper chatter & wall-clock prominence: "dead", "light", or "busy"
 	_crowd_level = level
 	if DisplayServer.get_name() == "headless":
 		return
 	var amb: Dictionary = _manifest.get("ambience", {})
-	var light_base := float(amb.get("chatter_light", {}).get("volume_db", -17.0))
-	var busy_base := float(amb.get("chatter_busy", {}).get("volume_db", -15.0))
-	var clock_base := float(amb.get("clock_tick", {}).get("volume_db", -20.0))
+	var cl_dict: Dictionary = amb.get("chatter_light", {}) if amb.get("chatter_light") is Dictionary else {}
+	var cb_dict: Dictionary = amb.get("chatter_busy", {}) if amb.get("chatter_busy") is Dictionary else {}
+	var ck_dict: Dictionary = amb.get("clock_tick", {}) if amb.get("clock_tick") is Dictionary else {}
+	var light_base: float = float(cl_dict.get("volume_db", -17.0))
+	var busy_base: float = float(cb_dict.get("volume_db", -15.0))
+	var clock_base: float = float(ck_dict.get("volume_db", -20.0))
 
-	var target_light := -60.0
-	var target_busy := -60.0
-	var target_clock := clock_base
+	var target_light: float = -60.0
+	var target_busy: float = -60.0
+	var target_clock: float = clock_base
 
 	match level:
 		"dead":
 			target_light = light_base - 14.0
 			target_busy = -60.0
-			target_clock = clock_base + 4.0  # Eerie quiet makes the wall clock louder
+			target_clock = clock_base + 4.0
 		"busy":
 			target_light = light_base - 6.0
 			target_busy = busy_base
 			target_clock = clock_base - 6.0
-		_: # "light"
+		_:
 			target_light = light_base
 			target_busy = -60.0
 			target_clock = clock_base
 
 	if _chatter_light_player == null and _chatter_busy_player == null and _clock_player == null:
 		return
-	var tw := create_tween().set_parallel(true)
-	if _chatter_light_player:
+	var tw: Tween = create_tween().set_parallel(true)
+	if _chatter_light_player != null:
 		tw.tween_property(_chatter_light_player, "volume_db", target_light, 1.4)
-	if _chatter_busy_player:
+	if _chatter_busy_player != null:
 		tw.tween_property(_chatter_busy_player, "volume_db", target_busy, 1.4)
-	if _clock_player:
+	if _clock_player != null:
 		tw.tween_property(_clock_player, "volume_db", target_clock, 1.4)
 
 
 func set_muzak_enabled(enabled: bool, with_pa_click: bool = true, reason: String = "manual") -> void:
 	if DisplayServer.get_name() == "headless":
 		return
-	var changed := (_muzak_on != enabled)
+	var changed: bool = (_muzak_on != enabled)
 	_muzak_on = enabled
 	var tracks: Array = _manifest.get("muzak", [])
 	if enabled and tracks.size() > 0:
@@ -382,7 +545,7 @@ func set_muzak_enabled(enabled: bool, with_pa_click: bool = true, reason: String
 	else:
 		if with_pa_click and changed:
 			play_sfx("muzak_pa_click_off")
-		if _muzak_player and _muzak_player.playing:
+		if _muzak_player != null and _muzak_player.playing:
 			_muzak_player.stop()
 	if changed or reason.begins_with("shift_start") or reason == "gm_forgot":
 		muzak_state_changed.emit(_muzak_on, reason)
@@ -400,16 +563,16 @@ func _play_current_muzak_track(fade_in: bool = false) -> void:
 	var tracks: Array = _manifest.get("muzak", [])
 	if tracks.is_empty() or _muzak_player == null:
 		return
-	var entry: Dictionary = tracks[_muzak_track_idx % tracks.size()]
-	var stream := _get_stream(str(entry.get("path", "")), false)
+	var entry: Dictionary = tracks[_muzak_track_idx % tracks.size()] as Dictionary
+	var stream: AudioStream = _get_stream(str(entry.get("path", "")), false)
 	if stream == null:
 		return
-	var target_db := float(entry.get("volume_db", -16.0))
+	var target_db: float = float(entry.get("volume_db", -16.0))
 	_muzak_player.stream = stream
 	if fade_in:
 		_muzak_player.volume_db = -36.0
 		_muzak_player.play()
-		var tw := create_tween()
+		var tw: Tween = create_tween()
 		tw.tween_property(_muzak_player, "volume_db", target_db, 1.2)
 	else:
 		_muzak_player.volume_db = target_db
@@ -429,8 +592,8 @@ func _schedule_gm_muzak_check() -> void:
 	if not _shift_active or _gm_muzak_timer == null:
 		return
 	var cfg: Dictionary = _manifest.get("gm_muzak_config", {})
-	var lo := float(cfg.get("gm_remember_check_min_sec", 35.0))
-	var hi := float(cfg.get("gm_remember_check_max_sec", 75.0))
+	var lo: float = float(cfg.get("gm_remember_check_min_sec", 35.0))
+	var hi: float = float(cfg.get("gm_remember_check_max_sec", 75.0))
 	_gm_muzak_timer.start(_rng.randf_range(lo, hi))
 
 
@@ -448,15 +611,15 @@ func _on_gm_muzak_check() -> void:
 
 
 # ==============================================================================
-# RANDOM RETAIL AMBIENT CHAOS (Rolling Carts, Crashes, Scanner Beeps, PA Chimes)
+# RANDOM RETAIL AMBIENT CHAOS
 # ==============================================================================
 
 func _schedule_chaos_event() -> void:
 	if not _shift_active or _chaos_timer == null:
 		return
 	var cfg: Dictionary = _manifest.get("ambient_chaos_config", {})
-	var lo := float(cfg.get("min_interval_sec", 8.0))
-	var hi := float(cfg.get("max_interval_sec", 22.0))
+	var lo: float = float(cfg.get("min_interval_sec", 8.0))
+	var hi: float = float(cfg.get("max_interval_sec", 22.0))
 	if _crowd_level == "busy":
 		lo *= 0.65
 		hi *= 0.65
@@ -469,20 +632,21 @@ func _schedule_chaos_event() -> void:
 func _on_ambient_chaos_tick() -> void:
 	if not _shift_active:
 		return
-	var weights: Dictionary = _manifest.get("ambient_chaos_config", {}).get("weights", {})
-	var total := 0.0
+	var cfg: Dictionary = _manifest.get("ambient_chaos_config", {})
+	var weights: Dictionary = cfg.get("weights", {}) if cfg.get("weights") is Dictionary else {}
+	var total: float = 0.0
 	for v in weights.values():
 		total += float(v)
-	var roll := _rng.randf() * maxf(total, 0.001)
-	var acc := 0.0
-	var chosen := "cart_roll"
+	var roll: float = _rng.randf() * maxf(total, 0.001)
+	var acc: float = 0.0
+	var chosen: String = "cart_roll"
 	for k in weights.keys():
 		acc += float(weights[k])
 		if roll <= acc:
 			chosen = str(k)
 			break
 
-	var dist_db := _rng.randf_range(-5.0, 1.5)
+	var dist_db: float = _rng.randf_range(-5.0, 1.5)
 	match chosen:
 		"cart_roll":
 			play_cart_roll(dist_db)
@@ -502,23 +666,50 @@ func _on_ambient_chaos_tick() -> void:
 # DIALOGUE VOICE BLIPS ("blibby blibbedy" — Expressive Formant Syllables)
 # ==============================================================================
 
+func _resolve_voice_profile(voice_id: String) -> Dictionary:
+	var voices: Dictionary = _manifest.get("voices", {})
+	if voices.has(voice_id) and voices[voice_id] is Dictionary:
+		return voices[voice_id] as Dictionary
+	if not _manifest_reloaded_runtime:
+		_manifest_reloaded_runtime = true
+		_load_manifest()
+		voices = _manifest.get("voices", {})
+		if voices.has(voice_id) and voices[voice_id] is Dictionary:
+			return voices[voice_id] as Dictionary
+
+	# Check direct voice clip files on disk if manifest entry was added in parallel
+	var direct_clips: Array[String] = []
+	for i in range(4):
+		var cp: String = "res://assets/audio/voices/voice_%s_%d.wav" % [voice_id, i]
+		if ResourceLoader.exists(cp) or FileAccess.file_exists(cp):
+			direct_clips.append(cp)
+	if not direct_clips.is_empty():
+		return {
+			"volume_db": -10.5,
+			"min_interval_ms": 58,
+			"pitch_jitter": 0.05,
+			"clips": direct_clips
+		}
+
+	var fallback_key: String = "mod" if voice_id in ["gm", "field_mgr"] else "shopper_mid"
+	if voices.has(fallback_key) and voices[fallback_key] is Dictionary:
+		return voices[fallback_key] as Dictionary
+	return {}
+
+
 func play_voice_blip(voice_id: String = "shopper_mid", ch: String = "") -> void:
-	## Call as each character appears in a dialogue box.
-	## Automatically skips whitespace/punctuation and throttles into a natural
-	## "blibby blibbedy" syllable cadence rather than per-letter alphabet sounds.
 	if DisplayServer.get_name() == "headless" or _voice_player == null:
 		return
 	if not ch.is_empty():
-		var trimmed := ch.strip_edges()
-		if trimmed.is_empty() or trimmed in [".", ",", "!", "?", ":", ";", "-", "\"", "'", "(", ")", "…"]:
+		var trimmed: String = ch.strip_edges()
+		if trimmed.is_empty() or trimmed in [".", ",", "!", "?", ":", ";", "-", "\"", "'", "(", ")", "…", "—"]:
 			return
-	var voices: Dictionary = _manifest.get("voices", {})
-	var profile: Dictionary = voices.get(voice_id, voices.get("shopper_mid", {}))
+	var profile: Dictionary = _resolve_voice_profile(voice_id)
 	if profile.is_empty():
 		return
 
-	var now_ms := Time.get_ticks_msec()
-	var min_interval := int(profile.get("min_interval_ms", 56))
+	var now_ms: int = Time.get_ticks_msec()
+	var min_interval: int = int(profile.get("min_interval_ms", 56))
 	if now_ms - _last_voice_ms < min_interval:
 		return
 	_last_voice_ms = now_ms
@@ -526,15 +717,15 @@ func play_voice_blip(voice_id: String = "shopper_mid", ch: String = "") -> void:
 	var clips: Array = profile.get("clips", [])
 	if clips.is_empty():
 		return
-	var idx := _rng.randi() % clips.size()
+	var idx: int = _rng.randi() % clips.size()
 	if clips.size() > 1 and idx == _last_voice_clip_idx:
 		idx = (idx + 1) % clips.size()
 	_last_voice_clip_idx = idx
 
-	var stream := _get_stream(str(clips[idx]))
+	var stream: AudioStream = _get_stream(str(clips[idx]))
 	if stream == null:
 		return
-	var jitter := float(profile.get("pitch_jitter", 0.06))
+	var jitter: float = float(profile.get("pitch_jitter", 0.06))
 	_voice_player.stream = stream
 	_voice_player.volume_db = float(profile.get("volume_db", -11.0))
 	_voice_player.pitch_scale = 1.0 + _rng.randf_range(-jitter, jitter)
@@ -542,17 +733,21 @@ func play_voice_blip(voice_id: String = "shopper_mid", ch: String = "") -> void:
 
 
 func voice_for_speaker(speaker_name: String) -> String:
-	var s := speaker_name.to_upper()
+	var s: String = speaker_name.to_upper()
 	if "DALE" in s:
 		return "dale"
-	if "MOD" in s or "MANAGER" in s or "GM" in s:
+	if "MARCUS" in s or "FIELD" in s:
+		return "field_mgr"
+	if "GM" in s or "STORE MANAGER" in s:
+		return "gm"
+	if "MOD" in s or "MANAGER" in s:
 		return "mod"
 	if "PLAYER" in s or "HOST" in s or "YOU" in s:
 		return "player"
 	if "KAREN" in s or "DEVIL" in s or "ANGRY" in s:
 		return "karen"
-	var shopper_voices := ["shopper_low", "shopper_mid", "shopper_high"]
-	return shopper_voices[abs(s.hash()) % shopper_voices.size()]
+	var shopper_voices: Array[String] = ["shopper_low", "shopper_mid", "shopper_high"]
+	return shopper_voices[absi(s.hash()) % shopper_voices.size()]
 
 
 # ==============================================================================
@@ -568,11 +763,10 @@ func play_door_close() -> void:
 
 
 func play_door_chime() -> void:
-	# Automatic sliding doors whoosh open + retail chime, then doors slide shut
 	play_door_open()
 	play_sfx("door_chime", 0.015)
 	if is_inside_tree():
-		get_tree().create_timer(2.1).timeout.connect(func():
+		get_tree().create_timer(2.1).timeout.connect(func() -> void:
 			if is_inside_tree():
 				play_door_close()
 		)
@@ -607,8 +801,8 @@ func play_ambush_sting() -> void:
 
 
 func play_cart_roll(volume_offset_db: float = 0.0) -> void:
-	var id := "cart_roll_1" if _rng.randf() < 0.5 else "cart_roll_2"
-	play_sfx(id, 0.08, volume_offset_db)
+	var sfx_key: String = "cart_roll_1" if _rng.randf() < 0.5 else "cart_roll_2"
+	play_sfx(sfx_key, 0.08, volume_offset_db)
 
 
 func play_cart_crash_cart(volume_offset_db: float = 0.0) -> void:
@@ -634,8 +828,9 @@ func play_pa_chime(volume_offset_db: float = 0.0) -> void:
 func start_cart_lot_audio() -> void:
 	if DisplayServer.get_name() == "headless":
 		return
-	# Pause indoor chatter/Muzak & retail timers while outside in the dark lot
 	stop_shift_audio()
+	stop_cutscene_bgm()
+	stop_cutscene_ambience()
 	_cart_lot_active = true
 
 	var wind_entry: Dictionary = _resolve_audio_entry("night_lot_wind", true)
@@ -699,7 +894,6 @@ func update_cart_push_audio(
 	var spd: float = clampf(speed_ratio, 0.0, 1.0)
 	var runaway_spd: float = clampf(runaway_speed_ratio, 0.0, 1.0)
 
-	# 1. Single cart caster/frame rolling bed: -42 dB stopped -> -11 dB moving, pitch 0.80 -> 1.24
 	if _cart_single_loop_player != null and _cart_single_loop_player.stream != null:
 		if total_held_carts >= 1 and spd > 0.015:
 			if not _cart_single_loop_player.playing:
@@ -716,7 +910,6 @@ func update_cart_push_audio(
 				if total_held_carts <= 0 and _cart_single_loop_player.volume_db <= -41.0:
 					_cart_single_loop_player.stop()
 
-	# 2. Multi-cart wire-basket & wheel-train clatter: silent at 1 cart, -20 dB at 2 -> -6.5 dB at 6+
 	if _cart_stack_loop_player != null and _cart_stack_loop_player.stream != null:
 		if total_held_carts >= 2 and spd > 0.02:
 			if not _cart_stack_loop_player.playing:
@@ -734,7 +927,6 @@ func update_cart_push_audio(
 				if _cart_stack_loop_player.volume_db <= -48.0:
 					_cart_stack_loop_player.stop()
 
-	# 3. 10-Yr ancient cart wobbly squeaky wheel loop
 	if _cart_squeak_loop_player != null and _cart_squeak_loop_player.stream != null:
 		if has_10yr_cart and spd > 0.08:
 			if not _cart_squeak_loop_player.playing:
@@ -750,7 +942,6 @@ func update_cart_push_audio(
 				if _cart_squeak_loop_player.volume_db <= -48.0:
 					_cart_squeak_loop_player.stop()
 
-	# 4. Runaway unattended cart accelerating downhill in the dark
 	if _runaway_cart_loop_player != null and _runaway_cart_loop_player.stream != null:
 		if runaway_spd > 0.05:
 			if not _runaway_cart_loop_player.playing:

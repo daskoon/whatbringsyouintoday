@@ -1,14 +1,19 @@
 extends Node
 
 signal mode_changed(new_mode: String)
+signal campaign_phase_changed(new_phase: String)
+signal cutscene_requested(scene_id: String)
 signal walkie_received(entry: Dictionary)
 signal state_updated()
 signal task_updated()
+signal ask_floor_walkie_requested()
 
 var departments: Array = []
 var customers_pool: Array = []
 var ambushes_pool: Array = []
 var management_tasks: Array = []
+var intro_scenes_by_id: Dictionary = {}
+var tutorial_pools: Dictionary = {}
 
 const TOTAL_STORE_CARTS: int = 25
 const MAX_TRAINWRECK_STRIKES: int = 3
@@ -29,18 +34,28 @@ const CART_TYPE_SPRITES: Dictionary = {
 	"full_10yr": "res://assets/carts/cart_full_10yr.png"
 }
 
-# Core shift state & October timeline
-var mode: String = "PODIUM" # "PODIUM", "FLOOR", or "CART_LOT"
+# Campaign & Core Shift State ("TITLE", "CUTSCENE", "PODIUM", "FLOOR", "CART_LOT")
+var campaign_phase: String = "TITLE"
+var active_cutscene_id: String = ""
+var mode: String = "TITLE"
 var current_room: String = "store_pickup"
-var current_day: int = 3 # 1 -> OCT 15, 2 -> OCT 16, 3 -> OCT 17 (Day 3 vertical slice default)
-var calendar_label: String = "OCT 17"
+var current_day: int = 1 # 1 -> OCT 15, 2 -> OCT 16, 3 -> OCT 17
+var calendar_label: String = "OCT 15"
 var shift_minutes: int = 600 # 10:00 AM
 var _clock_accum: float = 0.0
 var _day_cart_pull_accum: float = 0.0
 var _closing_triggered_today: bool = false
 
+# Dale & Guided Training Flags (Dale 100% GONE on Day 3+)
+var dale_at_podium: bool = false
+var leave_desk_locked: bool = false
+var tutorial_safe_mode: bool = false
+var day3_opening_pending: bool = false
+var phase_routed_count: int = 0
+var phase_target_customers: int = 0
+
 # Persistent 25-Cart Store Ledger & Daytime "Mario Mushroom" Alibi Carts
-var carts_in_vestibule: int = 5
+var carts_in_vestibule: int = 15
 var _alibi_carts_banked_today: int = 0
 var pushing_day_cart: bool = false
 var pushing_day_cart_type: String = ""
@@ -72,7 +87,7 @@ var _unattended_stage: int = 0
 var _unattended_csat_lost_this_trip: int = 0
 var _door_queue_accum: float = 0.0
 
-# Management task (Cover Store Pickup for frustrated regular Rachel)
+# Management task (Cover Store Pickup for frustrated regular Rachel — Day 3+ solo)
 var pickup_task_active: bool = false
 var pickup_task_done: bool = false
 var _pickup_triggered: bool = false
@@ -101,12 +116,6 @@ func _ready() -> void:
 	_spawn_daytime_stray_carts()
 	if not Sfx.muzak_state_changed.is_connected(_on_muzak_state_changed):
 		Sfx.muzak_state_changed.connect(_on_muzak_state_changed)
-	add_walkie(
-		"MOD",
-		"Doors are unlocked. Six of us on the floor today, two techs at Tech Bench, phones already ringing at Pickup. Stay planted at the podium and hand out those Better Buy Card flyers.",
-		"normal"
-	)
-	_update_crowd_audio()
 
 
 func get_day_calendar_label(day_num: int) -> String:
@@ -122,15 +131,15 @@ func get_day_calendar_label(day_num: int) -> String:
 func get_day_baseline_vestibule_carts(day_num: int) -> int:
 	match day_num:
 		1:
-			return 15
+			return 15 # Night 1: 10 carts out
 		2:
-			return 10
+			return 10 # Night 2: 15 carts out
 		_:
-			return 5
+			return 5  # Night 3: 20 carts out
 
 
 func get_day_floor_min_carts(day_num: int) -> int:
-	return maxi(2, get_day_baseline_vestibule_carts(day_num) - 2) + _alibi_carts_banked_today
+	return get_day_baseline_vestibule_carts(day_num) + _alibi_carts_banked_today
 
 
 func get_cart_type_label(cart_type: String) -> String:
@@ -155,7 +164,7 @@ func _spawn_daytime_stray_carts() -> void:
 # ==============================================================================
 
 func safe_load_texture(path: String, fallback: String = "") -> Texture2D:
-	var tex := _try_safe_load_texture(path)
+	var tex: Texture2D = _try_safe_load_texture(path)
 	if tex != null:
 		return tex
 	if not fallback.is_empty() and fallback != path:
@@ -169,22 +178,22 @@ func _try_safe_load_texture(path: String) -> Texture2D:
 	if not path.begins_with("res://assets/") or ".." in path:
 		push_warning("ShiftState: rejected non-whitelisted texture path '%s'" % path)
 		return null
-	var clean := path.simplify_path()
+	var clean: String = path.simplify_path()
 	if not clean.begins_with("res://assets/"):
 		push_warning("ShiftState: rejected traversal texture path '%s'" % path)
 		return null
 	if _texture_cache.has(clean):
-		return _texture_cache[clean]
+		return _texture_cache[clean] as Texture2D
 	if ResourceLoader.exists(clean):
-		var res := load(clean)
+		var res: Resource = load(clean)
 		if res is Texture2D:
 			_texture_cache[clean] = res
-			return res
+			return res as Texture2D
 	# Support freshly generated res://assets/*.png files before Godot Editor generates .import
 	if FileAccess.file_exists(clean):
-		var img := Image.new()
+		var img: Image = Image.new()
 		if img.load(ProjectSettings.globalize_path(clean)) == OK and not img.is_empty():
-			var tex := ImageTexture.create_from_image(img)
+			var tex: ImageTexture = ImageTexture.create_from_image(img)
 			_texture_cache[clean] = tex
 			return tex
 	return null
@@ -197,20 +206,32 @@ func _asset_exists(path: String) -> bool:
 
 
 func get_player_portrait(expr: String = "neutral") -> String:
-	var safe_expr := expr.strip_edges().to_lower()
+	var safe_expr: String = expr.strip_edges().to_lower()
 	if safe_expr.is_empty():
 		safe_expr = "neutral"
 	if player_aging_stage > 0:
-		var aged_expr := "res://assets/portraits/player_grey%d_%s.png" % [player_aging_stage, safe_expr]
+		var aged_expr: String = "res://assets/portraits/player_grey%d_%s.png" % [player_aging_stage, safe_expr]
 		if _asset_exists(aged_expr):
 			return aged_expr
-		var aged_neutral := "res://assets/portraits/player_grey%d_neutral.png" % player_aging_stage
+		var aged_neutral: String = "res://assets/portraits/player_grey%d_neutral.png" % player_aging_stage
 		if _asset_exists(aged_neutral):
 			return aged_neutral
-	var base_expr := "res://assets/portraits/player_%s.png" % safe_expr
+	var base_expr: String = "res://assets/portraits/player_%s.png" % safe_expr
 	if _asset_exists(base_expr):
 		return base_expr
 	return "res://assets/portraits/player_neutral.png"
+
+
+func get_intro_scene_data(scene_id: String) -> Dictionary:
+	if intro_scenes_by_id.has(scene_id) and intro_scenes_by_id[scene_id] is Dictionary:
+		return (intro_scenes_by_id[scene_id] as Dictionary).duplicate(true)
+	return {}
+
+
+func get_tutorial_pool(pool_key: String) -> Array:
+	if tutorial_pools.has(pool_key) and tutorial_pools[pool_key] is Array:
+		return (tutorial_pools[pool_key] as Array).duplicate(true)
+	return []
 
 
 func _load_json_data() -> void:
@@ -218,42 +239,378 @@ func _load_json_data() -> void:
 	customers_pool.clear()
 	ambushes_pool.clear()
 	management_tasks.clear()
+	intro_scenes_by_id.clear()
+	tutorial_pools.clear()
 
 	if FileAccess.file_exists("res://data/customers.json"):
-		var cfile := FileAccess.open("res://data/customers.json", FileAccess.READ)
-		if cfile:
-			var parsed = JSON.parse_string(cfile.get_as_text())
+		var cfile: FileAccess = FileAccess.open("res://data/customers.json", FileAccess.READ)
+		if cfile != null:
+			var parsed: Variant = JSON.parse_string(cfile.get_as_text())
 			if parsed is Dictionary:
-				var raw_depts = parsed.get("departments", [])
+				var pdict: Dictionary = parsed as Dictionary
+				var raw_depts: Variant = pdict.get("departments", [])
 				if raw_depts is Array:
 					for d in raw_depts:
-						if d is String and not d.is_empty():
-							departments.append(d)
-				var raw_custs = parsed.get("customers", [])
+						if d is String and not str(d).is_empty():
+							departments.append(str(d))
+				var raw_custs: Variant = pdict.get("customers", [])
 				if raw_custs is Array:
 					for c in raw_custs:
-						if c is Dictionary and c.has("id") and c.has("greeting"):
-							customers_pool.append(c)
+						if c is Dictionary and (c as Dictionary).has("id") and (c as Dictionary).has("greeting"):
+							customers_pool.append(c as Dictionary)
 			else:
 				push_warning("ShiftState: malformed JSON in res://data/customers.json")
 
 	if FileAccess.file_exists("res://data/floor_events.json"):
-		var efile := FileAccess.open("res://data/floor_events.json", FileAccess.READ)
-		if efile:
-			var parsed = JSON.parse_string(efile.get_as_text())
-			if parsed is Dictionary:
-				var raw_ambushes = parsed.get("ambushes", [])
+		var efile: FileAccess = FileAccess.open("res://data/floor_events.json", FileAccess.READ)
+		if efile != null:
+			var parsed_e: Variant = JSON.parse_string(efile.get_as_text())
+			if parsed_e is Dictionary:
+				var edict: Dictionary = parsed_e as Dictionary
+				var raw_ambushes: Variant = edict.get("ambushes", [])
 				if raw_ambushes is Array:
 					for a in raw_ambushes:
-						if a is Dictionary and a.has("id") and (a.get("choices", []) is Array):
-							ambushes_pool.append(a)
-				var raw_tasks = parsed.get("management_tasks", [])
+						if a is Dictionary and (a as Dictionary).has("id") and ((a as Dictionary).get("choices", []) is Array):
+							ambushes_pool.append(a as Dictionary)
+				var raw_tasks: Variant = edict.get("management_tasks", [])
 				if raw_tasks is Array:
 					for t in raw_tasks:
-						if t is Dictionary and t.has("id"):
-							management_tasks.append(t)
+						if t is Dictionary and (t as Dictionary).has("id"):
+							management_tasks.append(t as Dictionary)
 			else:
 				push_warning("ShiftState: malformed JSON in res://data/floor_events.json")
+
+	if FileAccess.file_exists("res://data/story/intro_manifest.json"):
+		var mfile: FileAccess = FileAccess.open("res://data/story/intro_manifest.json", FileAccess.READ)
+		if mfile != null:
+			var parsed_m: Variant = JSON.parse_string(mfile.get_as_text())
+			if parsed_m is Dictionary:
+				var mdict: Dictionary = parsed_m as Dictionary
+				var raw_scenes: Variant = mdict.get("scenes", [])
+				if raw_scenes is Array:
+					for s in raw_scenes:
+						if s is Dictionary:
+							var sdict: Dictionary = s as Dictionary
+							var sid: String = str(sdict.get("id", ""))
+							if not sid.is_empty():
+								intro_scenes_by_id[sid] = sdict
+			else:
+				push_warning("ShiftState: malformed JSON in res://data/story/intro_manifest.json")
+
+	if FileAccess.file_exists("res://data/story/tutorial_customers.json"):
+		var tfile: FileAccess = FileAccess.open("res://data/story/tutorial_customers.json", FileAccess.READ)
+		if tfile != null:
+			var parsed_t: Variant = JSON.parse_string(tfile.get_as_text())
+			if parsed_t is Dictionary:
+				var tdict: Dictionary = parsed_t as Dictionary
+				for key_name in ["day1_dale_demo", "day1_break_solo", "day2_training"]:
+					if tdict.get(key_name) is Array:
+						tutorial_pools[key_name] = tdict.get(key_name)
+			else:
+				push_warning("ShiftState: malformed JSON in res://data/story/tutorial_customers.json")
+
+
+# ==============================================================================
+# EARLY DEMO CAMPAIGN FLOW (TITLE -> PROLOGUE -> DAY 1 -> DAY 2 -> DAY 3)
+# ==============================================================================
+
+func _reset_transient_shift_flags() -> void:
+	active_customer = {}
+	waiting_at_door = 0
+	unattended_seconds = 0.0
+	_unattended_stage = 0
+	_unattended_csat_lost_this_trip = 0
+	_door_queue_accum = 0.0
+	_clock_accum = 0.0
+	_day_cart_pull_accum = 0.0
+	pushing_day_cart = false
+	pushing_day_cart_type = ""
+	pickup_task_active = false
+	pickup_task_done = false
+	_pickup_triggered = false
+	fetch_stage = ""
+	fetch_item_name = ""
+	fetch_target_room = ""
+	fetch_customer = {}
+
+
+func go_to_title() -> void:
+	_reset_transient_shift_flags()
+	dale_at_podium = false
+	leave_desk_locked = false
+	tutorial_safe_mode = false
+	day3_opening_pending = false
+	active_cutscene_id = ""
+	campaign_phase = "TITLE"
+	mode = "TITLE"
+	Sfx.stop_cart_lot_audio(false)
+	Sfx.stop_all_cutscene_audio(false)
+	Sfx.stop_shift_audio()
+	mode_changed.emit("TITLE")
+	campaign_phase_changed.emit("TITLE")
+	task_updated.emit()
+	state_updated.emit()
+
+
+func start_new_game_prologue() -> void:
+	csat_score = 100
+	routed_correct = 0
+	routed_wrong = 0
+	tasks_completed = 0
+	sales_per_hour = 0
+	player_aging_stage = 0
+	trainwreck_strikes = 0
+	trainwreck_history.clear()
+	triggered_ambushes.clear()
+	walkie_log.clear()
+	customer_index = 0
+	play_cutscene_id("scene_0_1_strike_three")
+
+
+func play_cutscene_id(scene_id: String) -> void:
+	_reset_transient_shift_flags()
+	var sdata: Dictionary = get_intro_scene_data(scene_id)
+	var phase_name: String = str(sdata.get("phase", "PROLOGUE_CRASH"))
+	dale_at_podium = false
+	leave_desk_locked = true
+	tutorial_safe_mode = true
+	day3_opening_pending = false
+	active_cutscene_id = scene_id
+	campaign_phase = phase_name
+	mode = "CUTSCENE"
+	mode_changed.emit("CUTSCENE")
+	campaign_phase_changed.emit(campaign_phase)
+	cutscene_requested.emit(scene_id)
+	state_updated.emit()
+
+
+func on_cutscene_finished(scene_id: String, next_scene_id: String, _was_skipped: bool = false) -> void:
+	match scene_id:
+		"scene_0_1_strike_three":
+			play_cutscene_id("scene_0_2_thirty_days_unpaid")
+		"scene_0_2_thirty_days_unpaid":
+			play_cutscene_id("scene_0_3_the_interview")
+		"scene_0_3_the_interview":
+			Sfx.stop_all_cutscene_audio(false)
+			start_day1_shadow()
+		"scene_1_4_day2_office_meeting":
+			Sfx.stop_all_cutscene_audio(false)
+			start_day2_solo_close()
+		_:
+			if not next_scene_id.is_empty() and intro_scenes_by_id.has(next_scene_id):
+				var ndata: Dictionary = get_intro_scene_data(next_scene_id)
+				if str(ndata.get("type", "")).begins_with("cutscene"):
+					play_cutscene_id(next_scene_id)
+					return
+			Sfx.stop_all_cutscene_audio(false)
+			start_day3_solo(true)
+
+
+func start_day1_shadow() -> void:
+	_reset_transient_shift_flags()
+	current_day = 1
+	calendar_label = get_day_calendar_label(1)
+	shift_minutes = 600 # 10:00 AM
+	_closing_triggered_today = false
+	_alibi_carts_banked_today = 0
+	carts_in_vestibule = get_day_baseline_vestibule_carts(1)
+	_spawn_daytime_stray_carts()
+
+	dale_at_podium = true
+	leave_desk_locked = true
+	tutorial_safe_mode = true
+	day3_opening_pending = false
+	phase_routed_count = 0
+	phase_target_customers = 0
+
+	campaign_phase = "DAY_1_SHADOW"
+	mode = "PODIUM"
+	Sfx.start_shift_audio("light")
+	add_walkie(
+		"GM",
+		"Morning team — new Front Door Host is shadowing Dale up at the podium today. Give 'em a hand on Channel 1!",
+		"normal"
+	)
+	mode_changed.emit("PODIUM")
+	campaign_phase_changed.emit("DAY_1_SHADOW")
+	task_updated.emit()
+	state_updated.emit()
+
+
+func start_day1_break() -> void:
+	_reset_transient_shift_flags()
+	current_day = 1
+	calendar_label = get_day_calendar_label(1)
+	shift_minutes = 780 # 1:00 PM
+	_closing_triggered_today = false
+	carts_in_vestibule = get_day_baseline_vestibule_carts(1)
+
+	dale_at_podium = false
+	leave_desk_locked = true
+	tutorial_safe_mode = true
+	day3_opening_pending = false
+	phase_routed_count = 0
+	phase_target_customers = 4
+
+	campaign_phase = "DAY_1_BREAK"
+	mode = "PODIUM"
+	Sfx.start_shift_audio("light")
+	add_walkie(
+		"COMPUTERS",
+		"Dale's on his thirty-minute lunch — floor team's got your back on Channel 1 if you need an aisle check, rookie!",
+		"normal"
+	)
+	mode_changed.emit("PODIUM")
+	campaign_phase_changed.emit("DAY_1_BREAK")
+	task_updated.emit()
+	state_updated.emit()
+
+
+func start_day1_solo_close() -> void:
+	_reset_transient_shift_flags()
+	current_day = 1
+	calendar_label = get_day_calendar_label(1)
+	shift_minutes = 1200 # 8:00 PM
+	_closing_triggered_today = false
+	_alibi_carts_banked_today = 0
+	carts_in_vestibule = get_day_baseline_vestibule_carts(1)
+	_spawn_daytime_stray_carts()
+
+	dale_at_podium = false
+	leave_desk_locked = false
+	tutorial_safe_mode = false
+	day3_opening_pending = false
+	phase_routed_count = 0
+	phase_target_customers = 4
+
+	campaign_phase = "DAY_1_SOLO_CLOSE"
+	mode = "PODIUM"
+	Sfx.start_shift_audio("light")
+	add_walkie(
+		"MOD",
+		"8:00 PM — Dale's twelve-to-eight shift is wrapped. Hold the podium till 8:45, Host, then I'll cover the stand while you bring in the 10 carts outside.",
+		"normal"
+	)
+	mode_changed.emit("PODIUM")
+	campaign_phase_changed.emit("DAY_1_SOLO_CLOSE")
+	task_updated.emit()
+	state_updated.emit()
+
+
+func start_day2_rhythm() -> void:
+	_reset_transient_shift_flags()
+	current_day = 2
+	calendar_label = get_day_calendar_label(2)
+	shift_minutes = 600 # 10:00 AM
+	_closing_triggered_today = false
+	_alibi_carts_banked_today = 0
+	carts_in_vestibule = get_day_baseline_vestibule_carts(2)
+	_spawn_daytime_stray_carts()
+
+	dale_at_podium = true
+	leave_desk_locked = true
+	tutorial_safe_mode = true
+	day3_opening_pending = false
+	phase_routed_count = 0
+	phase_target_customers = 5
+
+	campaign_phase = "DAY_2_RHYTHM"
+	mode = "PODIUM"
+	Sfx.start_shift_audio("light")
+	add_walkie(
+		"DALE",
+		"Channel 1 check — Day Two up at the front doors, trainee's driving the podium today!",
+		"normal"
+	)
+	mode_changed.emit("PODIUM")
+	campaign_phase_changed.emit("DAY_2_RHYTHM")
+	task_updated.emit()
+	state_updated.emit()
+
+
+func start_day2_office_cutscene() -> void:
+	current_day = 2
+	calendar_label = get_day_calendar_label(2)
+	shift_minutes = 1192 # 7:52 PM
+	play_cutscene_id("scene_1_4_day2_office_meeting")
+
+
+func start_day2_solo_close() -> void:
+	_reset_transient_shift_flags()
+	current_day = 2
+	calendar_label = get_day_calendar_label(2)
+	shift_minutes = 1200 # 8:00 PM
+	_closing_triggered_today = false
+	_alibi_carts_banked_today = 0
+	carts_in_vestibule = get_day_baseline_vestibule_carts(2)
+	_spawn_daytime_stray_carts()
+
+	dale_at_podium = false
+	leave_desk_locked = false
+	tutorial_safe_mode = false
+	day3_opening_pending = false
+	phase_routed_count = 0
+	phase_target_customers = 5
+
+	campaign_phase = "DAY_2_SOLO_CLOSE"
+	mode = "PODIUM"
+	Sfx.start_shift_audio("light")
+	add_walkie(
+		"MOD",
+		"8:00 PM — Dale's clocked out on his twelve-to-eight. Forty-five minutes left till closing cart sweep, Host — hold down the stand.",
+		"normal"
+	)
+	mode_changed.emit("PODIUM")
+	campaign_phase_changed.emit("DAY_2_SOLO_CLOSE")
+	task_updated.emit()
+	state_updated.emit()
+
+
+func start_day3_solo(with_opening_bell: bool = true) -> void:
+	_reset_transient_shift_flags()
+	triggered_ambushes.clear()
+	current_day = 3
+	calendar_label = get_day_calendar_label(3)
+	shift_minutes = 599 if with_opening_bell else 600
+	_closing_triggered_today = false
+	_alibi_carts_banked_today = 0
+	carts_in_vestibule = get_day_baseline_vestibule_carts(3)
+	_spawn_daytime_stray_carts()
+
+	# Day 3+: Dale is 100% GONE
+	dale_at_podium = false
+	leave_desk_locked = false
+	tutorial_safe_mode = false
+	day3_opening_pending = with_opening_bell
+	phase_routed_count = 0
+	phase_target_customers = 8
+
+	campaign_phase = "DAY_3_SOLO"
+	mode = "PODIUM"
+	Sfx.start_shift_audio("dead" if with_opening_bell else "light")
+	if not with_opening_bell:
+		add_walkie(
+			"MOD",
+			"Doors are unlocked. Six of us on the floor today, two techs at Tech Bench, phones already ringing at Pickup. Stay planted at the podium and hand out those Better Buy Card flyers.",
+			"normal"
+		)
+	mode_changed.emit("PODIUM")
+	campaign_phase_changed.emit("DAY_3_SOLO")
+	task_updated.emit()
+	state_updated.emit()
+
+
+func check_solo_phase_closing_ready() -> bool:
+	if tutorial_safe_mode or _closing_triggered_today:
+		return false
+	if campaign_phase in ["DAY_1_SOLO_CLOSE", "DAY_2_SOLO_CLOSE", "DAY_3_SOLO"]:
+		if phase_target_customers > 0 and phase_routed_count >= phase_target_customers:
+			if fetch_stage.is_empty() and not pickup_task_active:
+				shift_minutes = 1245
+				_closing_triggered_today = true
+				start_cart_lot_night(-1)
+				return true
+	return false
 
 
 # ==============================================================================
@@ -261,6 +618,11 @@ func _load_json_data() -> void:
 # ==============================================================================
 
 func _process(delta: float) -> void:
+	if mode in ["TITLE", "CUTSCENE"]:
+		return
+	if tutorial_safe_mode or day3_opening_pending:
+		return
+
 	# Realistic slow-burn shift clock: 1 in-game minute every 4 real seconds
 	_clock_accum += delta
 	if _clock_accum >= 4.0:
@@ -286,7 +648,7 @@ func _process(delta: float) -> void:
 			start_cart_lot_night(-1)
 			return
 
-	# When off-podium, track unattended desk tension & door pileup (zero Dale — Day 3+ solo shift!)
+	# When off-podium, track unattended desk tension & door pileup (zero Dale — solo floor!)
 	if mode == "FLOOR":
 		unattended_seconds += delta
 		_door_queue_accum += delta
@@ -317,19 +679,23 @@ func _process(delta: float) -> void:
 
 
 func _update_crowd_audio() -> void:
-	var level := "busy" if waiting_at_door >= 2 else ("dead" if waiting_at_door == 0 and active_customer.is_empty() else "light")
+	if mode in ["TITLE", "CUTSCENE"]:
+		return
+	var level: String = "busy" if waiting_at_door >= 2 else ("dead" if waiting_at_door == 0 and active_customer.is_empty() else "light")
 	if level != _last_crowd_level:
 		_last_crowd_level = level
 		Sfx.set_crowd_level(level)
 
 
 func _on_muzak_state_changed(_is_playing: bool, reason: String) -> void:
+	if mode in ["TITLE", "CUTSCENE", "CART_LOT"] or tutorial_safe_mode or day3_opening_pending:
+		return
 	match reason:
 		"gm_forgot":
-			var line := "Ten bucks says GM forgot to flip the ceiling PA rack on again. Nothing like raw fluorescent buzz and awkward eye contact."
+			var line: String = "Ten bucks says GM forgot to flip the ceiling PA rack on again. Nothing like raw fluorescent buzz and awkward eye contact."
 			if walkie_log.size() <= 1 and is_inside_tree():
-				get_tree().create_timer(2.4).timeout.connect(func():
-					if is_inside_tree():
+				get_tree().create_timer(2.4).timeout.connect(func() -> void:
+					if is_inside_tree() and mode in ["PODIUM", "FLOOR"] and not tutorial_safe_mode:
 						add_walkie("WAREHOUSE", line, "normal")
 				)
 			else:
@@ -341,7 +707,7 @@ func _on_muzak_state_changed(_is_playing: bool, reason: String) -> void:
 
 
 func format_clock() -> String:
-	var h24: int = (shift_minutes / 60) % 24
+	var h24: int = int(shift_minutes / 60) % 24
 	var mins: int = shift_minutes % 60
 	var ampm: String = "AM" if h24 < 12 else "PM"
 	var h12: int = h24 % 12
@@ -351,7 +717,7 @@ func format_clock() -> String:
 
 
 func add_walkie(sender: String, text: String, level: String = "normal") -> void:
-	var entry := {
+	var entry: Dictionary = {
 		"time": format_clock(),
 		"sender": sender,
 		"text": text,
@@ -369,14 +735,14 @@ func add_walkie(sender: String, text: String, level: String = "normal") -> void:
 
 func get_pickup_task_data() -> Dictionary:
 	if not management_tasks.is_empty():
-		return management_tasks[0]
+		return management_tasks[0] as Dictionary
 	return {}
 
 
 func get_next_customer() -> Dictionary:
 	if customers_pool.is_empty():
 		return {}
-	var cust: Dictionary = customers_pool[customer_index % customers_pool.size()].duplicate(true)
+	var cust: Dictionary = (customers_pool[customer_index % customers_pool.size()] as Dictionary).duplicate(true)
 	customer_index += 1
 	active_customer = cust
 	if waiting_at_door > 0:
@@ -387,26 +753,27 @@ func get_next_customer() -> Dictionary:
 
 
 func record_route_result(is_correct: bool, customer: Dictionary) -> void:
+	phase_routed_count += 1
 	if is_correct:
 		routed_correct += 1
 		csat_score = mini(100, csat_score + 2)
 		Sfx.play_confirm()
-		var ok_sender := str(customer.get("radio_correct_sender", str(customer.get("correct_department", "FLOOR")).to_upper()))
-		var ok_line := str(customer.get("radio_correct", "Copy, Host. Heading over right after I pitch this Better Buy Card."))
+		var ok_sender: String = str(customer.get("radio_correct_sender", str(customer.get("correct_department", "FLOOR")).to_upper()))
+		var ok_line: String = str(customer.get("radio_correct", "Copy, Host. Heading over right after I pitch this Better Buy Card."))
 		add_walkie(ok_sender, ok_line, "normal")
 	else:
 		routed_wrong += 1
 		csat_score = maxi(0, csat_score - 7)
 		Sfx.play_wrong()
-		var err_sender := str(customer.get("radio_wrong_sender", "MOD"))
-		var err_line := str(customer.get("radio_wrong", "Wrong department, Host—sending this shopper back toward the front podium."))
+		var err_sender: String = str(customer.get("radio_wrong_sender", "MOD"))
+		var err_line: String = str(customer.get("radio_wrong", "Wrong department, Host—sending this shopper back toward the front podium."))
 		add_walkie(err_sender, err_line, "warn")
 
 	active_customer = {}
 	_update_crowd_audio()
 
-	# After 2 routed customers, trigger the grounded Management "Cover Store Pickup (Rachel)" call!
-	if not _pickup_triggered and (routed_correct + routed_wrong) >= 2:
+	# On Day 3 Solo, after 2 routed shoppers, trigger the grounded Management "Cover Store Pickup (Rachel)" call!
+	if campaign_phase == "DAY_3_SOLO" and not _pickup_triggered and phase_routed_count >= 2:
 		_pickup_triggered = true
 		trigger_pickup_task()
 	state_updated.emit()
@@ -415,9 +782,9 @@ func record_route_result(is_correct: bool, customer: Dictionary) -> void:
 func trigger_pickup_task() -> void:
 	pickup_task_active = true
 	pickup_task_done = false
-	var task := get_pickup_task_data()
-	var sender := str(task.get("radio_sender", "MOD"))
-	var radio_call := str(task.get(
+	var task: Dictionary = get_pickup_task_data()
+	var sender: String = str(task.get("radio_sender", "MOD"))
+	var radio_call: String = str(task.get(
 		"radio_call",
 		"Host, Pickup phones are ringing off the hook and a regular's fuming beside the twelve Tech Bench waiting chairs. Step off the stand for thirty seconds and hand off her order!"
 	))
@@ -434,9 +801,9 @@ func complete_pickup_task() -> void:
 	tasks_completed += 1
 	csat_score = mini(100, csat_score + 5)
 	Sfx.play_confirm()
-	var task := get_pickup_task_data()
-	var sender := str(task.get("complete_sender", "MOD"))
-	var done_line := str(task.get(
+	var task: Dictionary = get_pickup_task_data()
+	var sender: String = str(task.get("complete_sender", "MOD"))
+	var done_line: String = str(task.get(
 		"complete_line",
 		"Appreciate the cover at Pickup, Host. Rachel's headed out—hustle right back to the front doors."
 	))
@@ -446,6 +813,9 @@ func complete_pickup_task() -> void:
 
 
 func start_fetch_mission(customer: Dictionary) -> void:
+	if leave_desk_locked:
+		Sfx.play_wrong()
+		return
 	fetch_customer = customer.duplicate(true)
 	fetch_item_name = str(customer.get("fetch_item", "Item"))
 	fetch_target_room = str(customer.get("fetch_room", "computers"))
@@ -478,12 +848,16 @@ func complete_fetch_at_podium() -> void:
 	fetch_target_room = ""
 	fetch_customer = {}
 	active_customer = {}
+	phase_routed_count += 1
 	routed_correct += 1
 	tasks_completed += 1
 	csat_score = mini(100, csat_score + 4)
 	Sfx.play_confirm()
 	_update_crowd_audio()
 	add_walkie("COMPUTERS", "Wait, you actually pulled that from Warehouse yourself? Careful, man—your Sales-Per-Hour still reads $0 up there.", "normal")
+	if campaign_phase == "DAY_3_SOLO" and not _pickup_triggered and phase_routed_count >= 2:
+		_pickup_triggered = true
+		trigger_pickup_task()
 	task_updated.emit()
 	state_updated.emit()
 
@@ -499,6 +873,13 @@ func add_floor_delay_seconds(sec: float) -> void:
 
 func set_mode(new_mode: String, start_room: String = "store_pickup") -> void:
 	if new_mode == "FLOOR":
+		if leave_desk_locked:
+			Sfx.play_wrong()
+			if dale_at_podium:
+				add_walkie("DALE", "Easy, field tech — stick right here behind the podium with me during training!", "normal")
+			else:
+				add_walkie("COMPUTERS", "Stay planted up front till Dale gets back from break! Key the walkie if you need an aisle check.", "normal")
+			return
 		if mode == "FLOOR":
 			return
 		mode = "FLOOR"
@@ -548,7 +929,6 @@ func set_mode(new_mode: String, start_room: String = "store_pickup") -> void:
 				"...Alright, fair enough. Good catch. Just stay planted at the podium now.",
 				"normal"
 			)
-		# If nobody was calling you out on walkie yet, quietly park the cart in the bay (+1 banked for tonight, zero manager nagging!)
 	else:
 		Sfx.play_click()
 		if prev_mode == "FLOOR" and was_gone >= 22.0:
@@ -565,7 +945,10 @@ func enter_floor_mode(start_room: String = "store_pickup") -> void:
 
 func return_to_podium() -> void:
 	if mode == "CART_LOT":
-		shift_minutes = 600
+		if campaign_phase in ["DAY_1_SOLO_CLOSE", "DAY_2_SOLO_CLOSE"]:
+			shift_minutes = 1200
+		else:
+			shift_minutes = 600
 		_closing_triggered_today = false
 	set_mode("PODIUM")
 
@@ -578,10 +961,21 @@ func start_cart_lot_night(night_num: int = -1) -> void:
 		calendar_label = get_day_calendar_label(current_day)
 		if was_in_lot or night_num != prev_day or _alibi_carts_banked_today == 0:
 			carts_in_vestibule = get_day_baseline_vestibule_carts(current_day)
+		match current_day:
+			1:
+				campaign_phase = "DAY_1_SOLO_CLOSE"
+			2:
+				campaign_phase = "DAY_2_SOLO_CLOSE"
+			_:
+				campaign_phase = "DAY_3_SOLO"
 	else:
 		calendar_label = get_day_calendar_label(current_day)
 		carts_in_vestibule = clampi(carts_in_vestibule, 0, TOTAL_STORE_CARTS - 1)
 
+	dale_at_podium = false
+	leave_desk_locked = false
+	tutorial_safe_mode = false
+	day3_opening_pending = false
 	pushing_day_cart = false
 	pushing_day_cart_type = ""
 	unattended_seconds = 0.0
@@ -594,6 +988,7 @@ func start_cart_lot_night(night_num: int = -1) -> void:
 
 	mode = "CART_LOT"
 	mode_changed.emit("CART_LOT")
+	campaign_phase_changed.emit(campaign_phase)
 	task_updated.emit()
 	state_updated.emit()
 
@@ -617,43 +1012,43 @@ func record_trainwreck(code: String, description: String) -> int:
 
 
 func start_daytime_shift(day_num: int) -> void:
-	current_day = clampi(day_num, 1, 3)
-	calendar_label = get_day_calendar_label(current_day)
-	shift_minutes = 600 # 10:00 AM
-	_clock_accum = 0.0
-	_day_cart_pull_accum = 0.0
-	_closing_triggered_today = false
-	_alibi_carts_banked_today = 0
-	carts_in_vestibule = get_day_baseline_vestibule_carts(current_day)
-	pushing_day_cart = false
-	pushing_day_cart_type = ""
-	unattended_seconds = 0.0
-	_unattended_stage = 0
-	_unattended_csat_lost_this_trip = 0
-	_spawn_daytime_stray_carts()
-	mode = "PODIUM"
-	add_walkie(
-		"MOD",
-		"Morning, Host — %s shift is live. Vestibule cart bay is at %d/%d. Keep the front door moving." % [
-			calendar_label,
-			carts_in_vestibule,
-			TOTAL_STORE_CARTS
-		],
-		"normal"
-	)
-	mode_changed.emit("PODIUM")
-	task_updated.emit()
-	state_updated.emit()
+	var clamped_day: int = clampi(day_num, 1, 3)
+	match clamped_day:
+		1:
+			start_day1_shadow()
+		2:
+			start_day2_rhythm()
+		_:
+			start_day3_solo(true)
 
 
 func get_active_objective_text() -> String:
+	if mode == "TITLE":
+		return "BETTER BUY STORE #0412 — EARLY DEMO"
+	if mode == "CUTSCENE":
+		var cdata: Dictionary = get_intro_scene_data(active_cutscene_id)
+		return "STORY: %s" % str(cdata.get("title", "Prologue"))
 	if mode == "CART_LOT":
 		if carts_in_vestibule >= TOTAL_STORE_CARTS:
 			return "VESTIBULE FULL (25/25): Step inside & Lock Doors to Clock Out!"
-		return "CLOSING CART SWEEP: Haul all 25 carts inside before lockup (%d/%d)" % [
+		return "CLOSING CART SWEEP (NIGHT %d): Haul all 25 carts inside (%d/%d)" % [
+			current_day,
 			carts_in_vestibule,
 			TOTAL_STORE_CARTS
 		]
+
+	match campaign_phase:
+		"DAY_1_SHADOW":
+			return "DAY 1 TRAINING: Shadow Dale at the Front Door Host Podium"
+		"DAY_1_BREAK":
+			return "DALE'S 30-MIN BREAK: Greet shoppers & use [Ask Floor on Walkie] (%d/4)" % mini(4, phase_routed_count)
+		"DAY_1_SOLO_CLOSE":
+			return "8:00 PM SOLO CLOSE: Hold podium till 8:45 PM cart sweep (%d/%d)" % [mini(phase_target_customers, phase_routed_count), phase_target_customers]
+		"DAY_2_RHYTHM":
+			return "DAY 2 WITH DALE: Take point at the door (%d/5)" % mini(5, phase_routed_count)
+		"DAY_2_SOLO_CLOSE":
+			return "8:00 PM SOLO CLOSE: Finish shift till 8:45 PM cart sweep (%d/%d)" % [mini(phase_target_customers, phase_routed_count), phase_target_customers]
+
 	var alibi_suffix: String = "  [ALIBI CART SHIELD]" if pushing_day_cart else ""
 	if pickup_task_active:
 		var task: Dictionary = get_pickup_task_data()
@@ -666,4 +1061,7 @@ func get_active_objective_text() -> String:
 		return ("RETURN TO PODIUM: Deliver %s to customer" % fetch_item_name) + alibi_suffix
 	if pushing_day_cart:
 		return "RETURN TO PODIUM: Bank stray %s (Walkie Alibi Active!)" % get_cart_type_label(pushing_day_cart_type)
-	return "HOST PODIUM: Greet & route shoppers at the front door"
+	return "DAY 3 SOLO SHIFT: Greet & route shoppers at the front door (%d/%d)" % [
+		mini(phase_target_customers, phase_routed_count),
+		maxi(1, phase_target_customers)
+	]

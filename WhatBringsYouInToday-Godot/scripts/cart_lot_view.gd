@@ -792,7 +792,10 @@ func _build_hud() -> void:
 	wu_card.add_child(wu_hbox)
 
 	_writeup_portrait = TextureRect.new()
-	_writeup_portrait.texture = ShiftState.safe_load_texture("res://assets/portraits/mod_neutral.png")
+	_writeup_portrait.texture = ShiftState.safe_load_texture(
+		"res://assets/portraits/gm_clipboard.png",
+		"res://assets/portraits/mod_neutral.png"
+	)
 	_writeup_portrait.custom_minimum_size = Vector2(180.0, 260.0)
 	_writeup_portrait.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	_writeup_portrait.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
@@ -2043,6 +2046,11 @@ func _open_gm_writeup_modal(day_n: int, strike_num: int) -> void:
 	if _writeup_overlay == null:
 		_open_finale_modal(day_n)
 		return
+	if _writeup_portrait != null:
+		_writeup_portrait.texture = ShiftState.safe_load_texture(
+			"res://assets/portraits/gm_clipboard.png",
+			"res://assets/portraits/mod_neutral.png"
+		)
 	_writeup_overlay.visible = true
 	for c in _writeup_actions.get_children():
 		c.queue_free()
@@ -2135,44 +2143,81 @@ func _open_finale_modal(day_n: int) -> void:
 			ShiftState.csat_score
 		]
 
-	if day_n < 3:
-		var btn_next: Button = Button.new()
-		btn_next.text = "Start Day %d Morning Shift ->" % (day_n + 1)
-		btn_next.custom_minimum_size = Vector2(210.0, 40.0)
-		UiTheme.style_button(btn_next, Color("#1D5E3A"), UiTheme.COL_YELLOW, 13)
-		btn_next.pressed.connect(func() -> void:
+	if day_n == 1:
+		var btn_day2: Button = Button.new()
+		btn_day2.text = "START DAY 2 (WITH DALE) ->"
+		btn_day2.custom_minimum_size = Vector2(252.0, 42.0)
+		UiTheme.style_button(btn_day2, Color("#1D5E3A"), UiTheme.COL_YELLOW, 14)
+		btn_day2.focus_mode = Control.FOCUS_ALL
+		btn_day2.pressed.connect(func() -> void:
 			_finale_overlay.visible = false
-			ShiftState.start_daytime_shift(day_n + 1)
+			ShiftState.start_day2_rhythm()
 		)
-		_finale_actions.add_child(btn_next)
+		_finale_actions.add_child(btn_day2)
+		btn_day2.call_deferred("grab_focus")
 
-		var btn_next_lot: Button = Button.new()
-		btn_next_lot.text = "Jump to Night %d Lot ->" % (day_n + 1)
-		btn_next_lot.custom_minimum_size = Vector2(180.0, 40.0)
-		UiTheme.style_button(btn_next_lot, UiTheme.COL_BLUE, UiTheme.COL_TEXT, 13)
-		btn_next_lot.pressed.connect(func() -> void:
-			ShiftState.start_cart_lot_night(day_n + 1)
+		var btn_replay1: Button = Button.new()
+		btn_replay1.text = "Replay Night 1"
+		btn_replay1.custom_minimum_size = Vector2(142.0, 42.0)
+		UiTheme.style_button(btn_replay1, UiTheme.COL_BLUE, UiTheme.COL_TEXT, 13)
+		btn_replay1.pressed.connect(func() -> void:
+			ShiftState.start_cart_lot_night(1)
 		)
-		_finale_actions.add_child(btn_next_lot)
+		_finale_actions.add_child(btn_replay1)
 
-	var btn_replay: Button = Button.new()
-	btn_replay.text = "Replay Night %d" % day_n
-	btn_replay.custom_minimum_size = Vector2(145.0, 40.0)
-	UiTheme.style_button(btn_replay, UiTheme.COL_BLUE, UiTheme.COL_TEXT, 13)
-	btn_replay.pressed.connect(func() -> void:
-		ShiftState.start_cart_lot_night(day_n)
-	)
-	_finale_actions.add_child(btn_replay)
+	elif day_n == 2:
+		var btn_day3: Button = Button.new()
+		btn_day3.text = "START DAY 3 (SOLO SHIFT) ->"
+		btn_day3.custom_minimum_size = Vector2(260.0, 42.0)
+		UiTheme.style_button(btn_day3, Color("#1D5E3A"), UiTheme.COL_YELLOW, 14)
+		btn_day3.focus_mode = Control.FOCUS_ALL
+		btn_day3.pressed.connect(func() -> void:
+			_finale_overlay.visible = false
+			ShiftState.start_day3_solo(true)
+		)
+		_finale_actions.add_child(btn_day3)
+		btn_day3.call_deferred("grab_focus")
 
-	var btn_pod: Button = Button.new()
-	btn_pod.text = "Return to Podium"
-	btn_pod.custom_minimum_size = Vector2(160.0, 40.0)
-	UiTheme.style_button(btn_pod, Color("#28354D"), UiTheme.COL_YELLOW, 13)
-	btn_pod.pressed.connect(func() -> void:
-		_finale_overlay.visible = false
-		ShiftState.return_to_podium()
-	)
-	_finale_actions.add_child(btn_pod)
+		var btn_replay2: Button = Button.new()
+		btn_replay2.text = "Replay Night 2"
+		btn_replay2.custom_minimum_size = Vector2(142.0, 42.0)
+		UiTheme.style_button(btn_replay2, UiTheme.COL_BLUE, UiTheme.COL_TEXT, 13)
+		btn_replay2.pressed.connect(func() -> void:
+			ShiftState.start_cart_lot_night(2)
+		)
+		_finale_actions.add_child(btn_replay2)
+
+	else:
+		var btn_title: Button = Button.new()
+		btn_title.text = "RETURN TO TITLE SCREEN"
+		btn_title.custom_minimum_size = Vector2(236.0, 42.0)
+		UiTheme.style_button(btn_title, Color("#1D5E3A"), UiTheme.COL_YELLOW, 14)
+		btn_title.focus_mode = Control.FOCUS_ALL
+		btn_title.pressed.connect(func() -> void:
+			_finale_overlay.visible = false
+			ShiftState.go_to_title()
+		)
+		_finale_actions.add_child(btn_title)
+		btn_title.call_deferred("grab_focus")
+
+		var btn_replay3: Button = Button.new()
+		btn_replay3.text = "Replay Night 3"
+		btn_replay3.custom_minimum_size = Vector2(145.0, 42.0)
+		UiTheme.style_button(btn_replay3, UiTheme.COL_BLUE, UiTheme.COL_TEXT, 13)
+		btn_replay3.pressed.connect(func() -> void:
+			ShiftState.start_cart_lot_night(3)
+		)
+		_finale_actions.add_child(btn_replay3)
+
+		var btn_pod3: Button = Button.new()
+		btn_pod3.text = "Replay Day 3 Solo"
+		btn_pod3.custom_minimum_size = Vector2(165.0, 42.0)
+		UiTheme.style_button(btn_pod3, Color("#28354D"), UiTheme.COL_YELLOW, 13)
+		btn_pod3.pressed.connect(func() -> void:
+			_finale_overlay.visible = false
+			ShiftState.start_day3_solo(true)
+		)
+		_finale_actions.add_child(btn_pod3)
 
 
 # ==============================================================================

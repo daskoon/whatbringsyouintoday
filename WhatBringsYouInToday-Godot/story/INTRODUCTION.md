@@ -217,7 +217,7 @@ Before any agent draws a pixel, composes a bar of audio, or writes a line of GDS
 "Third: **the walkie.** You're never alone up there. Need to know what aisle an adapter lives in? Radio the floor. **MOD** needs backup at Store Pickup? It'll come through your earpiece. Speaking of which — you *can* leave the podium if a manager calls you or if you're trying to be a hero... just know the door piles up fast when you walk off."
 
 **STORE MANAGER (GM)** *(closes folder, clicks pen)*:  
-"Honestly, with your background, I don't need to drag this out. You're hired. We'll swap you out of the black-and-white polo, get you into a **Blue Shirt**, and pair you up with **Dale** for two days of training."
+"Honestly, with your background, I don't need to drag this out. You're hired. We'll swap you out of the black-and-white polo, get you into a **Blue Shirt**, and pair you up with **Dale** to shadow up front."
 
 **PLAYER** *(genuine relief breaking through — `player_neutral`)*:  
 "Thank you. Seriously. I appreciate the shot."
@@ -265,16 +265,22 @@ Before any agent draws a pixel, composes a bar of audio, or writes a line of GDS
 
 > *(SFX: `sfx/door_whoosh_open.wav`, `sfx/door_chime.wav`. A trickle of 3 everyday shoppers enters — Dale handles them effortlessly while the player watches.)*
 
+**DALE**:  
+"Morning! **What brings you in today?**"
+
 **TUTORIAL SHOPPER #1 (Cable Guy):**  
 "Morning! Looking for a six-foot digital optical audio wire — the little square plug with the red light?"
 
 **DALE** *(barely blinking, pointing cleanly)*:  
-"**What brings you in today?** Optical cable — you're headed to **Home Theater**, straight back, Aisle 6, left side halfway down, third peg from the top. Black box."
+"Optical cable — you're headed to **Home Theater**, straight back, Aisle 6, left side halfway down, third peg from the top. Black box."
 
 **TUTORIAL SHOPPER #1**:  
 "Whoa, third peg? Thanks man!" *(walks off)*
 
 > *(SFX: `sfx/door_whoosh_open.wav`, `sfx/door_chime.wav`. Shopper #2 walks right up.)*
+
+**DALE**:  
+"Hey there! **What brings you in today?**"
 
 **TUTORIAL SHOPPER #2 (Car Radio Guy):**  
 "Hey, do you guys still sell single-DIN car radios? My truck's dash stereo finally died."
@@ -286,6 +292,9 @@ Before any agent draws a pixel, composes a bar of audio, or writes a line of GDS
 "Awesome, appreciate it." *(walks off)*
 
 > *(SFX: `sfx/door_whoosh_open.wav`, `sfx/door_chime.wav`. Shopper #3 approaches.)*
+
+**DALE**:  
+"Welcome in! **What brings you in today?**"
 
 **TUTORIAL SHOPPER #3 (Hard Drive Lady):**  
 "Hi! I need one of those little plug-in external hard drives to back up my family photos? Like two terabytes?"

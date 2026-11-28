@@ -36,6 +36,22 @@
       "license": "Original / Project Asset (CC0)"
     }
   ],
+  "cutscene_bgm": {
+    "bgm_prologue_fallout": {
+      "path": "res://assets/audio/cutscenes/bgm_prologue_fallout.wav",
+      "volume_db": -15.5,
+      "loop": true,
+      "creator": "Antigravity (AI-synthesized via Python/NumPy/SciPy)",
+      "license": "Original / Project Asset (CC0)"
+    },
+    "bgm_interview_office": {
+      "path": "res://assets/audio/cutscenes/bgm_interview_office.wav",
+      "volume_db": -16.5,
+      "loop": true,
+      "creator": "Antigravity (AI-synthesized via Python/NumPy/SciPy)",
+      "license": "Original / Project Asset (CC0)"
+    }
+  },
   "ambience": {
     "fluorescent_hum": {
       "path": "res://assets/audio/ambience/fluorescent_hum.ogg",
@@ -68,6 +84,34 @@
     "night_lot_wind": {
       "path": "res://assets/audio/ambience/night_lot_wind.wav",
       "volume_db": -18.0,
+      "loop": true,
+      "creator": "Antigravity (AI-synthesized via Python/NumPy/SciPy)",
+      "license": "Original / Project Asset (CC0)"
+    },
+    "amb_roadside_traffic": {
+      "path": "res://assets/audio/cutscenes/amb_roadside_traffic.wav",
+      "volume_db": -18.5,
+      "loop": true,
+      "creator": "Antigravity (AI-synthesized via Python/NumPy/SciPy)",
+      "license": "Original / Project Asset (CC0)"
+    },
+    "amb_engine_hiss": {
+      "path": "res://assets/audio/cutscenes/amb_engine_hiss.wav",
+      "volume_db": -19.0,
+      "loop": true,
+      "creator": "Antigravity (AI-synthesized via Python/NumPy/SciPy)",
+      "license": "Original / Project Asset (CC0)"
+    },
+    "bgm_prologue_fallout": {
+      "path": "res://assets/audio/cutscenes/bgm_prologue_fallout.wav",
+      "volume_db": -15.5,
+      "loop": true,
+      "creator": "Antigravity (AI-synthesized via Python/NumPy/SciPy)",
+      "license": "Original / Project Asset (CC0)"
+    },
+    "bgm_interview_office": {
+      "path": "res://assets/audio/cutscenes/bgm_interview_office.wav",
+      "volume_db": -16.5,
       "loop": true,
       "creator": "Antigravity (AI-synthesized via Python/NumPy/SciPy)",
       "license": "Original / Project Asset (CC0)"
@@ -238,6 +282,66 @@
       "volume_db": -9.5,
       "creator": "Antigravity (AI-synthesized via Python/NumPy/SciPy)",
       "license": "Original / Project Asset (CC0)"
+    },
+    "sfx_hazard_blink": {
+      "path": "res://assets/audio/cutscenes/sfx_hazard_blink.wav",
+      "volume_db": -13.0,
+      "creator": "Antigravity (AI-synthesized via Python/NumPy/SciPy)",
+      "license": "Original / Project Asset (CC0)"
+    },
+    "sfx_phone_dial": {
+      "path": "res://assets/audio/cutscenes/sfx_phone_dial.wav",
+      "volume_db": -11.0,
+      "creator": "Antigravity (AI-synthesized via Python/NumPy/SciPy)",
+      "license": "Original / Project Asset (CC0)"
+    },
+    "sfx_phone_pickup": {
+      "path": "res://assets/audio/cutscenes/sfx_phone_pickup.wav",
+      "volume_db": -11.0,
+      "creator": "Antigravity (AI-synthesized via Python/NumPy/SciPy)",
+      "license": "Original / Project Asset (CC0)"
+    },
+    "sfx_phone_hangup": {
+      "path": "res://assets/audio/cutscenes/sfx_phone_hangup.wav",
+      "volume_db": -10.5,
+      "creator": "Antigravity (AI-synthesized via Python/NumPy/SciPy)",
+      "license": "Original / Project Asset (CC0)"
+    },
+    "sfx_mouse_click": {
+      "path": "res://assets/audio/cutscenes/sfx_mouse_click.wav",
+      "volume_db": -11.5,
+      "creator": "Antigravity (AI-synthesized via Python/NumPy/SciPy)",
+      "license": "Original / Project Asset (CC0)"
+    },
+    "sfx_keyboard_type": {
+      "path": "res://assets/audio/cutscenes/sfx_keyboard_type.wav",
+      "volume_db": -13.0,
+      "creator": "Antigravity (AI-synthesized via Python/NumPy/SciPy)",
+      "license": "Original / Project Asset (CC0)"
+    },
+    "sfx_email_ding": {
+      "path": "res://assets/audio/cutscenes/sfx_email_ding.wav",
+      "volume_db": -10.5,
+      "creator": "Antigravity (AI-synthesized via Python/NumPy/SciPy)",
+      "license": "Original / Project Asset (CC0)"
+    },
+    "sfx_paper_shuffle": {
+      "path": "res://assets/audio/cutscenes/sfx_paper_shuffle.wav",
+      "volume_db": -12.0,
+      "creator": "Antigravity (AI-synthesized via Python/NumPy/SciPy)",
+      "license": "Original / Project Asset (CC0)"
+    },
+    "sfx_lights_relay": {
+      "path": "res://assets/audio/cutscenes/sfx_lights_relay.wav",
+      "volume_db": -9.5,
+      "creator": "Antigravity (AI-synthesized via Python/NumPy/SciPy)",
+      "license": "Original / Project Asset (CC0)"
+    },
+    "sfx_door_unlock": {
+      "path": "res://assets/audio/cutscenes/sfx_door_unlock.wav",
+      "volume_db": -10.5,
+      "creator": "Antigravity (AI-synthesized via Python/NumPy/SciPy)",
+      "license": "Original / Project Asset (CC0)"
     }
   },
   "voices": {
@@ -328,6 +432,32 @@
         "res://assets/audio/voices/voice_shopper_high_1.wav",
         "res://assets/audio/voices/voice_shopper_high_2.wav",
         "res://assets/audio/voices/voice_shopper_high_3.wav"
+      ],
+      "creator": "Antigravity (AI-synthesized formant syllables)",
+      "license": "Original / Project Asset (CC0)"
+    },
+    "field_mgr": {
+      "volume_db": -10.5,
+      "min_interval_ms": 58,
+      "pitch_jitter": 0.04,
+      "clips": [
+        "res://assets/audio/voices/voice_field_mgr_0.wav",
+        "res://assets/audio/voices/voice_field_mgr_1.wav",
+        "res://assets/audio/voices/voice_field_mgr_2.wav",
+        "res://assets/audio/voices/voice_field_mgr_3.wav"
+      ],
+      "creator": "Antigravity (AI-synthesized telephone-filtered formant syllables)",
+      "license": "Original / Project Asset (CC0)"
+    },
+    "gm": {
+      "volume_db": -10.5,
+      "min_interval_ms": 54,
+      "pitch_jitter": 0.06,
+      "clips": [
+        "res://assets/audio/voices/voice_gm_0.wav",
+        "res://assets/audio/voices/voice_gm_1.wav",
+        "res://assets/audio/voices/voice_gm_2.wav",
+        "res://assets/audio/voices/voice_gm_3.wav"
       ],
       "creator": "Antigravity (AI-synthesized formant syllables)",
       "license": "Original / Project Asset (CC0)"

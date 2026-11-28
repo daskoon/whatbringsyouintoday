@@ -1,5 +1,5 @@
 {
-  "version": 1,
+  "version": 2,
   "arc": "introduction",
   "script_reference": "res://story/INTRODUCTION.md",
   "scenes": [
@@ -8,8 +8,10 @@
       "phase": "PROLOGUE_CRASH",
       "type": "cutscene_16bit",
       "title": "Strike Three",
+      "date_badge": "OCT 01  •  4:42 PM  •  OAK RIDGE PIKE",
       "native_resolution": [480, 270],
       "camera_motion": "slow_zoom_out_from_van_hood",
+      "hazard_blink_sec": 0.6,
       "lighting": {
         "mood": "overcast_slate",
         "accent": "amber_hazard_blink_0.6s"
@@ -18,28 +20,154 @@
         "bg": "res://assets/cutscenes/prologue/crash_van_bg.png",
         "fg": "res://assets/cutscenes/prologue/crash_van_fg.png",
         "smoke_sheet": "res://assets/cutscenes/prologue/crash_smoke_sheet.png",
-        "hazards_overlay": "res://assets/cutscenes/prologue/crash_hazards_overlay.png",
-        "player_sheet": "res://assets/cutscenes/prologue/crash_player_sheet.png"
+        "hazards_overlay": "res://assets/cutscenes/prologue/crash_hazards_overlay.png"
       },
-      "portraits": [
-        "res://assets/portraits/player_tech_composed.png",
-        "res://assets/portraits/player_tech_tired.png",
-        "res://assets/portraits/other_driver_flustered.png",
-        "res://assets/portraits/field_mgr_phone.png"
-      ],
       "audio": {
-        "bgm_delayed": "res://assets/audio/cutscenes/bgm_prologue_fallout.ogg",
         "ambience": [
-          "res://assets/audio/cutscenes/amb_roadside_traffic.ogg",
-          "res://assets/audio/cutscenes/amb_engine_hiss.ogg"
-        ],
-        "sfx": [
-          "res://assets/audio/cutscenes/sfx_hazard_blink.wav",
-          "res://assets/audio/cutscenes/sfx_phone_dial.wav",
-          "res://assets/audio/cutscenes/sfx_phone_pickup.wav",
-          "res://assets/audio/cutscenes/sfx_phone_hangup.wav"
+          "amb_roadside_traffic",
+          "amb_engine_hiss"
         ]
       },
+      "beats": [
+        {
+          "speaker": "OTHER DRIVER (ON 911)",
+          "portrait": "res://assets/portraits/other_driver_flustered.png",
+          "side": "right",
+          "voice": "shopper_high",
+          "text": "\"—yeah, right off Oak Ridge, just past the light. No, nobody's hurt, my bumper's just—yeah, it's one of those black-and-white Tech Bench vans—\""
+        },
+        {
+          "speaker": "YOU",
+          "portrait": "res://assets/portraits/player_tech_composed.png",
+          "side": "left",
+          "voice": "player",
+          "text": "\"Here's the company insurance and the fleet number. My name's on the top line. Take your time.\""
+        },
+        {
+          "speaker": "OTHER DRIVER (ON 911)",
+          "portrait": "res://assets/portraits/other_driver_flustered.png",
+          "side": "right",
+          "voice": "shopper_high",
+          "text": "\"Uh-huh, I've got their card now—look, man, I just had my blinker on, I don't know how you didn't—\""
+        },
+        {
+          "speaker": "YOU",
+          "portrait": "res://assets/portraits/player_tech_composed.png",
+          "side": "left",
+          "voice": "player",
+          "text": "\"I know. My fault. I'm calling my manager right now.\""
+        },
+        {
+          "speaker": "INNER THOUGHT",
+          "portrait": "res://assets/portraits/player_tech_composed.png",
+          "side": "left",
+          "inner_thought": true,
+          "text": "Three. Three accidents in three years.\nFirst one was black ice on a client's driveway. Second was a blind-spot mirror in a parking garage. And now... this."
+        },
+        {
+          "speaker": "INNER THOUGHT",
+          "portrait": "res://assets/portraits/player_tech_composed.png",
+          "side": "left",
+          "inner_thought": true,
+          "text": "I didn't even feel the adrenaline this time. Just the sound of the plastic cracking and the math clicking into place before the van even stopped rolling."
+        },
+        {
+          "speaker": "FIELD MANAGER — MARCUS (PHONE)",
+          "portrait": "res://assets/portraits/field_mgr_phone.png",
+          "side": "right",
+          "voice": "field_mgr",
+          "sfx_seq": ["sfx_phone_dial", "sfx_phone_pickup"],
+          "phone_badge": "CALL CONNECTED  •  TECH BENCH FIELD OPS — MARCUS",
+          "text": "\"Marcus.\""
+        },
+        {
+          "speaker": "YOU",
+          "portrait": "res://assets/portraits/player_tech_composed.png",
+          "side": "left",
+          "voice": "player",
+          "text": "\"Hey Marcus. It's me. I'm on Oak Ridge... I rear-ended a sedan at the light. Nobody's hurt. Police are already on the way, van's smoking from the radiator.\""
+        },
+        {
+          "speaker": "FIELD MANAGER — MARCUS (PHONE)",
+          "portrait": "res://assets/portraits/field_mgr_phone.png",
+          "side": "right",
+          "voice": "field_mgr",
+          "text": "\"...You're kidding me.\""
+        },
+        {
+          "speaker": "YOU",
+          "portrait": "res://assets/portraits/player_tech_composed.png",
+          "side": "left",
+          "voice": "player",
+          "text": "\"No sir. I already gave the driver the fleet insurance. I'm waiting on the officer for the report number.\""
+        },
+        {
+          "speaker": "FIELD MANAGER — MARCUS (PHONE)",
+          "portrait": "res://assets/portraits/field_mgr_phone.png",
+          "side": "right",
+          "voice": "field_mgr",
+          "text": "\"That makes three, doesn't it? Inside thirty-six months.\""
+        },
+        {
+          "speaker": "YOU",
+          "portrait": "res://assets/portraits/player_tech_composed.png",
+          "side": "left",
+          "voice": "player",
+          "text": "\"Yeah. Third one.\""
+        },
+        {
+          "speaker": "FIELD MANAGER — MARCUS (PHONE)",
+          "portrait": "res://assets/portraits/field_mgr_phone.png",
+          "side": "right",
+          "voice": "field_mgr",
+          "text": "\"Alright. Listen carefully, because I'm only going to say this once. Wait for the tow, get the case number, send me the photos, and clean your personal tools out of the van before it goes on the flatbed.\""
+        },
+        {
+          "speaker": "FIELD MANAGER — MARCUS (PHONE)",
+          "portrait": "res://assets/portraits/field_mgr_phone.png",
+          "side": "right",
+          "voice": "field_mgr",
+          "text": "\"As of today, your driving privileges are revoked. You're off the Tech Bench Field roster.\""
+        },
+        {
+          "speaker": "YOU",
+          "portrait": "res://assets/portraits/player_tech_tired.png",
+          "side": "left",
+          "voice": "player",
+          "text": "\"...Am I fired?\""
+        },
+        {
+          "speaker": "FIELD MANAGER — MARCUS (PHONE)",
+          "portrait": "res://assets/portraits/field_mgr_phone.png",
+          "side": "right",
+          "voice": "field_mgr",
+          "text": "\"Per Better Buy policy, you have thirty days — unpaid — to apply for, interview, and get hired into a non-driving position inside a store. If you land something before day thirty, your tenure transfers. If you don't... HR processes the separation automatically.\""
+        },
+        {
+          "speaker": "YOU",
+          "portrait": "res://assets/portraits/player_tech_tired.png",
+          "side": "left",
+          "voice": "player",
+          "text": "\"Understood. I'll send the report number as soon as the officer finishes.\""
+        },
+        {
+          "speaker": "FIELD MANAGER — MARCUS (PHONE)",
+          "portrait": "res://assets/portraits/field_mgr_phone.png",
+          "side": "right",
+          "voice": "field_mgr",
+          "text": "\"Do that. Good luck.\""
+        },
+        {
+          "speaker": "INNER THOUGHT",
+          "portrait": "res://assets/portraits/player_tech_tired.png",
+          "side": "left",
+          "inner_thought": true,
+          "sfx": "sfx_phone_hangup",
+          "phone_badge": "",
+          "bgm_start": "bgm_prologue_fallout",
+          "text": "Thirty days without a paycheck.\nStill... I'm not hurt. The other driver's not hurt. And I technically still have a foot in the door.\nCount your blessings. Start applying tonight."
+        }
+      ],
       "next_scene": "scene_0_2_thirty_days_unpaid"
     },
     {
@@ -47,6 +175,7 @@
       "phase": "PROLOGUE_APPLY",
       "type": "cutscene_16bit",
       "title": "Thirty Days Unpaid",
+      "date_badge": "OCT 14  •  DUSK  •  DAY 14 OF 30 UNPAID",
       "native_resolution": [480, 270],
       "lighting": {
         "mood": "dusk_twilight_apartment",
@@ -56,16 +185,51 @@
         "bg": "res://assets/cutscenes/prologue/apartment_desk_bg.png",
         "portal_overlay": "res://assets/cutscenes/prologue/career_portal_ui.png"
       },
-      "portraits": [
-        "res://assets/portraits/player_tech_tired.png"
-      ],
       "audio": {
-        "bgm": "res://assets/audio/cutscenes/bgm_prologue_fallout.ogg",
-        "sfx": [
-          "res://assets/audio/cutscenes/sfx_mouse_click.wav",
-          "res://assets/audio/cutscenes/sfx_email_ding.wav"
-        ]
+        "bgm": "bgm_prologue_fallout"
       },
+      "beats": [
+        {
+          "speaker": "INNER THOUGHT",
+          "portrait": "res://assets/portraits/player_tech_tired.png",
+          "side": "left",
+          "inner_thought": true,
+          "show_portal": false,
+          "sfx": "sfx_keyboard_type",
+          "text": "October fourteenth on the wall calendar. Day fourteen — halfway through the unpaid clock.\nRent doesn't pause just because HR put your badge in limbo."
+        },
+        {
+          "speaker": "INNER THOUGHT",
+          "portrait": "res://assets/portraits/player_tech_tired.png",
+          "side": "left",
+          "inner_thought": true,
+          "show_portal": true,
+          "sfx": "sfx_mouse_click",
+          "text": "BlueBox Career Portal: In-Store Tech Bench Agent — FILLED. Home Theater Consultant — NO OPENINGS. Inventory Lead — CLOSED.\nNo openings at the bench, and sales spots are frozen until next quarter."
+        },
+        {
+          "speaker": "INNER THOUGHT",
+          "portrait": "res://assets/portraits/player_tech_tired.png",
+          "side": "left",
+          "inner_thought": true,
+          "show_portal": true,
+          "portal_apply": true,
+          "apply_button_label": "[APPLY NOW: Front Door Host — Store #0412]",
+          "click_sfx": "sfx_mouse_click",
+          "ding_sfx": "sfx_email_ding",
+          "invite_banner": "INBOX (1): STORE #0412 GM REQUESTED AN INTERVIEW — TOMORROW MORNING",
+          "text": "Front Door Host — Store #0412 — OPEN IMMEDIATELY.\nGreet customers. Watch the entrance. Stand at a podium.\n...Paycheck's a paycheck. Benefits stay active. And nobody hands me keys to a van."
+        },
+        {
+          "speaker": "INNER THOUGHT",
+          "portrait": "res://assets/portraits/player_tech_composed.png",
+          "side": "left",
+          "inner_thought": true,
+          "show_portal": true,
+          "show_invite_banner": true,
+          "text": "Interview invite already hit my inbox. Better Buy Store #0412.\nAlright. Iron a shirt and don't overthink it."
+        }
+      ],
       "next_scene": "scene_0_3_the_interview"
     },
     {
@@ -73,6 +237,7 @@
       "phase": "PROLOGUE_INTERVIEW",
       "type": "cutscene_16bit_with_ui_callouts",
       "title": "The Interview",
+      "date_badge": "STORE #0412  •  BACK OFFICE  •  HOST INTERVIEW",
       "native_resolution": [480, 270],
       "lighting": {
         "mood": "harsh_office_fluorescent"
@@ -80,30 +245,119 @@
       "assets": {
         "bg": "res://assets/cutscenes/interview/gm_office_day.png"
       },
-      "portraits": [
-        "res://assets/portraits/gm_neutral.png",
-        "res://assets/portraits/gm_polite_smile.png",
-        "res://assets/portraits/gm_clipboard.png",
-        "res://assets/portraits/player_tech_composed.png",
-        "res://assets/portraits/player_neutral.png"
-      ],
       "audio": {
-        "bgm": "res://assets/audio/cutscenes/bgm_interview_office.ogg",
+        "bgm": "bgm_interview_office",
         "ambience": [
-          "res://assets/audio/ambience/fluorescent_hum.ogg",
-          "res://assets/audio/ambience/clock_tick_loop.ogg"
-        ],
-        "sfx": [
-          "res://assets/audio/cutscenes/sfx_paper_shuffle.wav",
-          "res://assets/audio/sfx/ui_click.wav",
-          "res://assets/audio/sfx/ui_confirm.wav"
+          "fluorescent_hum",
+          "clock_tick"
         ]
       },
-      "mechanics_introduced": [
-        "podium_presence_and_pan",
-        "greeting_and_department_routing",
-        "walkie_talkie_lifeline",
-        "leave_desk_risk_warning"
+      "beats": [
+        {
+          "speaker": "STORE MANAGER (GM)",
+          "portrait": "res://assets/portraits/gm_polite_smile.png",
+          "side": "right",
+          "voice": "gm",
+          "sfx": "sfx_paper_shuffle",
+          "text": "\"So! Five years out in the field with Tech Bench. Clean customer scores, solid tenure... and, uh, a sudden enthusiasm for working indoors.\""
+        },
+        {
+          "speaker": "YOU",
+          "portrait": "res://assets/portraits/player_tech_composed.png",
+          "side": "left",
+          "voice": "player",
+          "text": "\"Turns out I'm a lot better with wiring diagrams than bumpers.\""
+        },
+        {
+          "speaker": "STORE MANAGER (GM)",
+          "portrait": "res://assets/portraits/gm_polite_smile.png",
+          "side": "right",
+          "voice": "gm",
+          "text": "\"Hey, it happens. Policy's policy, and honestly? Having someone who actually knows our tech standing at the front door is a win for Store 412. Let me walk you through what the Host role actually looks like — just so we're on the same page.\""
+        },
+        {
+          "speaker": "STORE MANAGER (GM)",
+          "portrait": "res://assets/portraits/gm_clipboard.png",
+          "side": "right",
+          "voice": "gm",
+          "callout": {
+            "badge": "RULE 1 OF 4",
+            "title": "OWN THE PODIUM",
+            "body": "Stay planted behind the Host Podium facing the sliding glass doors.\n• RIGHT [D]: Store Pickup, Checkout & Tech Bench (~12 waiting chairs, 2 overworked techs)\n• LEFT [A]: Main Sales Floor (Portable Audio, Computers, Home Theater)"
+          },
+          "choices": [
+            "\"After crawling through attics in July? Standing in AC sounds like a vacation.\"",
+            "\"I can hold a post. Just tell me where to stand.\""
+          ],
+          "text": "\"First thing: you are the anchor. Right eye on Store Pickup and Tech Bench — twelve waiting chairs lined up over there and usually only two techs behind the counter — left eye on the main floor, dead center on the doors. You cool standing in one spot for a shift?\""
+        },
+        {
+          "speaker": "STORE MANAGER (GM)",
+          "portrait": "res://assets/portraits/gm_polite_smile.png",
+          "side": "right",
+          "voice": "gm",
+          "text": "\"Love that attitude.\""
+        },
+        {
+          "speaker": "STORE MANAGER (GM)",
+          "portrait": "res://assets/portraits/gm_neutral.png",
+          "side": "right",
+          "voice": "gm",
+          "callout": {
+            "badge": "RULE 2 OF 4",
+            "title": "GREET & ROUTE",
+            "body": "Greet every shopper crossing the mat with \"What brings you in today?\" Decode what they actually need and point them cleanly: Home Theater, Computers, Portable Audio, Store Pickup, or Tech Bench."
+          },
+          "text": "\"Second: the greeting. Every single person crosses those doors, you hit 'em with a smile and a simple 'What brings you in today?' Figure out what they actually need — even when they don't know the words for it — and point them to the right department.\""
+        },
+        {
+          "speaker": "STORE MANAGER (GM)",
+          "portrait": "res://assets/portraits/gm_clipboard.png",
+          "side": "right",
+          "voice": "gm",
+          "callout": {
+            "badge": "RULE 3 OF 4",
+            "title": "LIVE ON THE WALKIE",
+            "body": "Use Channel 1 to ask the floor where items live or catch MOD backup orders. You CAN step off the stand when ordered — just know the front door piles up fast when you walk away."
+          },
+          "text": "\"Third: the walkie. Need to know what aisle an adapter lives in? Radio the floor. MOD needs backup at Store Pickup? It'll come through your earpiece. Speaking of which — only step off the podium when called or if there's no choice, because that door piles up fast.\""
+        },
+        {
+          "speaker": "STORE MANAGER (GM)",
+          "portrait": "res://assets/portraits/gm_polite_smile.png",
+          "side": "right",
+          "voice": "gm",
+          "callout": {
+            "badge": "RULE 4 OF 4",
+            "title": "LAST-15-MIN 25-CART SWEEP",
+            "body": "For the final 15 minutes before 9:00 PM lockup, MOD covers the Host Podium while you haul all 25 store carts off the sloped lot (5 incompatible cart types — leave 0 outside!)."
+          },
+          "text": "\"And fourth: closing carts. For the last fifteen minutes of a closing shift, MOD or I cover the podium while you head outside and bring all twenty-five store carts inside. Lot's on a hill, so never leave one out in the wind for a morning insurance claim.\""
+        },
+        {
+          "speaker": "STORE MANAGER (GM)",
+          "portrait": "res://assets/portraits/gm_polite_smile.png",
+          "side": "right",
+          "voice": "gm",
+          "clear_callout": true,
+          "sfx": "sfx_paper_shuffle",
+          "text": "\"Honestly, with your background, I don't need to drag this out. You're hired. We'll swap you out of the black-and-white polo, get you into a Blue Shirt, and pair you up with Dale up front so he can show you the ropes.\""
+        },
+        {
+          "speaker": "YOU",
+          "portrait": "res://assets/portraits/player_neutral.png",
+          "side": "left",
+          "voice": "player",
+          "text": "\"Thank you. Seriously. I appreciate the shot.\""
+        },
+        {
+          "speaker": "STORE MANAGER (GM)",
+          "portrait": "res://assets/portraits/gm_polite_smile.png",
+          "side": "right",
+          "voice": "gm",
+          "sfx": "ui_confirm",
+          "text": "\"Dale's been our Host forever — best guy in the district to shadow. Clock in at ten tomorrow. Welcome indoors.\""
+        }
       ],
       "next_scene": "scene_1_1_day1_shadow_dale"
     },
@@ -119,6 +373,96 @@
         "podium_bg": "res://assets/podium/front_doors_pov.png",
         "dale_overlay": "res://assets/podium/dale_sidekick_overlay.png"
       },
+      "intro_beats": [
+        {
+          "speaker": "INNER THOUGHT",
+          "portrait": "res://assets/portraits/player_awkward.png",
+          "side": "left",
+          "inner_thought": true,
+          "text": "Hold on. THIS is Dale? Kid looks like he's barely twenty-two. I've spent years terminating Ethernet in crawlspaces and fixing dead media racks... and I'm getting trained on how to stand behind a wooden box by somebody half my age?"
+        },
+        {
+          "speaker": "DALE",
+          "portrait": "res://assets/portraits/dale_grin.png",
+          "side": "right",
+          "voice": "dale",
+          "text": "\"Heyyy, the new guy! Field Tech, right? Heard you traded four wheels for four square feet of laminate.\""
+        },
+        {
+          "speaker": "YOU",
+          "portrait": "res://assets/portraits/player_awkward.png",
+          "side": "left",
+          "voice": "player",
+          "text": "\"Yeah. Turns out the laminate doesn't have blind spots.\""
+        },
+        {
+          "speaker": "DALE",
+          "portrait": "res://assets/portraits/dale_grin.png",
+          "side": "right",
+          "voice": "dale",
+          "text": "\"Fair enough. I'm Dale. Don't stress — this job is easy. Seriously. Half the store acts like the front door is a warzone, and I'm telling you right now, it's the chillest gig in the building if you follow three rules.\""
+        },
+        {
+          "speaker": "DALE",
+          "portrait": "res://assets/portraits/dale_neutral.png",
+          "side": "right",
+          "voice": "dale",
+          "text": "\"Rule one: stay upfront. Take a quick look around from behind the stand — glance left toward the main floor, then look right over at Store Pickup and Tech Bench.\""
+        }
+      ],
+      "post_pan_beats": [
+        {
+          "speaker": "DALE",
+          "portrait": "res://assets/portraits/dale_neutral.png",
+          "side": "right",
+          "voice": "dale",
+          "text": "\"See that? Right side's Store Pickup, Checkout, and Tech Bench's twelve waiting chairs. Left side's the main floor — Portable Audio, Computers, Home Theater. From right here you own the whole front of house.\""
+        },
+        {
+          "speaker": "DALE",
+          "portrait": "res://assets/portraits/dale_neutral.png",
+          "side": "right",
+          "voice": "dale",
+          "text": "\"Now, here's the by-the-book policy corporate wants you to recite in your sleep: Greet every guest within ten feet, hand 'em a Better Buy Card flyer, qualify their needs, log 'em in the queue, and never break eye contact.\""
+        },
+        {
+          "speaker": "DALE",
+          "portrait": "res://assets/portraits/dale_knowing.png",
+          "side": "right",
+          "voice": "dale",
+          "text": "\"And here's the real-world version: don't overcomplicate it. When those doors slide open, smile, stay planted, and just say, 'What brings you in today?' Half the time they'll tell you everything you need in one breath. Watch these first three.\""
+        }
+      ],
+      "post_demo_beats": [
+        {
+          "speaker": "INNER THOUGHT",
+          "portrait": "res://assets/portraits/player_dead_inside.png",
+          "side": "left",
+          "inner_thought": true,
+          "text": "...Okay, shut up, ego."
+        },
+        {
+          "speaker": "INNER THOUGHT",
+          "portrait": "res://assets/portraits/player_focused.png",
+          "side": "left",
+          "inner_thought": true,
+          "text": "He didn't even glance at a screen. How the hell does this kid know the exact peg height of every optical wire, car stereo, and hard drive in a forty-thousand-square-foot store? Thank god he's standing next to me."
+        },
+        {
+          "speaker": "DALE",
+          "portrait": "res://assets/portraits/dale_neutral.png",
+          "side": "right",
+          "voice": "dale",
+          "text": "\"Don't sweat the aisle numbers, man. I've been staring at these signs for four years — it just burns into your retinas eventually. Nobody expects you to memorize the map on Day One. That's literally why you've got the walkie.\""
+        },
+        {
+          "speaker": "DALE",
+          "portrait": "res://assets/portraits/dale_casual_wave.png",
+          "side": "right",
+          "voice": "dale",
+          "text": "\"Alright, it's one o'clock — I'm taking my thirty. Podium's all yours till 1:30. Stay upfront, hit 'em with 'What brings you in today?', and use your walkie whenever you need an aisle check from the floor. See you in half an hour.\""
+        }
+      ],
       "customer_pool_ref": "res://data/story/tutorial_customers.json#day1_dale_demo",
       "next_scene": "scene_1_2_day1_dales_break"
     },
@@ -132,6 +476,53 @@
       "leave_desk_enabled": false,
       "walkie_ask_floor_enabled": true,
       "walkie_instant_helpful_replies": true,
+      "intro_beats": [
+        {
+          "speaker": "INNER THOUGHT",
+          "portrait": "res://assets/portraits/player_neutral.png",
+          "side": "left",
+          "inner_thought": true,
+          "text": "Okay. One o'clock. Thirty minutes without Dale next to me. Greet at the door, ask the floor on the walkie, point 'em clean."
+        }
+      ],
+      "return_beats": [
+        {
+          "speaker": "DALE",
+          "portrait": "res://assets/portraits/dale_grin.png",
+          "side": "right",
+          "voice": "dale",
+          "text": "\"1:30 on the dot — still standing, nobody on fire, line's clear! How'd it feel holding down the box?\""
+        },
+        {
+          "speaker": "YOU",
+          "portrait": "res://assets/portraits/player_neutral.png",
+          "side": "left",
+          "voice": "player",
+          "text": "\"Honestly? Felt like I was bothering the walkie every two minutes... but nobody minded.\""
+        },
+        {
+          "speaker": "DALE",
+          "portrait": "res://assets/portraits/dale_knowing.png",
+          "side": "right",
+          "voice": "dale",
+          "text": "\"Because you stayed upfront and didn't send anybody to the wrong corner of the store. That's literally ninety percent of the job.\""
+        },
+        {
+          "speaker": "INNER THOUGHT",
+          "portrait": "res://assets/portraits/player_neutral.png",
+          "side": "left",
+          "inner_thought": true,
+          "set_clock_minutes": 1200,
+          "text": "The afternoon blurs past beside Dale — cables, TVs, online pickups, non-stop door chimes — until the wall clock hits 8:00 PM."
+        },
+        {
+          "speaker": "DALE",
+          "portrait": "res://assets/portraits/dale_casual_wave.png",
+          "side": "right",
+          "voice": "dale",
+          "text": "\"Alright man, it's eight — my twelve-to-eight shift's done, so I'm clocking out. Looks like GM has you scheduled till nine close. Hold the stand till 8:45, then MOD'll cover the door while you bring the carts in out front. Catch you tomorrow!\""
+        }
+      ],
       "customer_pool_ref": "res://data/story/tutorial_customers.json#day1_break_solo",
       "next_scene": "scene_1_3_day2_rhythm"
     },
@@ -144,6 +535,44 @@
       "dale_present": true,
       "leave_desk_enabled": false,
       "walkie_ask_floor_enabled": true,
+      "intro_beats": [
+        {
+          "speaker": "DALE",
+          "portrait": "res://assets/portraits/dale_neutral.png",
+          "side": "right",
+          "voice": "dale",
+          "text": "\"Day Two! Today you're driving, I'm just riding shotgun. One last by-the-book vs. real-world trick before the morning rush.\""
+        }
+      ],
+      "outro_beats": [
+        {
+          "speaker": "INNER THOUGHT",
+          "portrait": "res://assets/portraits/player_neutral.png",
+          "side": "left",
+          "inner_thought": true,
+          "set_clock_minutes": 1190,
+          "text": "Portable Audio and Computers out on the main floor to my left, Home Theater straight back, Store Pickup and Tech Bench right on my right.\nMy feet ache a little, sure. But with Dale up here? Maybe this really is going to be alright."
+        },
+        {
+          "speaker": "STORE MANAGER (GM) — WALKIE",
+          "portrait": "res://assets/portraits/gm_polite_smile.png",
+          "side": "right",
+          "voice": "gm",
+          "walkie_call": {
+            "sender": "GM",
+            "text": "Hey, Host trainee — before Dale's twelve-to-eight wraps up, pop back to my office for five minutes? Dale can hold the door.",
+            "level": "normal"
+          },
+          "text": "\"Hey, Host trainee — before Dale's twelve-to-eight wraps up, pop back to my office for five minutes? Dale can hold the door.\""
+        },
+        {
+          "speaker": "DALE",
+          "portrait": "res://assets/portraits/dale_neutral.png",
+          "side": "right",
+          "voice": "dale",
+          "text": "\"Go on, man. Probably just your training sign-off paperwork. I got the door.\""
+        }
+      ],
       "customer_pool_ref": "res://data/story/tutorial_customers.json#day2_training",
       "next_scene": "scene_1_4_day2_office_meeting"
     },
@@ -152,29 +581,129 @@
       "phase": "DAY_2_OFFICE",
       "type": "cutscene_16bit",
       "title": "End of Day 2 — The Office Meeting",
+      "date_badge": "OCT 16  •  7:52 PM  •  STORE #0412 BACK OFFICE",
       "native_resolution": [480, 270],
       "lighting": {
         "mood": "late_afternoon_office_blinds"
       },
       "assets": {
-        "bg_office": "res://assets/cutscenes/day2_office/gm_office_evening.png",
+        "bg": "res://assets/cutscenes/day2_office/gm_office_evening.png",
         "bg_exit": "res://assets/cutscenes/day2_office/breakroom_exit.png"
       },
-      "portraits": [
-        "res://assets/portraits/gm_polite_smile.png",
-        "res://assets/portraits/player_neutral.png",
-        "res://assets/portraits/player_awkward.png",
-        "res://assets/portraits/player_dead_inside.png",
-        "res://assets/portraits/dale_knowing.png",
-        "res://assets/portraits/dale_casual_wave.png"
-      ],
       "audio": {
-        "bgm_cuts_on_reveal": "res://assets/audio/cutscenes/bgm_interview_office.ogg",
+        "bgm": "bgm_interview_office",
         "ambience": [
-          "res://assets/audio/ambience/fluorescent_hum.ogg",
-          "res://assets/audio/ambience/clock_tick_loop.ogg"
+          "fluorescent_hum",
+          "clock_tick"
         ]
       },
+      "beats": [
+        {
+          "speaker": "STORE MANAGER (GM)",
+          "portrait": "res://assets/portraits/gm_polite_smile.png",
+          "side": "right",
+          "voice": "gm",
+          "bg_key": "bg",
+          "sfx": "sfx_paper_shuffle",
+          "text": "\"Have a seat! Just wanted to check in on how training's going. Dale says you're a natural up there — calm on the walkie, polite at the door, already getting the departments down.\""
+        },
+        {
+          "speaker": "YOU",
+          "portrait": "res://assets/portraits/player_neutral.png",
+          "side": "left",
+          "voice": "player",
+          "text": "\"Thanks — honestly, shadowing Dale made it a lot smoother than I expected. Having someone next to you who knows every aisle helps a ton.\""
+        },
+        {
+          "speaker": "STORE MANAGER (GM)",
+          "portrait": "res://assets/portraits/gm_polite_smile.png",
+          "side": "right",
+          "voice": "gm",
+          "sfx": "sfx_paper_shuffle",
+          "text": "\"Right? He's been awesome for us. Which actually brings me to why I pulled you in here.\""
+        },
+        {
+          "speaker": "STORE MANAGER (GM)",
+          "portrait": "res://assets/portraits/gm_polite_smile.png",
+          "side": "right",
+          "voice": "gm",
+          "bgm_stop": true,
+          "text": "\"Dale's transfer to Store #0189 across town officially kicks in tomorrow morning. Today was his last shift here.\""
+        },
+        {
+          "speaker": "YOU",
+          "portrait": "res://assets/portraits/player_awkward.png",
+          "side": "left",
+          "voice": "player",
+          "text": "\"...Wait. Tomorrow? We've only worked two shifts together—\""
+        },
+        {
+          "speaker": "STORE MANAGER (GM)",
+          "portrait": "res://assets/portraits/gm_neutral.png",
+          "side": "right",
+          "voice": "gm",
+          "text": "\"And you picked it right up! You're officially our solo Host starting at ten AM tomorrow. Congrats — you're out of the nest!\""
+        },
+        {
+          "speaker": "YOU",
+          "portrait": "res://assets/portraits/player_dead_inside.png",
+          "side": "left",
+          "voice": "player",
+          "text": "\"Just... me? At the front door?\""
+        },
+        {
+          "speaker": "STORE MANAGER (GM)",
+          "portrait": "res://assets/portraits/gm_clipboard.png",
+          "side": "right",
+          "voice": "gm",
+          "text": "\"You've got your walkie, you've got the floor team, and one of the three of us managers will always be on the floor. Oh — and start handing out those Better Buy Card flyers tomorrow. You've got forty-five minutes left on tonight's close — finish strong!\""
+        },
+        {
+          "speaker": "DALE",
+          "portrait": "res://assets/portraits/dale_knowing.png",
+          "side": "right",
+          "voice": "dale",
+          "bg_key": "bg_exit",
+          "date_badge": "OCT 16  •  8:00 PM  •  EMPLOYEE SIDE EXIT",
+          "text": "\"Guess the GM finally told you, huh? Sorry man — Store #0189 is ten minutes from my apartment instead of forty-five on the highway. Put in for that transfer eight months ago and the spot finally opened up. They told me not to say anything until you got your legs under you.\""
+        },
+        {
+          "speaker": "YOU",
+          "portrait": "res://assets/portraits/player_awkward.png",
+          "side": "left",
+          "voice": "player",
+          "text": "\"Ten-minute commute? Man, I can't even be mad at that. You earned it. ...Still wish you'd left me a cheat sheet of where all the wires are, though.\""
+        },
+        {
+          "speaker": "DALE",
+          "portrait": "res://assets/portraits/dale_grin.png",
+          "side": "right",
+          "voice": "dale",
+          "text": "\"You don't need one. You've got the instincts. Just remember the gospel: stay upfront, say the line, trust the walkie. My twelve-to-eight's done, so I'm clocking out — oh, and if anybody tries to drag you into Aisle 4 to look for ink for a printer from 2011?\""
+        },
+        {
+          "speaker": "YOU",
+          "portrait": "res://assets/portraits/player_neutral.png",
+          "side": "left",
+          "voice": "player",
+          "text": "\"...Yeah?\""
+        },
+        {
+          "speaker": "DALE",
+          "portrait": "res://assets/portraits/dale_casual_wave.png",
+          "side": "right",
+          "voice": "dale",
+          "sfx": "sfx_door_unlock",
+          "text": "\"Run. Good luck, rookie.\""
+        },
+        {
+          "speaker": "INNER THOUGHT",
+          "portrait": "res://assets/portraits/player_dead_inside.png",
+          "side": "left",
+          "inner_thought": true,
+          "text": "The heavy side exit door clicks shut behind him.\n8:00 PM. Forty-five minutes left before tonight's cart sweep — and tomorrow morning, nobody's standing next to the podium."
+        }
+      ],
       "next_scene": "scene_2_1_day3_all_alone"
     },
     {
@@ -186,13 +715,28 @@
       "dale_present": false,
       "leave_desk_enabled": true,
       "title_card_overlay": "WHAT BRINGS YOU IN TODAY?",
-      "audio": {
-        "sfx_open": [
-          "res://assets/audio/cutscenes/sfx_lights_relay.wav",
-          "res://assets/audio/cutscenes/sfx_door_unlock.wav",
-          "res://assets/audio/muzak/muzak_pa_click_on.wav"
-        ]
-      },
+      "title_card_subtitle": "Day 3 — Solo Shift",
+      "opening_beats": [
+        {
+          "speaker": "INNER THOUGHT",
+          "portrait": "res://assets/portraits/player_focused.png",
+          "side": "left",
+          "inner_thought": true,
+          "text": "Okay. Day Three.\nStay upfront. Use the walkie.\nDon't panic."
+        },
+        {
+          "speaker": "MOD — WALKIE",
+          "portrait": "res://assets/portraits/mod_neutral.png",
+          "side": "right",
+          "voice": "mod",
+          "walkie_call": {
+            "sender": "MOD",
+            "text": "Morning team! Doors are unlocked. Six of us on the floor today, two techs at Tech Bench, phones already ringing at Pickup. Host — you're solo up front. Keep traffic moving and get Better Buy Cards on the board!",
+            "level": "normal"
+          },
+          "text": "\"Morning team! Doors are unlocked. We're running lean on the floor today, so Host — you're solo up front. Keep traffic moving, watch Store Pickup, and let's get some Better Buy Cards on the board!\""
+        }
+      ],
       "handoff_to_pool": "res://data/customers.json"
     }
   ]

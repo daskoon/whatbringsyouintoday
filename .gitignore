@@ -55,3 +55,4 @@ _archive/
 *.keystore
 *.jks
 local.properties
+director_notes/shots/

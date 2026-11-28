@@ -292,6 +292,28 @@ func update_speaker(speaker: String) -> void:
 		_speaker_label.text = speaker
 
 
+func replace_text_live(new_text: String) -> void:
+	_full_text = new_text
+	if _text_label != null:
+		_text_label.text = new_text
+	finish_typing()
+	refresh_layout()
+
+
+func get_debug_snapshot() -> Dictionary:
+	var spk: String = _speaker_label.text if _speaker_label != null else ""
+	var p_path: String = ""
+	if _portrait_rect != null and _portrait_rect.texture != null and _portrait_card != null and _portrait_card.visible:
+		p_path = _portrait_rect.texture.resource_path
+	return {
+		"visible": is_visible_in_tree(),
+		"speaker": spk,
+		"text": _full_text,
+		"is_inner_thought": _is_inner_thought,
+		"portrait_path": p_path
+	}
+
+
 func clear_actions() -> void:
 	if actions_container == null:
 		return

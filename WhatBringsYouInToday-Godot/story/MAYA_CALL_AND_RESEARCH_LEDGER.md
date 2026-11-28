@@ -27,9 +27,9 @@
 6. **Grounded Tone — NO "Boss" Customers or "Mini-Bosses":**
    - Drop all video-game "boss" or "mini-boss" customer framing (and literal cartoon monster/devil-tail gimmicks).
    - Every shopper — even the furious, entitled, or impossible ones — is an **ordinary everyday person**.
-7. **Protagonist ↔ Dale Art Swap & Retail Aging (Confirmed):**
+7. **Protagonist ↔ Dale Art Swap, Age Dynamic & Retail Aging (Confirmed):**
    - **Player (Protagonist):** Rugged bearded veteran ex-Field Tech, progressively gaining grey hairs as the weeks wear on.
-   - **Dale:** Younger, glasses-wearing Host veteran who knows every aisle/peg by heart.
+   - **Dale:** Younger, glasses-wearing Host veteran who knows every aisle/peg by heart. **Dynamic with Player:** Because Dale is so young and running your training, it initially bruised-ego irritates the veteran player a little bit — *until* Dale opens his mouth and effortlessly rattles off exact aisles and peg heights, immediately turning that irritation into genuine astonishment and respect (so the annoyance vanishes fast).
 
 ---
 
