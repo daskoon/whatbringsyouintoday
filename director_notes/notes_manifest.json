@@ -20,7 +20,7 @@
 			"scene_asset_path": "res://assets/podium/front_doors_pov.png",
 			"source_json": "res://scripts/main.gd",
 			"speaker": "",
-			"status": "OPEN",
+			"status": "RESOLVED",
 			"tags": [
 				"Art / Face"
 			]
@@ -45,7 +45,7 @@
 			"scene_asset_path": "res://assets/podium/front_doors_pov.png",
 			"source_json": "res://scripts/main.gd",
 			"speaker": "",
-			"status": "OPEN",
+			"status": "RESOLVED",
 			"tags": [
 				"Art / Face"
 			]
@@ -70,7 +70,7 @@
 			"scene_asset_path": "res://assets/cutscenes/prologue/crash_van_bg.png",
 			"source_json": "res://data/story/intro_manifest.json",
 			"speaker": "INNER THOUGHT",
-			"status": "OPEN",
+			"status": "RESOLVED",
 			"tags": [
 				"Dialogue / Script"
 			]
@@ -95,7 +95,7 @@
 			"scene_asset_path": "res://assets/cutscenes/prologue/crash_van_bg.png",
 			"source_json": "res://data/story/intro_manifest.json",
 			"speaker": "INNER THOUGHT",
-			"status": "OPEN",
+			"status": "RESOLVED",
 			"tags": [
 				"Dialogue / Script",
 				"Art / Face"
@@ -121,7 +121,7 @@
 			"scene_asset_path": "res://assets/cutscenes/prologue/crash_van_bg.png",
 			"source_json": "res://data/story/intro_manifest.json",
 			"speaker": "FIELD MANAGER — MARCUS (PHONE)",
-			"status": "OPEN",
+			"status": "RESOLVED",
 			"tags": [
 				"Dialogue / Script"
 			]
@@ -146,7 +146,7 @@
 			"scene_asset_path": "res://assets/cutscenes/prologue/crash_van_bg.png",
 			"source_json": "res://data/story/intro_manifest.json",
 			"speaker": "FIELD MANAGER — MARCUS (PHONE)",
-			"status": "OPEN",
+			"status": "RESOLVED",
 			"tags": [
 				"Dialogue / Script"
 			]
@@ -171,7 +171,7 @@
 			"scene_asset_path": "res://assets/cutscenes/prologue/crash_van_bg.png",
 			"source_json": "res://data/story/intro_manifest.json",
 			"speaker": "YOU",
-			"status": "OPEN",
+			"status": "RESOLVED",
 			"tags": [
 				"Dialogue / Script"
 			]
@@ -196,7 +196,7 @@
 			"scene_asset_path": "res://assets/cutscenes/prologue/crash_van_bg.png",
 			"source_json": "res://data/story/intro_manifest.json",
 			"speaker": "FIELD MANAGER — MARCUS (PHONE)",
-			"status": "OPEN",
+			"status": "RESOLVED",
 			"tags": [
 				"Dialogue / Script"
 			]
@@ -221,7 +221,7 @@
 			"scene_asset_path": "res://assets/cutscenes/prologue/crash_van_bg.png",
 			"source_json": "res://data/story/intro_manifest.json",
 			"speaker": "YOU",
-			"status": "OPEN",
+			"status": "RESOLVED",
 			"tags": [
 				"Dialogue / Script"
 			]
@@ -246,7 +246,7 @@
 			"scene_asset_path": "res://assets/cutscenes/prologue/apartment_desk_bg.png",
 			"source_json": "res://data/story/intro_manifest.json",
 			"speaker": "INNER THOUGHT",
-			"status": "OPEN",
+			"status": "RESOLVED",
 			"tags": [
 				"Dialogue / Script"
 			]
@@ -271,7 +271,7 @@
 			"scene_asset_path": "res://assets/cutscenes/prologue/apartment_desk_bg.png",
 			"source_json": "res://data/story/intro_manifest.json",
 			"speaker": "INNER THOUGHT",
-			"status": "OPEN",
+			"status": "RESOLVED",
 			"tags": [
 				"Dialogue / Script",
 				"Art / Face"
@@ -297,7 +297,7 @@
 			"scene_asset_path": "res://assets/cutscenes/interview/gm_office_day.png",
 			"source_json": "res://data/story/intro_manifest.json",
 			"speaker": "STORE MANAGER (GM)",
-			"status": "OPEN",
+			"status": "RESOLVED",
 			"tags": [
 				"Dialogue / Script",
 				"Art / Face"
@@ -323,7 +323,7 @@
 			"scene_asset_path": "res://assets/cutscenes/interview/gm_office_day.png",
 			"source_json": "res://data/story/intro_manifest.json",
 			"speaker": "STORE MANAGER (GM)",
-			"status": "OPEN",
+			"status": "RESOLVED",
 			"tags": [
 				"Dialogue / Script"
 			]

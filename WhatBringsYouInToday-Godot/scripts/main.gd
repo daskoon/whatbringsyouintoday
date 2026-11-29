@@ -28,6 +28,9 @@ var _chapters_overlay: ColorRect
 # Atmospheric Boot Title Screen Overlay
 var _title_overlay: Control
 var _btn_start_prologue: Button
+var _intro_overlay: ColorRect
+var _intro_video: VideoStreamPlayer
+var _btn_skip_intro: Button
 
 var _ptt_cycle_idx: int = 0
 
@@ -119,6 +122,7 @@ func _build_shell() -> void:
 	btn_map.custom_minimum_size = Vector2(88.0, 38.0)
 	UiTheme.style_button(btn_map, UiTheme.COL_BLUE, UiTheme.COL_YELLOW, 12)
 	btn_map.pressed.connect(_toggle_map)
+	btn_map.visible = false  # Static map cut for MVP
 	top_row.add_child(btn_map)
 
 	# --- LEFT GAME VIEWPORT (960 x 656 indoors, expands to full 1280 x 656 in CUTSCENE & CART_LOT) ---
@@ -217,6 +221,9 @@ func _build_shell() -> void:
 	# --- BOOT TITLE SCREEN OVERLAY ---
 	_build_title_overlay()
 
+	# --- BOOT INTRO CRAWL (full-screen video + skip) ---
+	_build_intro_overlay()
+
 	# --- IN-GAME DIRECTOR'S RED-PEN, SNAPSHOT & LIVE SCRIPT EDITOR [F9] ---
 	_director_tools = DirectorToolsScript.new() as CanvasLayer
 	_director_tools.call("setup", self)
@@ -286,7 +293,7 @@ func _build_chapters_overlay() -> void:
 	vb.add_child(top_h)
 
 	var ch_title: Label = Label.new()
-	ch_title.text = "CHAPTER SELECT — EARLY DEMO QUICK JUMP"
+	ch_title.text = "CHAPTER SELECT - EARLY DEMO QUICK JUMP"
 	ch_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	ch_title.add_theme_color_override("font_color", UiTheme.COL_YELLOW)
 	ch_title.add_theme_font_size_override("font_size", 18)
@@ -312,17 +319,17 @@ func _build_chapters_overlay() -> void:
 	grid.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	vb.add_child(grid)
 
-	_add_chapter_jump_btn(grid, "Prologue 0.1 — Van Crash (Oak Ridge)", Color("#1D5E3A"), func() -> void: ShiftState.start_new_game_prologue())
-	_add_chapter_jump_btn(grid, "Prologue 0.2 — Career Portal (Unpaid)", UiTheme.COL_BLUE, func() -> void: ShiftState.play_cutscene_id("scene_0_2_thirty_days_unpaid"))
-	_add_chapter_jump_btn(grid, "Prologue 0.3 — GM Host Interview", UiTheme.COL_BLUE, func() -> void: ShiftState.play_cutscene_id("scene_0_3_the_interview"))
-	_add_chapter_jump_btn(grid, "Day 1 — Shadowing Dale (10:00 AM)", Color("#1E4C8A"), func() -> void: ShiftState.start_day1_shadow())
-	_add_chapter_jump_btn(grid, "Day 1 — Dale's 30-Min Break (1:00 PM)", Color("#1E4C8A"), func() -> void: ShiftState.start_day1_break())
-	_add_chapter_jump_btn(grid, "Night 1 — Closing Cart Lot (10 Out)", Color("#6B3F16"), func() -> void: ShiftState.start_cart_lot_night(1))
-	_add_chapter_jump_btn(grid, "Day 2 — With Dale (10:00 AM)", Color("#1E4C8A"), func() -> void: ShiftState.start_day2_rhythm())
-	_add_chapter_jump_btn(grid, "Day 2 — GM Office Transfer Bomb", Color("#4A2B5E"), func() -> void: ShiftState.start_day2_office_cutscene())
-	_add_chapter_jump_btn(grid, "Night 2 — Closing Cart Lot (15 Out)", Color("#6B3F16"), func() -> void: ShiftState.start_cart_lot_night(2))
-	_add_chapter_jump_btn(grid, "Day 3 — Solo Shift Opening Bell", Color("#7A2828"), func() -> void: ShiftState.start_day3_solo(true))
-	_add_chapter_jump_btn(grid, "Night 3 — Cart Lot Finale (20 Out)", Color("#8A4F1E"), func() -> void: ShiftState.start_cart_lot_night(3))
+	_add_chapter_jump_btn(grid, "Prologue 0.1 - Van Crash (Oak Ridge)", Color("#1D5E3A"), func() -> void: ShiftState.start_new_game_prologue())
+	_add_chapter_jump_btn(grid, "Prologue 0.2 - Career Portal (Unpaid)", UiTheme.COL_BLUE, func() -> void: ShiftState.play_cutscene_id("scene_0_2_thirty_days_unpaid"))
+	_add_chapter_jump_btn(grid, "Prologue 0.3 - GM Host Interview", UiTheme.COL_BLUE, func() -> void: ShiftState.play_cutscene_id("scene_0_3_the_interview"))
+	_add_chapter_jump_btn(grid, "Day 1 - Shadowing Dale (10:00 AM)", Color("#1E4C8A"), func() -> void: ShiftState.start_day1_shadow())
+	_add_chapter_jump_btn(grid, "Day 1 - Dale's 30-Min Break (1:00 PM)", Color("#1E4C8A"), func() -> void: ShiftState.start_day1_break())
+	_add_chapter_jump_btn(grid, "Night 1 - Closing Cart Lot (10 Out)", Color("#6B3F16"), func() -> void: ShiftState.start_cart_lot_night(1))
+	_add_chapter_jump_btn(grid, "Day 2 - With Dale (10:00 AM)", Color("#1E4C8A"), func() -> void: ShiftState.start_day2_rhythm())
+	_add_chapter_jump_btn(grid, "Day 2 - GM Office Transfer Bomb", Color("#4A2B5E"), func() -> void: ShiftState.start_day2_office_cutscene())
+	_add_chapter_jump_btn(grid, "Night 2 - Closing Cart Lot (15 Out)", Color("#6B3F16"), func() -> void: ShiftState.start_cart_lot_night(2))
+	_add_chapter_jump_btn(grid, "Day 3 - Solo Shift Opening Bell", Color("#7A2828"), func() -> void: ShiftState.start_day3_solo(true))
+	_add_chapter_jump_btn(grid, "Night 3 - Cart Lot Finale (20 Out)", Color("#8A4F1E"), func() -> void: ShiftState.start_cart_lot_night(3))
 	_add_chapter_jump_btn(grid, "Return to Title Screen", Color("#28354D"), func() -> void: ShiftState.go_to_title())
 
 
@@ -392,13 +399,6 @@ func _build_title_overlay() -> void:
 	title_lbl.add_theme_font_size_override("font_size", 38)
 	vb.add_child(title_lbl)
 
-	var tagline_lbl: Label = Label.new()
-	tagline_lbl.text = "Three accidents in three years cost you the field van.\nThirty unpaid days later, there's only one job open indoors: Front Door Host."
-	tagline_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	tagline_lbl.add_theme_color_override("font_color", UiTheme.COL_TEXT)
-	tagline_lbl.add_theme_font_size_override("font_size", 16)
-	vb.add_child(tagline_lbl)
-
 	var spacer_top: Control = Control.new()
 	spacer_top.custom_minimum_size = Vector2(0.0, 10.0)
 	vb.add_child(spacer_top)
@@ -419,22 +419,80 @@ func _build_title_overlay() -> void:
 	spacer_mid.custom_minimum_size = Vector2(0.0, 14.0)
 	vb.add_child(spacer_mid)
 
-	var jump_lbl: Label = Label.new()
-	jump_lbl.text = "QUICK CHAPTER JUMP (PLAYTEST / REPLAY)"
-	jump_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	jump_lbl.add_theme_color_override("font_color", UiTheme.COL_MUTED)
-	jump_lbl.add_theme_font_size_override("font_size", 12)
-	vb.add_child(jump_lbl)
+	var btn_watch_intro: Button = Button.new()
+	btn_watch_intro.text = "[Watch Intro Crawl]"
+	btn_watch_intro.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	btn_watch_intro.custom_minimum_size = Vector2(260.0, 44.0)
+	UiTheme.style_button(btn_watch_intro, Color("#1C273B"), UiTheme.COL_TEXT, 14)
+	btn_watch_intro.pressed.connect(func() -> void:
+		Sfx.play_click()
+		ShiftState.start_intro_crawl()
+	)
+	vb.add_child(btn_watch_intro)
+
+	var btn_dev_jumps: Button = Button.new()
+	btn_dev_jumps.text = "[DEV: Chapter Jumps]"
+	btn_dev_jumps.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	btn_dev_jumps.custom_minimum_size = Vector2(220.0, 34.0)
+	UiTheme.style_button(btn_dev_jumps, Color("#141B29"), UiTheme.COL_MUTED, 12)
+	vb.add_child(btn_dev_jumps)
 
 	var jump_row: HBoxContainer = HBoxContainer.new()
 	jump_row.alignment = BoxContainer.ALIGNMENT_CENTER
 	jump_row.add_theme_constant_override("separation", 10)
+	jump_row.visible = false
 	vb.add_child(jump_row)
+	btn_dev_jumps.pressed.connect(func() -> void:
+		Sfx.play_click()
+		jump_row.visible = not jump_row.visible
+	)
 
-	_add_title_quick_btn(jump_row, "[Day 1 — Training w/ Dale]", func() -> void: ShiftState.start_day1_shadow())
-	_add_title_quick_btn(jump_row, "[Day 2 — With Dale]", func() -> void: ShiftState.start_day2_rhythm())
-	_add_title_quick_btn(jump_row, "[Day 3 — Solo Shift]", func() -> void: ShiftState.start_day3_solo(true))
+	_add_title_quick_btn(jump_row, "[Day 1 - Training w/ Dale]", func() -> void: ShiftState.start_day1_shadow())
+	_add_title_quick_btn(jump_row, "[Day 2 - With Dale]", func() -> void: ShiftState.start_day2_rhythm())
+	_add_title_quick_btn(jump_row, "[Day 3 - Solo Shift]", func() -> void: ShiftState.start_day3_solo(true))
 	_add_title_quick_btn(jump_row, "[Closing Cart Lot]", func() -> void: ShiftState.start_cart_lot_night(3))
+
+
+func _build_intro_overlay() -> void:
+	_intro_overlay = ColorRect.new()
+	_intro_overlay.color = Color.BLACK
+	_intro_overlay.position = Vector2.ZERO
+	_intro_overlay.size = Vector2(1280.0, 720.0)
+	_intro_overlay.visible = false
+	add_child(_intro_overlay)
+
+	_intro_video = VideoStreamPlayer.new()
+	_intro_video.position = Vector2.ZERO
+	_intro_video.size = Vector2(1280.0, 720.0)
+	_intro_video.expand = true
+	_intro_video.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_intro_video.finished.connect(_finish_intro_crawl)
+	_intro_overlay.add_child(_intro_video)
+
+	_btn_skip_intro = Button.new()
+	_btn_skip_intro.text = "[SKIP INTRO >>]"
+	_btn_skip_intro.position = Vector2(930.0, 14.0)
+	_btn_skip_intro.custom_minimum_size = Vector2(170.0, 38.0)
+	UiTheme.style_button(_btn_skip_intro, Color(0.14, 0.18, 0.28, 0.92), UiTheme.COL_YELLOW, 13)
+	_btn_skip_intro.pressed.connect(_finish_intro_crawl)
+	_intro_overlay.add_child(_btn_skip_intro)
+
+
+func _start_intro_video() -> void:
+	var stream: VideoStream = load("res://assets/cutscenes/intro_crawl.ogv") as VideoStream
+	if stream == null:
+		_finish_intro_crawl()
+		return
+	_intro_video.stream = stream
+	_intro_video.play()
+
+
+func _finish_intro_crawl() -> void:
+	if ShiftState.mode != "INTRO_CRAWL":
+		return
+	if _intro_video != null:
+		_intro_video.stop()
+	ShiftState.go_to_title()
 
 
 func _add_title_quick_btn(row: HBoxContainer, label_text: String, action: Callable) -> void:
@@ -457,6 +515,12 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventKey:
 		var ke: InputEventKey = event as InputEventKey
 		if ke.pressed and not ke.echo:
+			if ShiftState.mode == "INTRO_CRAWL":
+				if ke.keycode in [KEY_SPACE, KEY_ENTER, KEY_KP_ENTER, KEY_ESCAPE]:
+					_finish_intro_crawl()
+					get_viewport().set_input_as_handled()
+				return
+
 			if ShiftState.mode == "TITLE":
 				if ke.keycode in [KEY_SPACE, KEY_ENTER, KEY_KP_ENTER]:
 					Sfx.play_confirm()
@@ -464,9 +528,7 @@ func _unhandled_input(event: InputEvent) -> void:
 					get_viewport().set_input_as_handled()
 				return
 
-			if ke.keycode == KEY_M and ShiftState.mode not in ["CUTSCENE", "TITLE"]:
-				_toggle_map()
-			elif ke.keycode == KEY_C:
+			if ke.keycode == KEY_C and ShiftState.mode not in ["CUTSCENE", "TITLE", "INTRO_CRAWL"]:
 				_toggle_chapters()
 			elif ke.keycode == KEY_ESCAPE:
 				if _chapters_overlay.visible:
@@ -509,8 +571,22 @@ func _on_cutscene_player_finished(scene_id: String, next_scene_id: String, was_s
 
 
 func _on_mode_changed(new_mode: String) -> void:
+	var is_intro: bool = (new_mode == "INTRO_CRAWL")
 	var is_title: bool = (new_mode == "TITLE")
 	var is_cutscene: bool = (new_mode == "CUTSCENE")
+	var cinema: bool = is_intro or is_title or is_cutscene
+
+	if _intro_overlay != null:
+		_intro_overlay.visible = is_intro
+		if is_intro:
+			Sfx.stop_shift_audio()
+			_start_intro_video()
+		elif _intro_video != null and _intro_video.is_playing():
+			_intro_video.stop()
+	if _top_bar != null:
+		_top_bar.visible = not cinema
+	if _viewport_holder != null:
+		_viewport_holder.position = Vector2(0.0, 0.0 if cinema else 64.0)
 	var is_podium: bool = (new_mode == "PODIUM")
 	var is_floor: bool = (new_mode == "FLOOR")
 	var is_lot: bool = (new_mode == "CART_LOT")
@@ -527,11 +603,11 @@ func _on_mode_changed(new_mode: String) -> void:
 		if _radio_panel != null:
 			_radio_panel.visible = false
 		if _viewport_holder != null:
-			_viewport_holder.size = Vector2(1280.0, 656.0)
+			_viewport_holder.size = Vector2(1280.0, 720.0 if is_cutscene else 656.0)
 		if _cart_lot_view != null:
 			_cart_lot_view.size = Vector2(1280.0, 656.0)
 		if _cutscene_player != null:
-			_cutscene_player.size = Vector2(1280.0, 656.0)
+			_cutscene_player.size = Vector2(1280.0, 720.0)
 	else:
 		if _viewport_holder != null:
 			_viewport_holder.size = Vector2(960.0, 656.0)
@@ -571,7 +647,7 @@ func _refresh_hud() -> void:
 		"CUTSCENE":
 			_mode_label.text = "[STORY CUTSCENE]"
 			_mode_label.add_theme_color_override("font_color", UiTheme.COL_YELLOW)
-		"TITLE":
+		"INTRO_CRAWL", "TITLE":
 			_mode_label.text = "[TITLE SCREEN]"
 			_mode_label.add_theme_color_override("font_color", UiTheme.COL_YELLOW)
 		_:
@@ -667,7 +743,7 @@ func _on_radio_floor_pressed() -> void:
 			0:
 				ShiftState.add_walkie(
 					"MOD",
-					"I'm holding down the podium, Host. Count's %d/25 in the bay — check the striped cinderblock wall and the Oak Ridge Pike grass berm for stragglers." % ShiftState.carts_in_vestibule,
+					"I'm holding down the podium, Host. Count's %d/25 in the bay, check the striped cinderblock wall and the Oak Ridge Pike grass berm for stragglers." % ShiftState.carts_in_vestibule,
 					"normal"
 				)
 			1:
@@ -679,7 +755,7 @@ func _on_radio_floor_pressed() -> void:
 			_:
 				ShiftState.add_walkie(
 					"STORE PICKUP",
-					("All 25 carts are in! Come lock the doors!" if rem <= 0 else "%d carts still out in the dark — check the far stalls and grass berm!" % rem),
+					("All 25 carts are in! Come lock the doors!" if rem <= 0 else "%d carts still out in the dark, check the far stalls and grass berm!" % rem),
 					"warn" if rem > 0 else "normal"
 				)
 		return
@@ -741,7 +817,7 @@ func _on_radio_floor_pressed() -> void:
 		1:
 			ShiftState.add_walkie(
 				"TECH BENCH",
-				"Only two of us behind the counter and twelve people glaring from the waiting chairs on the right—give check-ins a heads-up!",
+				"Only two of us behind the counter and twelve people glaring from the waiting chairs on the right...give check-ins a heads-up!",
 				"warn"
 			)
 		2:
@@ -753,7 +829,7 @@ func _on_radio_floor_pressed() -> void:
 		3:
 			ShiftState.add_walkie(
 				"WAREHOUSE",
-				"Heads up at the podium—two kids are racing a cart past Home Theater and MOD's prowling for Better Buy Card apps.",
+				"Heads up at the podium...two kids are racing a cart past Home Theater and MOD's prowling for Better Buy Card apps.",
 				"normal"
 			)
 		_:

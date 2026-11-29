@@ -401,7 +401,7 @@ func _get_hotspots_for_room(room_id: String) -> Array:
 		var sc_pos: Vector2 = sc_info.get("pos", Vector2(700, 440))
 		list.append({
 			"id": "stray_cart",
-			"tag": "[STRAY CART — GRAB ALIBI]",
+			"tag": "[STRAY CART - GRAB ALIBI]",
 			"prompt": "Grab Stray %s (Walkie Alibi) [E]" % ShiftState.get_cart_type_label(sc_type),
 			"pos": sc_pos,
 			"radius": 105.0
@@ -607,7 +607,7 @@ func _trigger_active_hotspot() -> void:
 		var voice_id := str(task.get("voice", "karen"))
 		var body_line := str(task.get(
 			"pickup_greeting",
-			"\"Excuse me—I've been standing beside twelve miserable people in those Tech Bench waiting chairs listening to your counter phone ring off the hook! Can somebody PLEASE just scan my air fryer pickup?!\"\n\nYou check bin B-14 behind the ringing phones and scan her pickup slip cleanly."
+			"\"Excuse me...I've been standing beside twelve miserable people in those Tech Bench waiting chairs listening to your counter phone ring off the hook! Can somebody PLEASE just scan my air fryer pickup?!\"\n\nYou check bin B-14 behind the ringing phones and scan her pickup slip cleanly."
 		))
 		_open_simple_modal(
 			cust_name,
@@ -624,7 +624,7 @@ func _trigger_active_hotspot() -> void:
 		)
 	elif hid == "check_shelf":
 		_open_simple_modal(
-			"You — Empty Peg (Not Downstocked)",
+			"You, Empty Peg (Not Downstocked)",
 			ShiftState.get_player_portrait("neutral"),
 			"",
 			"player",
@@ -638,12 +638,12 @@ func _trigger_active_hotspot() -> void:
 		)
 	elif hid == "warehouse_pallet":
 		_open_simple_modal(
-			"You — Warehouse Pallet",
+			"You, Warehouse Pallet",
 			ShiftState.get_player_portrait("neutral"),
 			"",
 			"player",
 			false,
-			"\"Three layers of shrink wrap behind the cardboard baler, and—bingo. One %s left. Better sprint this back to the front podium before MOD writes me up.\"" % ShiftState.fetch_item_name,
+			"\"Three layers of shrink wrap behind the cardboard baler, and...bingo. One %s left. Better sprint this back to the front podium before MOD writes me up.\"" % ShiftState.fetch_item_name,
 			"Grab it & run back to Podium!",
 			func():
 				ShiftState.pickup_fetch_item_from_warehouse()
@@ -652,7 +652,7 @@ func _trigger_active_hotspot() -> void:
 		)
 	elif hid == "vending":
 		_open_simple_modal(
-			"Internal Monologue — The Hub Vending Machine",
+			"Internal Monologue - The Hub Vending Machine",
 			ShiftState.get_player_portrait("dead_inside"),
 			ShiftState.get_player_portrait("neutral"),
 			"player",
@@ -663,7 +663,7 @@ func _trigger_active_hotspot() -> void:
 				ShiftState.add_floor_delay_seconds(5.0)
 				ShiftState.add_walkie(
 					"WAREHOUSE",
-					"Yo Host, saw your shadow by the Hub vending machine—don't put a dollar in B4, that Volt-Ade's been stuck there since September.",
+					"Yo Host, saw your shadow by the Hub vending machine...don't put a dollar in B4, that Volt-Ade's been stuck there since September.",
 					"normal"
 				)
 				_close_modal()
@@ -678,7 +678,7 @@ func _trigger_active_hotspot() -> void:
 		ShiftState.pushing_day_cart = true
 		ShiftState.pushing_day_cart_type = c_type
 		Sfx.play_cart_roll()
-		var thought_text: String = "Got a cart. If MOD asks why I left the stand, 'bringing a stray cart up front' is bulletproof — plus one less cart out in the freezing lot tonight."
+		var thought_text: String = "Got a cart. If MOD asks why I left the stand, 'bringing a stray cart up front' is bulletproof, plus one less cart out in the freezing lot tonight."
 		if _alibi_toast_label != null and _alibi_toast_panel != null:
 			_alibi_toast_label.text = "(" + thought_text + ")"
 			_alibi_toast_panel.visible = true
@@ -710,7 +710,7 @@ func _open_ambush_modal(ambush: Dictionary) -> void:
 			_floor_dialogue.actions_container.add_child(b)
 
 	_floor_dialogue.show_dialogue(
-		"AISLE AMBUSH — " + speaker_name,
+		"AISLE AMBUSH - " + speaker_name,
 		"\"" + str(ambush.get("prompt", "Do you work here?")) + "\"",
 		p_primary,
 		voice_id,
@@ -723,7 +723,7 @@ func _on_ambush_choice(ambush: Dictionary, ch: Dictionary) -> void:
 	var cost := float(ch.get("time_cost", 6))
 	ShiftState.add_floor_delay_seconds(cost)
 	var r_sender := str(ch.get("radio_sender", "MOD"))
-	var r_line := str(ch.get("radio_line", "Host, front podium is empty—get back up front!"))
+	var r_line := str(ch.get("radio_line", "Host, front podium is empty...get back up front!"))
 	ShiftState.add_walkie(r_sender, r_line, "warn")
 
 	_floor_dialogue.clear_actions()
@@ -740,7 +740,7 @@ func _on_ambush_choice(ambush: Dictionary, ch: Dictionary) -> void:
 	var voice_id := str(ambush.get("voice", Sfx.voice_for_speaker(speaker_name)))
 
 	_floor_dialogue.show_dialogue(
-		"AISLE AMBUSH — " + speaker_name,
+		"AISLE AMBUSH - " + speaker_name,
 		"\"" + str(ch.get("reply", "Thanks!")) + "\"\n\n(Cost you %d seconds while the front podium sat empty!)" % int(cost),
 		p_primary,
 		voice_id,

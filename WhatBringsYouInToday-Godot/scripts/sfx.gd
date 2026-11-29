@@ -663,7 +663,7 @@ func _on_ambient_chaos_tick() -> void:
 
 
 # ==============================================================================
-# DIALOGUE VOICE BLIPS ("blibby blibbedy" — Expressive Formant Syllables)
+# DIALOGUE VOICE BLIPS ("blibby blibbedy" - Expressive Formant Syllables)
 # ==============================================================================
 
 func _resolve_voice_profile(voice_id: String) -> Dictionary:
@@ -702,7 +702,7 @@ func play_voice_blip(voice_id: String = "shopper_mid", ch: String = "") -> void:
 		return
 	if not ch.is_empty():
 		var trimmed: String = ch.strip_edges()
-		if trimmed.is_empty() or trimmed in [".", ",", "!", "?", ":", ";", "-", "\"", "'", "(", ")", "…", "—"]:
+		if trimmed.is_empty() or trimmed in [".", ",", "!", "?", ":", ";", "-", "\"", "'", "(", ")", "…", "-"]:
 			return
 	var profile: Dictionary = _resolve_voice_profile(voice_id)
 	if profile.is_empty():

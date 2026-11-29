@@ -1,4 +1,4 @@
-# Cutscenes & Intro Progression — Core Gameplay / UI Agent Spec
+# Cutscenes & Intro Progression - Core Gameplay / UI Agent Spec
 
 Full scene script & technical specs live in [`story/INTRODUCTION.md`](../../story/INTRODUCTION.md).
 Data manifest lives in [`data/story/intro_manifest.json`](../../data/story/intro_manifest.json) and tutorial shoppers live in [`data/story/tutorial_customers.json`](../../data/story/tutorial_customers.json).
@@ -8,7 +8,7 @@ Data manifest lives in [`data/story/intro_manifest.json`](../../data/story/intro
   - Plays 16-bit pixel art cutscene plates (`texture_filter = NEAREST`), supports smooth camera zoom-out tweens (Scene 0.1 van crash), looping sprite overlays (smoke, hazard blink), JRPG portrait slots, Inner Thought box style, Phone Call overlay, Mechanic Callout Cards (Scene 0.3), and a Skip button.
   - Responsive Landscape layout: Desktop (`1280x720` landscape) + Mobile (`16:9` / `20:9` two-thumb handheld landscape with `>= 20px` dialogue text & `>= 48px` touch buttons).
 - `title_card_overlay.tscn`
-  - Non-blocking transparent overlay for Scene 2.1 (*WHAT BRINGS YOU IN TODAY? — Day 3 Solo Shift*) that dissolves cleanly into live gameplay.
+  - Non-blocking transparent overlay for Scene 2.1 (*WHAT BRINGS YOU IN TODAY? - Day 3 Solo Shift*) that dissolves cleanly into live gameplay.
 
 ## Extensions to Existing Systems
 1. `scripts/shift_state.gd`: Add Day/Story state machine (`PROLOGUE_CRASH` → `PROLOGUE_APPLY` → `PROLOGUE_INTERVIEW` → `DAY_1_SHADOW` → `DAY_1_BREAK` → `DAY_2_RHYTHM` → `DAY_2_OFFICE` → `DAY_3_SOLO`) + `tutorial_safe_mode: bool`.

@@ -1,4 +1,4 @@
-# 16-Bit Pixel Art Cutscenes — Art Agent Spec
+# 16-Bit Pixel Art Cutscenes - Art Agent Spec
 
 Full narrative & camera direction lives in [`story/INTRODUCTION.md`](../../story/INTRODUCTION.md).
 Structured scene manifest lives in [`data/story/intro_manifest.json`](../../data/story/intro_manifest.json).
@@ -13,17 +13,17 @@ Structured scene manifest lives in [`data/story/intro_manifest.json`](../../data
 ## Backlog by Folder
 
 ### `prologue/`
-- `crash_van_bg.png` — Overcast suburban 4-lane road, wet asphalt, dented silver sedan, Other Driver pacing on phone in mid-ground.
-- `crash_van_fg.png` — Crumpled black-and-white **Tech Bench Field Van** front end with bent **Tech Bench** badge (layered for smooth slow zoom-out from hood).
-- `crash_smoke_sheet.png` — 4-frame looping pixel radiator smoke/steam sheet (transparent PNG).
-- `crash_hazards_overlay.png` — Additive amber hazard-light glow overlay (transparent PNG, toggled on/off on `0.6s` blink timer).
-- `crash_player_sheet.png` — 2-frame composed idle of Player in Tech Bench polo (holding insurance card / holding phone).
-- `apartment_desk_bg.png` — Dusk apartment desk, wall calendar with red X marks, warm desk lamp, cool **Dull** laptop screen glow.
-- `career_portal_ui.png` — 16-bit **BlueBox Career Portal** UI plate showing grayed-out Tech Bench/Sales roles and highlighted **Front Door Host — Store #0412** listing.
+- `crash_van_bg.png` - Overcast suburban 4-lane road, wet asphalt, dented silver sedan, Other Driver pacing on phone in mid-ground.
+- `crash_van_fg.png` - Crumpled black-and-white **Tech Bench Field Van** front end with bent **Tech Bench** badge (layered for smooth slow zoom-out from hood).
+- `crash_smoke_sheet.png` - 4-frame looping pixel radiator smoke/steam sheet (transparent PNG).
+- `crash_hazards_overlay.png` - Additive amber hazard-light glow overlay (transparent PNG, toggled on/off on `0.6s` blink timer).
+- `crash_player_sheet.png` - 2-frame composed idle of Player in Tech Bench polo (holding insurance card / holding phone).
+- `apartment_desk_bg.png` - Dusk apartment desk, wall calendar with red X marks, warm desk lamp, cool **Dull** laptop screen glow.
+- `career_portal_ui.png` - 16-bit **BlueBox Career Portal** UI plate showing grayed-out Tech Bench/Sales roles and highlighted **Front Door Host - Store #0412** listing.
 
 ### `interview/`
-- `gm_office_day.png` — Cramped Better Buy back office, corkboard with KPI / Better Buy Card bar charts, `#1 BLUE BOX LEADER` mug, cool overhead fluorescent lighting.
+- `gm_office_day.png` - Cramped Better Buy back office, corkboard with KPI / Better Buy Card bar charts, `#1 BLUE BOX LEADER` mug, cool overhead fluorescent lighting.
 
 ### `day2_office/`
-- `gm_office_evening.png` — Same back office plate re-lit with warm late-afternoon amber leaking through blinds.
-- `breakroom_exit.png` — Hallway / side employee exit plate for Dale's parting wave.
+- `gm_office_evening.png` - Same back office plate re-lit with warm late-afternoon amber leaking through blinds.
+- `breakroom_exit.png` - Hallway / side employee exit plate for Dale's parting wave.

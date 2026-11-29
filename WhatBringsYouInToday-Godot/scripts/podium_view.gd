@@ -14,7 +14,7 @@ const DALE_H: float = 380.0
 const LABEL_LEFT: String = "LOOKING LEFT: MAIN SALES FLOOR  (Portable Audio / Computers / Home Theater)"
 const LABEL_CENTER: String = "CENTER: FRONT DOORS & HOST PODIUM"
 const LABEL_RIGHT_CALM: String = "LOOKING RIGHT: STORE PICKUP, CHECKOUT & TECH BENCH (~12 Waiting Chairs)"
-const LABEL_RIGHT_PICKUP: String = "STORE PICKUP & TECH BENCH — FUMING REGULAR WAITING AT COUNTER (MOD asked for cover!)"
+const LABEL_RIGHT_PICKUP: String = "STORE PICKUP & TECH BENCH - FUMING REGULAR WAITING AT COUNTER (MOD asked for cover!)"
 
 var view_index: int = 1 # 0 = Left (Main Sales Floor), 1 = Center (Front Doors), 2 = Right (Store Pickup & Tech Bench)
 var _pan_x: float = -VIEW_WIDTH
@@ -398,7 +398,7 @@ func _build_ui() -> void:
 	add_child(bottom_bar)
 
 	_bottom_hint_label = Label.new()
-	_bottom_hint_label.text = "[A / D] Look Left & Right   |   [Space] Greet / Continue   |   [Tab] Leave Desk"
+	_bottom_hint_label.text = "[Space] Greet / Continue   |   [Tab] Leave Desk"
 	_bottom_hint_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_bottom_hint_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_bottom_hint_label.add_theme_color_override("font_color", UiTheme.COL_MUTED)
@@ -441,7 +441,7 @@ func _build_ui() -> void:
 	d3_vb.add_child(_day3_title_main)
 
 	_day3_title_sub = Label.new()
-	_day3_title_sub.text = "Day 3 — Solo Shift  •  Store #0412"
+	_day3_title_sub.text = "Day 3 - Solo Shift  •  Store #0412"
 	_day3_title_sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_day3_title_sub.add_theme_color_override("font_color", UiTheme.COL_TEXT)
 	_day3_title_sub.add_theme_font_size_override("font_size", 17)
@@ -535,7 +535,7 @@ func _configure_for_campaign_phase(phase_name: String) -> void:
 			_tutorial_idx = 0
 			var s1: Dictionary = ShiftState.get_intro_scene_data("scene_1_1_day1_shadow_dale")
 			var ibeats: Array = s1.get("intro_beats", []) if s1.get("intro_beats") is Array else []
-			_start_scripted_beats(ibeats, "START_PAN_LESSON")
+			_start_scripted_beats(ibeats, "START_DEMO_SHOPPERS")
 
 		"DAY_1_BREAK":
 			_tutorial_queue = ShiftState.get_tutorial_pool("day1_break_solo")
@@ -972,13 +972,13 @@ func _update_view_header_text() -> void:
 
 
 func _set_view(idx: int, instant: bool = false) -> void:
-	view_index = clampi(idx, 0, 2)
+	view_index = 1  # MVP: eyes forward at the front doors only
 	_target_pan_x = -float(view_index) * VIEW_WIDTH
 	if instant:
 		_pan_x = _target_pan_x
 		_stage.position.x = _pan_x
-	_btn_look_left.visible = view_index > 0
-	_btn_look_right.visible = view_index < 2
+	_btn_look_left.visible = false  # Look left/right cut for MVP
+	_btn_look_right.visible = false
 	_update_view_header_text()
 
 	var at_center: bool = (view_index == 1)
@@ -1003,10 +1003,6 @@ func _unhandled_input(event: InputEvent) -> void:
 		var ke: InputEventKey = event as InputEventKey
 		if ke.pressed and not ke.echo:
 			match ke.keycode:
-				KEY_A, KEY_LEFT:
-					_set_view(view_index - 1)
-				KEY_D, KEY_RIGHT:
-					_set_view(view_index + 1)
 				KEY_SPACE, KEY_E, KEY_ENTER, KEY_KP_ENTER:
 					if view_index == 1:
 						if _flow_mode in ["SCRIPTED_BEATS", "DEMO_SHOPPER"] and _dialogue_box.visible:
@@ -1096,7 +1092,7 @@ func _spawn_next_customer() -> void:
 func _on_guided_queue_completed() -> void:
 	_customer_state = "IDLE"
 	if ShiftState.campaign_phase == "DAY_1_BREAK":
-		ShiftState.shift_minutes = 810 # 1:30 PM — Dale returns from break!
+		ShiftState.shift_minutes = 810 # 1:30 PM, Dale returns from break!
 		ShiftState.dale_at_podium = true
 		ShiftState.state_updated.emit()
 		_refresh_dynamic_visuals()
@@ -1181,12 +1177,12 @@ func _on_ask_walkie_pressed() -> void:
 	var target_dept: String = str(_current_customer.get("correct_department", "Computers"))
 	var ask_line: String = str(_current_customer.get(
 		"player_walkie_ask",
-		"Host to floor — quick location check for a guest up at the front doors?"
+		"Host to floor, quick location check for a guest up at the front doors?"
 	))
 	var rep_sender: String = str(_current_customer.get("floor_walkie_reply_sender", target_dept.to_upper()))
 	var rep_line: String = str(_current_customer.get(
 		"floor_walkie_reply",
-		"Send 'em over to %s — I'm finishing a Better Buy Card pitch right now!" % target_dept
+		"Send 'em over to %s, I'm finishing a Better Buy Card pitch right now!" % target_dept
 	))
 
 	ShiftState.add_walkie("HOST", ask_line, "normal")
@@ -1252,7 +1248,7 @@ func _on_department_selected(dept: String) -> void:
 			Sfx.play_click()
 			var hint_str: String = str(_current_customer.get(
 				"gentle_retry_hint",
-				"Hmm, key [Ask Floor on Walkie] to double-check which department stocks that — no rush!"
+				"Hmm, key [Ask Floor on Walkie] to double-check which department stocks that, no rush!"
 			))
 			_walkie_hint_label.text = hint_str
 			_walkie_hint_label.add_theme_color_override("font_color", UiTheme.COL_YELLOW)

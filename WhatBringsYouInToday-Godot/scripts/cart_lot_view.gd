@@ -1,6 +1,6 @@
 extends Control
 
-## Deep Top-Down Sloped Night Parking-Lot Cart Collection Engine — Cart Lot v2 (Store #0412)
+## Deep Top-Down Sloped Night Parking-Lot Cart Collection Engine - Cart Lot v2 (Store #0412)
 ## - Full-screen 1280x656 night lot SubViewport + 1-line earpiece radio subtitle strip
 ## - Hybrid controls: directional on-foot walk + true shopping-cart tank steering + floating left-half virtual thumbstick
 ## - Realistic skewed 25-cart fleet (2 Flatbed, 3 Half-Kid, 10 Blue, 6 5-Yr, 4 10-Yr) & 6-inch curb rule
@@ -1820,7 +1820,7 @@ func _resolve_world_and_curb_collision(
 				Sfx.play_cart_mismatch_clang(-2.0)
 				Sfx.play_curb_hop(-1.5)
 				_cam_shake = 2.8
-				_show_toast("Can't jump a 6-inch curb with multiple carts — use the flush crosswalk ramp!", 3.0)
+				_show_toast("Can't jump a 6-inch curb with multiple carts, use the flush crosswalk ramp!", 3.0)
 
 	var body_rad: float = 26.0 if is_dual else 16.0
 	for bol in _bollards:
@@ -1867,7 +1867,7 @@ func _resolve_world_and_curb_collision(
 				_curb_block_cd = 1.4
 				Sfx.play_curb_hop(-4.0)
 				if _primary_count >= 2:
-					_show_toast("SUV is blocking the flush ramp — wait him out or press [X] to split 1 cart over the curb!", 3.2)
+					_show_toast("SUV is blocking the flush ramp, wait him out or press [X] to split 1 cart over the curb!", 3.2)
 			res += (pushed_suv - tip_suv)
 
 	return res
@@ -1989,7 +1989,7 @@ func _bank_held_stacks_into_vestibule() -> void:
 	)
 
 	if ShiftState.carts_in_vestibule >= ShiftState.TOTAL_STORE_CARTS:
-		_show_toast("All 25 / 25 carts are in the bay — press [L] or click LOCK DOORS!", 5.5)
+		_show_toast("All 25 / 25 carts are in the bay, press [L] or click LOCK DOORS!", 5.5)
 		ShiftState.add_walkie(
 			"MOD",
 			"Count's 25 out of 25 in the vestibule! Step inside and hit Lock Doors [L] so we can lock up!",
@@ -2057,8 +2057,8 @@ func _open_gm_writeup_modal(day_n: int, strike_num: int) -> void:
 
 	var terminated: bool = (strike_num >= ShiftState.MAX_TRAINWRECK_STRIKES)
 	if terminated:
-		_writeup_header.text = "9:05 PM — GM BACK OFFICE  •  SEPARATION NOTICE"
-		_writeup_strike_badge.text = "PROMOTED TO CUSTOMER — TERMINATED (3 TRAINWRECKS)"
+		_writeup_header.text = "9:05 PM - GM BACK OFFICE  •  SEPARATION NOTICE"
+		_writeup_strike_badge.text = "PROMOTED TO CUSTOMER - TERMINATED (3 TRAINWRECKS)"
 		_writeup_body.text = (
 			"\"Shut the office door, Host.\n\n"
 			+ "A shopper's taillight is in red plastic pieces out on the Oak Ridge Pike lot, Corporate Claims is already emailing me, and this puts you at THREE formal Trainwrecks on your file.\n\n"
@@ -2077,15 +2077,15 @@ func _open_gm_writeup_modal(day_n: int, strike_num: int) -> void:
 		)
 		_writeup_actions.add_child(btn_retry)
 	else:
-		_writeup_header.text = "9:05 PM — GM BACK OFFICE  •  WTF HAPPENED OUT THERE?!"
-		_writeup_strike_badge.text = "HR CORRECTIVE ACTION — TRAINWRECK STRIKE %d OF %d" % [
+		_writeup_header.text = "9:05 PM - GM BACK OFFICE  •  WTF HAPPENED OUT THERE?!"
+		_writeup_strike_badge.text = "HR CORRECTIVE ACTION - TRAINWRECK STRIKE %d OF %d" % [
 			strike_num,
 			ShiftState.MAX_TRAINWRECK_STRIKES
 		]
 		_writeup_body.text = (
 			"\"Sit down. Do you have ANY idea how loud that crash was through the front glass?!\n\n"
 			+ "You let an unattended cart get up to full downhill steam on the asphalt and blow out a customer's taillight! Now instead of running Store #0412 tomorrow morning, I get to pull camera footage for an insurance claim.\n\n"
-			+ "Sign the HR Corrective Action form. Three Trainwrecks and you're promoted to customer — understood?\""
+			+ "Sign the HR Corrective Action form. Three Trainwrecks and you're promoted to customer, understood?\""
 		)
 		var btn_sign: Button = Button.new()
 		btn_sign.text = "Sign Write-Up & Clock Out"
@@ -2113,9 +2113,9 @@ func _open_finale_modal(day_n: int) -> void:
 	)
 
 	if day_n >= 3:
-		_finale_title.text = "EARLY DEMO FINALE COMPLETE — DAY 3 (%s)" % ShiftState.calendar_label
+		_finale_title.text = "EARLY DEMO FINALE COMPLETE - DAY 3 (%s)" % ShiftState.calendar_label
 		_finale_body.text = (
-			"9:00 PM — Store #0412 is locked tight.\n\n"
+			"9:00 PM, Store #0412 is locked tight.\n\n"
 			+ "Without Dale beside you on the stand, you survived your first full solo day at Better Buy and hauled every single incompatible cart model off the Oak Ridge Pike hill.\n\n"
 			+ "• Vestibule Cart Count:  25 / 25 Secured\n"
 			+ "• Hauls Completed:  %d Trips  |  Largest Stack Pushed:  x%d Carts\n"
@@ -2129,9 +2129,9 @@ func _open_finale_modal(day_n: int) -> void:
 			ShiftState.csat_score
 		]
 	else:
-		_finale_title.text = "NIGHT %d LOCKUP COMPLETE — %s (25 / 25)" % [day_n, ShiftState.calendar_label]
+		_finale_title.text = "NIGHT %d LOCKUP COMPLETE - %s (25 / 25)" % [day_n, ShiftState.calendar_label]
 		_finale_body.text = (
-			"9:00 PM — All 25 store carts are nested cleanly inside the vestibule bay.\n\n"
+			"9:00 PM, All 25 store carts are nested cleanly inside the vestibule bay.\n\n"
 			+ "• Vestibule Cart Count:  25 / 25 Secured\n"
 			+ "• Hauls Completed:  %d Trips  |  Largest Stack Pushed:  x%d Carts\n"
 			+ "• HR Trainwreck Record:  %s  |  Final Shift CSAT:  %d%%\n\n"
@@ -2302,7 +2302,7 @@ func _update_loose_carts_physics(delta: float) -> float:
 			_loose_carts[i] = lc
 			continue
 
-		# NON-HOMING RANDOM CASTER VEER ("RUNAWAY" — crooked curved trajectory, NEVER homes onto cars!)
+		# NON-HOMING RANDOM CASTER VEER ("RUNAWAY" - crooked curved trajectory, NEVER homes onto cars!)
 		d_ang += c_rate * delta
 		var diff_from_down: float = angle_difference(base_down_ang, d_ang)
 		if absf(diff_from_down) > 1.12:
@@ -2347,7 +2347,7 @@ func _update_loose_carts_physics(delta: float) -> float:
 					_spawn_taillight_shards(next_p)
 					ShiftState.add_walkie(
 						"MOD",
-						"What the hell was that crash?! Finish getting all 25 carts inside — then get into the GM's office before you clock out!",
+						"What the hell was that crash?! Finish getting all 25 carts inside, then get into the GM's office before you clock out!",
 						"urgent"
 					)
 				else:
@@ -2721,7 +2721,7 @@ func _draw_lot_ground() -> void:
 	if font != null:
 		_ground_drawer.draw_string(font, Vector2(148.0, 146.0), "STORE PICKUP", HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color("#F7D02C"))
 
-	# Glowing Glass CART RETURN VESTIBULE (subtle floor lane lines & parked cart sprites — no text headers!)
+	# Glowing Glass CART RETURN VESTIBULE (subtle floor lane lines & parked cart sprites - no text headers!)
 	_ground_drawer.draw_rect(Rect2(380.0, 0.0, 400.0, 24.0), Color("#1B2434"), true)
 	_ground_drawer.draw_rect(Rect2(380.0, 24.0, 400.0, 141.0), Color("#463E33"), true)
 	_ground_drawer.draw_rect(Rect2(485.0, 126.0, 190.0, 38.0), Color("#262930"), true)
@@ -2760,7 +2760,7 @@ func _draw_lot_ground() -> void:
 			_ground_drawer.draw_line(Vector2(float(fx), 228.0), Vector2(float(fx + 22), 306.0), Color(0.93, 0.79, 0.29, 0.24), 2.0)
 	if font != null:
 		for st_x in [270.0, 830.0, 1310.0]:
-			_ground_drawer.draw_string(font, Vector2(st_x, 274.0), "FIRE LANE — NO PARKING", HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color(0.95, 0.80, 0.28, 0.72))
+			_ground_drawer.draw_string(font, Vector2(st_x, 274.0), "FIRE LANE - NO PARKING", HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color(0.95, 0.80, 0.28, 0.72))
 
 	var stall_banks: Array[Array] = [
 		[225.0, 345.0], [565.0, 685.0],
@@ -3068,7 +3068,7 @@ func _draw_hud_overlays() -> void:
 		if r_state == "RUNAWAY":
 			continue
 
-		# Ultra-minimal proximity prompt (< 76px) — zero gamer slang!
+		# Ultra-minimal proximity prompt (< 76px) - zero gamer slang!
 		if _player_pos.distance_to(lpos) < 76.0 and sp.y < VIEW_HEIGHT - 64.0:
 			var ltype: String = str(lc.get("type", ""))
 			if _primary_count == 0:

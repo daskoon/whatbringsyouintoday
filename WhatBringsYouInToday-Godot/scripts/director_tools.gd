@@ -5,7 +5,7 @@ extends CanvasLayer
 ## - Grabs a clean 1280x720 screenshot BEFORE opening the overlay and freezes gameplay
 ## - Draw red Freehand, Circle, Box, or Arrow callouts directly on the captured frame
 ## - Auto-detects active JSON file, scene/customer ID, speaker, portrait, & sprite asset paths
-## - Rewrite any dialogue line ("Don't say that — say THIS instead") + add Director Notes
+## - Rewrite any dialogue line ("Don't say that - say THIS instead") + add Director Notes
 ## - Saves structured JSON + Markdown inbox + PNGs into `../director_notes/` for instant agent fixes
 
 const PREVIEW_W: float = 576.0
@@ -99,7 +99,7 @@ func _init_notes_directory() -> void:
 				"# Director's Notes & Red-Pen Inbox\n\n"
 				+ "Press **F9** (or click **NOTE / EDIT [F9]**) at any moment inside *What Brings You In Today?* to:\n"
 				+ "1. Freeze the frame and circle/arrow anything wrong in red pen.\n"
-				+ "2. Rewrite the on-screen dialogue line directly (*\"Don't say that — say THIS instead\"*).\n"
+				+ "2. Rewrite the on-screen dialogue line directly (*\"Don't say that, say THIS instead\"*).\n"
 				+ "3. Type a quick note on art, faces, physics, UI, or pacing.\n\n"
 				+ "Everything saves automatically to `NOTES_INBOX.md`, `notes_manifest.json`, and `shots/`.\n"
 				+ "When you finish playing, just tell Antigravity: **\"Check my director_notes folder and make the fixes.\"**\n"
@@ -292,7 +292,7 @@ func _build_ui() -> void:
 		_tag_buttons[tag_name] = tb
 
 	var script_lbl: Label = Label.new()
-	script_lbl.text = "3. SCRIPT LINE REWRITE (\"Don't say that — say THIS instead\" • Updates live on save!):"
+	script_lbl.text = "3. SCRIPT LINE REWRITE (\"Don't say that - say THIS instead\" • Updates live on save!):"
 	script_lbl.add_theme_color_override("font_color", UiTheme.COL_YELLOW)
 	script_lbl.add_theme_font_size_override("font_size", 13)
 	right_vb.add_child(script_lbl)
@@ -300,14 +300,14 @@ func _build_ui() -> void:
 	_script_edit = TextEdit.new()
 	_script_edit.custom_minimum_size = Vector2(0.0, 156.0)
 	_script_edit.wrap_mode = TextEdit.LINE_WRAPPING_BOUNDARY
-	_script_edit.placeholder_text = "(No active dialogue box on this frame — leave blank or write desired dialogue here)"
+	_script_edit.placeholder_text = "(No active dialogue box on this frame, leave blank or write desired dialogue here)"
 	_script_edit.add_theme_font_size_override("font_size", 14)
 	_script_edit.add_theme_color_override("font_color", UiTheme.COL_TEXT)
 	_script_edit.add_theme_color_override("background_color", Color("#0B111C"))
 	right_vb.add_child(_script_edit)
 
 	var note_lbl: Label = Label.new()
-	note_lbl.text = "4. DIRECTOR NOTE (What's wrong / What to fix — faces, crash angle, pacing, mechanics, etc.):"
+	note_lbl.text = "4. DIRECTOR NOTE (What's wrong / What to fix - faces, crash angle, pacing, mechanics, etc.):"
 	note_lbl.add_theme_color_override("font_color", UiTheme.COL_GREEN)
 	note_lbl.add_theme_font_size_override("font_size", 13)
 	right_vb.add_child(note_lbl)
@@ -316,7 +316,7 @@ func _build_ui() -> void:
 	_note_edit.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_note_edit.custom_minimum_size = Vector2(0.0, 180.0)
 	_note_edit.wrap_mode = TextEdit.LINE_WRAPPING_BOUNDARY
-	_note_edit.placeholder_text = "Type anything here — e.g., 'Face looks weird', 'Dale shouldn't say this', 'Move button left', 'Add a pause before he answers'..."
+	_note_edit.placeholder_text = "Type anything here, e.g., 'Face looks weird', 'Dale shouldn't say this', 'Move button left', 'Add a pause before he answers'..."
 	_note_edit.add_theme_font_size_override("font_size", 14)
 	_note_edit.add_theme_color_override("font_color", UiTheme.COL_TEXT)
 	_note_edit.add_theme_color_override("background_color", Color("#0B111C"))
@@ -384,7 +384,7 @@ func _process(delta: float) -> void:
 	if not _enabled:
 		return
 	if _floating_title_btn != null:
-		_floating_title_btn.visible = (not _is_open) and (not _capturing) and (ShiftState.mode == "TITLE")
+		_floating_title_btn.visible = (not _is_open) and (not _capturing) and (ShiftState.mode in ["TITLE", "CUTSCENE", "INTRO_CRAWL"])
 	if _toast_timer > 0.0:
 		_toast_timer -= delta
 		if _toast_timer <= 0.0 and _toast_panel != null:
@@ -1014,7 +1014,7 @@ func _save_manifest_and_inbox(entries: Array) -> void:
 				parts.append(str(t))
 			tag_str = " • [" + ", ".join(parts) + "]"
 
-		md_lines.append("## `%s` [%s] — %s (`%s`)%s" % [
+		md_lines.append("## `%s` [%s], %s (`%s`)%s" % [
 			id_str,
 			status_str,
 			str(e.get("mode", "")),
