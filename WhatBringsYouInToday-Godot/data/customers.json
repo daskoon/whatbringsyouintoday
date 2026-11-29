@@ -21,7 +21,7 @@
       "correct_reply": "Portable Audio on the left, got it. If I come back with the wrong one I'm sleeping on the patio.",
       "wrong_reply": "Huh... alright, I'll wander over there and look confused until somebody in a blue shirt saves me.",
       "radio_correct_sender": "PORTABLE AUDIO",
-      "radio_correct": "Copy, Host. Half the crew is staring at their phones by the speaker wall, so I'll grab your ChatterPuck guy—right after I pitch him the Better Buy Card.",
+      "radio_correct": "Copy, Host. Half the crew is staring at their phones by the speaker wall, so I'll grab your ChatterPuck guy right after I pitch him the Better Buy Card.",
       "radio_wrong_sender": "HOME THEATER",
       "radio_wrong": "Uh, Host? Red-cap guy with a crumpled note is wandering TV alley asking for a ChatterPuck. Sending him back up front before he yells at both of us."
     },
@@ -39,9 +39,9 @@
       "correct_reply": "Okay great, I'll go stand at Store Pickup on the right and stare at the bins.",
       "wrong_reply": "Wait, really? I already paid on the Better Buy app though...",
       "radio_correct_sender": "STORE PICKUP",
-      "radio_correct": "Saw her walk past the Tech Bench waiting chairs. Order #8841 hasn't even hit the warehouse pick gun yet and our phones are ringing off the hook—wish me luck.",
+      "radio_correct": "Saw her walk past the Tech Bench waiting chairs. Order #8841 hasn't even hit the warehouse pick gun yet and our phones are ringing off the hook. Wish me luck.",
       "radio_wrong_sender": "COMPUTERS",
-      "radio_wrong": "Why'd you send a parking-lot online order back to Computers? Only six of us covering the whole floor today—pointing her back up right to Store Pickup."
+      "radio_wrong": "Why'd you send a parking-lot online order back to Computers? Only six of us covering the whole floor today. Pointing her back up right to Store Pickup."
     },
     {
       "id": "oval_hole_cable",
@@ -59,7 +59,7 @@
       "radio_correct_sender": "COMPUTERS",
       "radio_correct": "Got eyes on the suit with the Dull laptop. Walking him to the USB-C adapters right after I dodge two kids sprinting laps around the tablet table.",
       "radio_wrong_sender": "STORE PICKUP",
-      "radio_wrong": "Host, suit guy with a Dull laptop is cutting the Pickup line asking for a hotel TV dongle. Send laptop cables left to Computers—we're slammed up here."
+      "radio_wrong": "Host, suit guy with a Dull laptop is cutting the Pickup line asking for a hotel TV dongle. Send laptop cables left to Computers. We're slammed up here."
     },
     {
       "id": "tin_can_tv",
@@ -93,7 +93,7 @@
       "correct_reply": "Oh thank goodness. I'll carry it very gently over to the Tech Bench counter on the right.",
       "wrong_reply": "Are you sure? It's making a weird creaking noise and people are staring...",
       "radio_correct_sender": "TECH BENCH",
-      "radio_correct": "Only two of us behind the counter and twelve people glaring from the waiting chairs on the right—tell her not to squeeze the PearBook battery!",
+      "radio_correct": "Only two of us behind the counter and twelve people glaring from the waiting chairs on the right. Tell her not to squeeze the PearBook battery!",
       "radio_wrong_sender": "MOD",
       "radio_wrong": "Host, did you just send a swollen PearBook battery onto the sales floor?! Route repair hazards straight right to Tech Bench!"
     },
@@ -130,7 +130,7 @@
       "radio_correct_sender": "STORE PICKUP",
       "radio_correct": "Ugh, handheld didn't even chime for Spot #2. Send her right to Store Pickup, I see her marching over.",
       "radio_wrong_sender": "MOD",
-      "radio_wrong": "Host! Curbside walk-ins go straight right to Store Pickup — don't send an already-mad pickup guest into the aisles!"
+      "radio_wrong": "Host! Curbside walk-ins go straight right to Store Pickup. Don't send an already-mad pickup guest into the aisles!"
     },
     {
       "id": "just_looking_earbuds_browser",
@@ -139,7 +139,7 @@
       "floor_sprite": "res://assets/sprites/customer_cap.png",
       "voice": "shopper_mid",
       "type": "no_route_browse",
-      "greeting": "Nah man, I'm good — just looking around.",
+      "greeting": "Nah man, I'm good. Just looking around.",
       "browse_button_label": "Say: \"No problem, holler if you need anything!\"",
       "radio_after_browse_sender": "MOD",
       "radio_after_browse": "Host, that guy in the jacket brushed past you saying 'just looking' and walked straight up to an advisor in Computers. Make sure we're qualifying traffic up there."
@@ -150,7 +150,7 @@
       "sprite": "res://assets/podium/customers/tutorial_ink_guy.png",
       "floor_sprite": "res://assets/sprites/customer_cap.png",
       "voice": "shopper_mid",
-      "greeting": "My six-year-old spiked our PearPad onto the kitchen tile. I booked a 7:20 protection-plan claim online — where do I sign in?",
+      "greeting": "My six-year-old spiked our PearPad onto the kitchen tile. I booked a 7:20 protection-plan claim online. Where do I sign in?",
       "correct_department": "Tech Bench",
       "fetch_item": "PearPad Claim Check-In",
       "fetch_room": "store_pickup",
@@ -159,7 +159,7 @@
       "radio_correct_sender": "TECH BENCH",
       "radio_correct": "Copy, send the PearPad check-in right. Tell him grab chair eleven, both of us are elbow-deep in data transfers.",
       "radio_wrong_sender": "COMPUTERS",
-      "radio_wrong": "Host, protection-plan check-ins have to go right to Tech Bench — Sales can't process broken-screen claims."
+      "radio_wrong": "Host, protection-plan check-ins have to go right to Tech Bench. Sales can't process broken-screen claims."
     },
     {
       "id": "streaming_stick_senior",
@@ -171,7 +171,7 @@
       "correct_department": "Home Theater",
       "fetch_item": "4K Streaming Stick",
       "fetch_room": "home_theater",
-      "correct_reply": "Home Theater straight back — thank you, young man!",
+      "correct_reply": "Home Theater straight back. Thank you, young man!",
       "wrong_reply": "Oh dear, alright, we'll go ask over there.",
       "radio_correct_sender": "HOME THEATER",
       "radio_correct": "Copy Host, streaming sticks are stacked on the endcap in Home Theater. Sending someone over as soon as they get off their phone.",
@@ -188,10 +188,10 @@
       "correct_department": "Portable Audio",
       "fetch_item": "4-Gauge Amp Wiring Kit",
       "fetch_room": "portable_audio",
-      "correct_reply": "Left side back wall in Portable Audio — sick, appreciate you.",
+      "correct_reply": "Left side back wall in Portable Audio. Sick, appreciate you.",
       "wrong_reply": "Wait, car audio's over there? Alright.",
       "radio_correct_sender": "PORTABLE AUDIO",
-      "radio_correct": "Got him — 4-gauge kits are bottom shelf Aisle 11 under the Trailblazer decks.",
+      "radio_correct": "Got him. 4-gauge kits are bottom shelf Aisle 11 under the Trailblazer decks.",
       "radio_wrong_sender": "TECH BENCH",
       "radio_wrong": "Host, kid with subwoofers just asked Tech Bench for trunk wiring. Car audio parts live left in Portable Audio!"
     },
@@ -201,11 +201,11 @@
       "sprite": "res://assets/podium/customers/panicked_aunt.png",
       "floor_sprite": "res://assets/sprites/customer_pink.png",
       "voice": "shopper_high",
-      "greeting": "Hi! My H-Pee Wi-Fi printer refuses to stay on the Wi-Fi, so I give up — I just want the old-fashioned square-end printer cord to plug it straight into my laptop.",
+      "greeting": "Hi! My H-Pee Wi-Fi printer refuses to stay on the Wi-Fi, so I give up. I just want the old-fashioned square-end printer cord to plug it straight into my laptop.",
       "correct_department": "Computers",
       "fetch_item": "USB-A to USB-B Printer Cable",
       "fetch_room": "computers",
-      "correct_reply": "Aisle 5 in Computers — honestly a six-foot cord beats fighting that app any day. Thanks!",
+      "correct_reply": "Aisle 5 in Computers. Honestly a six-foot cord beats fighting that app any day. Thanks!",
       "wrong_reply": "Hmm, I thought printers were with the computers...",
       "radio_correct_sender": "COMPUTERS",
       "radio_correct": "USB-B printer cables are Aisle 5 right beside the ink wall. Copy that, Host.",
@@ -222,10 +222,10 @@
       "correct_department": "Tech Bench",
       "fetch_item": "Emergency Drive Diagnostics",
       "fetch_room": "store_pickup",
-      "correct_reply": "Tech Bench on the right — praying they can pull the RAW files. Thanks.",
+      "correct_reply": "Tech Bench on the right. Praying they can pull the RAW files. Thanks.",
       "wrong_reply": "No, I don't need a new drive yet, I need data recovery!",
       "radio_correct_sender": "TECH BENCH",
-      "radio_correct": "Oof, clicking platter drive. Send him right to Tech Bench — we'll squeeze him in between appointments.",
+      "radio_correct": "Oof, clicking platter drive. Send him right to Tech Bench, we'll squeeze him in between appointments.",
       "radio_wrong_sender": "COMPUTERS",
       "radio_wrong": "Host, clicking hard drive needs clean-bench recovery at Tech Bench on the right, not the sales floor!"
     },
@@ -239,7 +239,7 @@
       "correct_department": "Portable Audio",
       "fetch_item": "QuietWave ANC Headphones",
       "fetch_room": "portable_audio",
-      "correct_reply": "Left to Portable Audio — lifesaver, thank you!",
+      "correct_reply": "Left to Portable Audio. Lifesaver, thank you!",
       "wrong_reply": "Over there for headphones? Okay...",
       "radio_correct_sender": "PORTABLE AUDIO",
       "radio_correct": "Copy Host, over-ear ANC demo wall is Aisle 9 in Portable Audio. Walking over with the spider-wrap magnet.",
@@ -256,12 +256,12 @@
       "correct_department": "Home Theater",
       "fetch_item": "75-inch Sunsung Spec Sheet",
       "fetch_room": "home_theater",
-      "correct_reply": "Back wall in Home Theater — time to settle a bet. Appreciate it!",
+      "correct_reply": "Back wall in Home Theater. Time to settle a bet. Appreciate it!",
       "wrong_reply": "Wait, aren't the big TVs on the back wall?",
       "radio_correct_sender": "HOME THEATER",
       "radio_correct": "Oh boy, another above-the-fireplace 75-inch. Send 'em back to Home Theater, I've got the Better Buy Card clipboard ready.",
       "radio_wrong_sender": "COMPUTERS",
-      "radio_wrong": "Host, those are 27-inch monitors over here—75-inch TVs are straight back in Home Theater!"
+      "radio_wrong": "Host, those are 27-inch monitors over here. 75-inch TVs are straight back in Home Theater!"
     },
     {
       "id": "just_looking_kill_time",
@@ -270,7 +270,7 @@
       "floor_sprite": "res://assets/sprites/customer_suit.png",
       "voice": "shopper_low",
       "type": "no_route_browse",
-      "greeting": "Just killing twenty minutes while the tire shop next door rotates my tires — just browsing!",
+      "greeting": "Just killing twenty minutes while the tire shop next door rotates my tires. Just browsing!",
       "browse_button_label": "Say: \"Take your time, holler if you need a hand!\""
     },
     {
@@ -279,16 +279,16 @@
       "sprite": "res://assets/podium/customers/basement_dad.png",
       "floor_sprite": "res://assets/sprites/customer_cap.png",
       "voice": "shopper_low",
-      "greeting": "Got the barcode on my phone for a 65-inch ship-to-store order — backed my pickup near the doors. Do I check in at the counter first?",
+      "greeting": "Got the barcode on my phone for a 65-inch ship-to-store order, backed my pickup near the doors. Do I check in at the counter first?",
       "correct_department": "Store Pickup",
       "fetch_item": "65-inch Ship-to-Store Order",
       "fetch_room": "store_pickup",
       "correct_reply": "Store Pickup on the right first, then warehouse load-out. Got it, thanks!",
-      "wrong_reply": "Wait, I already bought it online last week—I just need my order scanned!",
+      "wrong_reply": "Wait, I already bought it online last week. I just need my order scanned!",
       "radio_correct_sender": "STORE PICKUP",
       "radio_correct": "Copy Host, have him scan his barcode at Store Pickup first and Warehouse will wheel the 65-inch out on a flatbed.",
       "radio_wrong_sender": "HOME THEATER",
-      "radio_wrong": "Host, paid online TV orders check in at Store Pickup on the right — we can't release warehouse tags from the floor!"
+      "radio_wrong": "Host, paid online TV orders check in at Store Pickup on the right. We can't release warehouse tags from the floor!"
     },
     {
       "id": "gaming_ram_upgrade",
@@ -300,12 +300,12 @@
       "correct_department": "Computers",
       "fetch_item": "32GB DDR5 RAM Kit",
       "fetch_room": "computers",
-      "correct_reply": "Computers, PC components case — bet, thanks!",
+      "correct_reply": "Computers, PC components case. Bet, thanks!",
       "wrong_reply": "Uh, pretty sure thermal paste isn't over there, man...",
       "radio_correct_sender": "COMPUTERS",
       "radio_correct": "Copy, PC components cage on Aisle 2 in Computers. Walking over with the lockbox keys.",
       "radio_wrong_sender": "PORTABLE AUDIO",
-      "radio_wrong": "Host, DDR5 RAM is over in Computers Aisle 2 — sending the kid left!"
+      "radio_wrong": "Host, DDR5 RAM is over in Computers Aisle 2. Sending the kid left!"
     },
     {
       "id": "virus_popup_scam_senior",
@@ -320,7 +320,7 @@
       "correct_reply": "Oh thank heaven I didn't buy the gift cards! Heading right to Tech Bench now.",
       "wrong_reply": "Please, I don't want to buy a new computer, I just want that siren off my screen!",
       "radio_correct_sender": "TECH BENCH",
-      "radio_correct": "Good save, Host — classic browser scareware popup. Send him right to Tech Bench, we'll clear it in two minutes so nobody scams him.",
+      "radio_correct": "Good save, Host. Classic browser scareware popup. Send him right to Tech Bench, we'll clear it in two minutes so nobody scams him.",
       "radio_wrong_sender": "MOD",
       "radio_wrong": "Host, scam-popup cleanups go straight right to Tech Bench!"
     },
@@ -334,10 +334,10 @@
       "correct_department": "Portable Audio",
       "fetch_item": "RuggedBoom Waterproof Speaker",
       "fetch_room": "portable_audio",
-      "correct_reply": "Portable Audio on the left — awesome, appreciate it.",
+      "correct_reply": "Portable Audio on the left. Awesome, appreciate it.",
       "wrong_reply": "Over there for portable speakers? Alright...",
       "radio_correct_sender": "PORTABLE AUDIO",
-      "radio_correct": "RuggedBoom speakers are Aisle 10 left side — copy that, Host!",
+      "radio_correct": "RuggedBoom speakers are Aisle 10 left side. Copy that, Host!",
       "radio_wrong_sender": "HOME THEATER",
       "radio_wrong": "Host, portable waterproof speakers are Aisle 10 in Portable Audio, not wired home receivers!"
     },
@@ -347,14 +347,14 @@
       "sprite": "res://assets/podium/customers/tutorial_hard_drive.png",
       "floor_sprite": "res://assets/sprites/customer_pink.png",
       "voice": "shopper_high",
-      "greeting": "Hi! Our golden retriever ate the remote for our Sunsung TV — tooth marks right through the power button. Do you sell universal remotes that already work out of the box?",
+      "greeting": "Hi! Our golden retriever ate the remote for our Sunsung TV, tooth marks right through the power button. Do you sell universal remotes that already work out of the box?",
       "correct_department": "Home Theater",
       "fetch_item": "Sunsung Replacement Remote",
       "fetch_room": "home_theater",
-      "correct_reply": "Home Theater accessories aisle — thank you so much!",
+      "correct_reply": "Home Theater accessories aisle. Thank you so much!",
       "wrong_reply": "Oh, I figured TV remotes were back with the TVs...",
       "radio_correct_sender": "HOME THEATER",
-      "radio_correct": "Replacement Sunsung remotes are Aisle 7 in Home Theater — tell her hide this one from the dog!",
+      "radio_correct": "Replacement Sunsung remotes are Aisle 7 in Home Theater. Tell her to hide this one from the dog!",
       "radio_wrong_sender": "STORE PICKUP",
       "radio_wrong": "Host, replacement TV remotes are on the pegs back in Home Theater!"
     },
@@ -364,11 +364,11 @@
       "sprite": "res://assets/podium/customers/frustrated_pickup_regular.png",
       "floor_sprite": "res://assets/sprites/customer_suit.png",
       "voice": "shopper_mid",
-      "greeting": "Hey, my wife forwarded me the pickup barcode for a toaster oven — pretty sure she picked Oak Ridge Pike, can someone at the counter look up her phone number?",
+      "greeting": "Hey, my wife forwarded me the pickup barcode for a toaster oven. Pretty sure she picked Oak Ridge Pike, can someone at the counter look up her phone number?",
       "correct_department": "Store Pickup",
       "fetch_item": "Order Lookup by Phone",
       "fetch_room": "store_pickup",
-      "correct_reply": "Right over to Store Pickup — fingers crossed she didn't order it across town. Thanks!",
+      "correct_reply": "Right over to Store Pickup. Fingers crossed she didn't order it across town. Thanks!",
       "wrong_reply": "Wait, shouldn't I check the order at the pickup desk first?",
       "radio_correct_sender": "STORE PICKUP",
       "radio_correct": "Ten bucks says his wife accidentally set pickup to Store #0189 across town, happens ten times a day. Send him over!",
@@ -381,16 +381,16 @@
       "sprite": "res://assets/podium/customers/tutorial_browser.png",
       "floor_sprite": "res://assets/sprites/customer_pink.png",
       "voice": "shopper_high",
-      "greeting": "Left my laptop power brick in the library and my battery's at four percent with a paper due at midnight — where are universal 65-watt laptop chargers?",
+      "greeting": "Left my laptop power brick in the library and my battery's at four percent with a paper due at midnight! Where are universal 65-watt laptop chargers?",
       "correct_department": "Computers",
       "fetch_item": "65W Universal Laptop Charger",
       "fetch_room": "computers",
-      "correct_reply": "Aisle 3 in Computers — running, thank you!!",
+      "correct_reply": "Aisle 3 in Computers. Running, thank you!!",
       "wrong_reply": "Wait, laptop chargers aren't in Computers?!",
       "radio_correct_sender": "COMPUTERS",
-      "radio_correct": "Universal 65W bricks are Aisle 3 bottom peg in Computers — got eyes on them!",
+      "radio_correct": "Universal 65W bricks are Aisle 3 bottom peg in Computers. Got eyes on them!",
       "radio_wrong_sender": "TECH BENCH",
-      "radio_wrong": "Host, retail universal power bricks are out on Aisle 3 in Computers — Tech Bench doesn't sell boxed chargers!"
+      "radio_wrong": "Host, retail universal power bricks are out on Aisle 3 in Computers. Tech Bench doesn't sell boxed chargers!"
     },
     {
       "id": "aux_cassette_adapter",
@@ -398,11 +398,11 @@
       "sprite": "res://assets/podium/customers/tutorial_ink_guy.png",
       "floor_sprite": "res://assets/sprites/customer_cap.png",
       "voice": "shopper_mid",
-      "greeting": "Weird question, man — do you still carry those Bluetooth FM transmitters that plug into a car cigarette lighter? Driving an '04 sedan with zero aux jack.",
+      "greeting": "Weird question, man: do you still carry those Bluetooth FM transmitters that plug into a car cigarette lighter? Driving an '04 sedan with zero aux jack.",
       "correct_department": "Portable Audio",
       "fetch_item": "Bluetooth FM Car Transmitter",
       "fetch_room": "portable_audio",
-      "correct_reply": "Left side in Portable Audio, Aisle 11 — heck yeah, thanks!",
+      "correct_reply": "Left side in Portable Audio, Aisle 11. Heck yeah, thanks!",
       "wrong_reply": "Huh, alright, I'll check over there.",
       "radio_correct_sender": "PORTABLE AUDIO",
       "radio_correct": "Yep, Bluetooth cigarette-lighter transmitters are still hanging on Aisle 11 in Portable Audio!",

@@ -1,10 +1,10 @@
 extends Control
 
 ## 16-Bit Narrative Cutscene Runner for "What Brings You In Today?" (Godot 4.5.1)
-## - Crisp 480x270 pixel-art stage (TEXTURE_FILTER_NEAREST) fitted across 1280x656
+## - Full-bleed 1280x720 cinema stage (480x270 pixel art scaled cleanly 8/3 with TEXTURE_FILTER_NEAREST, zero game HUD)
 ## - Smooth camera zoom/pan tweens (e.g., slow_zoom_out_from_van_hood: 1.45x -> 1.0x over 3.5s)
-## - 5 FPS 4-frame AtlasTexture smoke loop + 0.6s blinking hazard glow synced to sfx_hazard_blink
-## - Scene 0.2 interactive BlueBox Career Portal [APPLY NOW] beat + inbox notification
+## - Scene 0.1 exterior crash -> van door opening -> 1st-person interior cab + approaching red/blue police lights in rearview mirror
+## - Scene 0.2 interactive 4-listing BlueBox Career Portal (inspect filled/frozen/closed jobs -> unlock Front Door Host apply)
 ## - Scene 0.3 animated UI Rule Callout Cards + 2-option flavor dialogue choice
 ## - Reusable JRPG DialogueBox (512x640 busts, typewriter blips, inner-thought mode) + [SKIP SCENE >>]
 
@@ -13,12 +13,13 @@ signal scene_finished(scene_id: String, next_scene_id: String, was_skipped: bool
 const DialogueBoxScript: Script = preload("res://scripts/dialogue_box.gd")
 
 const STAGE_W: float = 1280.0
-const STAGE_H: float = 656.0
-const PLATE_DISPLAY_W: float = 1168.0
-const PLATE_DISPLAY_H: float = 657.0
+const STAGE_H: float = 720.0
+const PLATE_DISPLAY_W: float = 1280.0
+const PLATE_DISPLAY_H: float = 720.0
 const NATIVE_W: int = 480
 const NATIVE_H: int = 270
 const SMOKE_FPS: float = 5.0
+const POLICE_STROBE_INTERVAL: float = 0.26
 
 var _current_scene_id: String = ""
 var _next_scene_id: String = ""
@@ -30,7 +31,7 @@ var _waiting_portal_apply: bool = false
 var _waiting_choice: bool = false
 var _apply_sequence_busy: bool = false
 
-# Animation & hazard timers
+# Animation, hazard & rearview police strobe timers
 var _smoke_atlas: AtlasTexture
 var _smoke_sheet_tex: Texture2D
 var _smoke_frame_count: int = 4
@@ -44,6 +45,11 @@ var _hazard_interval: float = 0.6
 var _hazard_accum: float = 0.0
 var _hazard_lit: bool = false
 
+var _police_flash_enabled: bool = false
+var _police_accum: float = 0.0
+var _police_elapsed: float = 0.0
+var _police_red_turn: bool = true
+
 var _camera_tween: Tween
 var _callout_tween: Tween
 var _fallback_cache: Dictionary = {}
@@ -55,11 +61,26 @@ var _bg_rect: TextureRect
 var _smoke_rect: TextureRect
 var _fg_rect: TextureRect
 var _hazards_rect: TextureRect
+var _police_red_rect: TextureRect
+var _police_blue_rect: TextureRect
 
-# Portal interactive layer (Scene 0.2)
+# Portal interactive 4-job board (Scene 0.2)
+var _portal_jobs: Array = []
+var _portal_checked_ids: Dictionary = {}
+var _selected_portal_job_idx: int = -1
 var _portal_holder: Control
 var _portal_card: PanelContainer
-var _portal_tex_rect: TextureRect
+var _portal_header_lbl: Label
+var _portal_list_box: VBoxContainer
+var _portal_rows_vbox: VBoxContainer
+var _portal_footer_lbl: Label
+var _portal_detail_box: VBoxContainer
+var _portal_detail_title: Label
+var _portal_detail_meta: Label
+var _portal_detail_status_panel: PanelContainer
+var _portal_detail_status_lbl: Label
+var _portal_detail_summary: Label
+var _btn_portal_back: Button
 var _btn_portal_apply: Button
 var _invite_banner_panel: PanelContainer
 var _invite_banner_label: Label
@@ -72,9 +93,7 @@ var _callout_badge_lbl: Label
 var _callout_title_lbl: Label
 var _callout_body_lbl: Label
 
-# Top chrome + bottom JRPG DialogueBox + click catcher + fade curtain
-var _scene_badge_panel: PanelContainer
-var _scene_badge_label: Label
+# Top-right [SKIP SCENE >>] + bottom JRPG DialogueBox + click catcher + fade curtain
 var _btn_skip_scene: Button
 var _click_catcher: Control
 var _dialogue_box: Control
@@ -100,9 +119,9 @@ func _build_ui() -> void:
 	backdrop.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(backdrop)
 
-	# Centered 16:9 clipped pixel plate frame (1168 x 657 inside 1280 x 656)
+	# Full 16:9 pixel plate frame (1280 x 720)
 	_plate_frame = Control.new()
-	_plate_frame.position = Vector2((STAGE_W - PLATE_DISPLAY_W) * 0.5, 0.0)
+	_plate_frame.position = Vector2.ZERO
 	_plate_frame.size = Vector2(PLATE_DISPLAY_W, PLATE_DISPLAY_H)
 	_plate_frame.clip_contents = true
 	_plate_frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -133,11 +152,19 @@ func _build_ui() -> void:
 	_hazards_rect.visible = false
 	_camera_rig.add_child(_hazards_rect)
 
+	_police_red_rect = _make_pixel_layer()
+	_police_red_rect.visible = false
+	_camera_rig.add_child(_police_red_rect)
+
+	_police_blue_rect = _make_pixel_layer()
+	_police_blue_rect.visible = false
+	_camera_rig.add_child(_police_blue_rect)
+
 	# Subtle bottom vignette so JRPG busts and dialogue pop cleanly over bright office plates
 	var bottom_vignette: ColorRect = ColorRect.new()
 	bottom_vignette.color = Color(0.03, 0.05, 0.09, 0.36)
-	bottom_vignette.position = Vector2(0.0, STAGE_H - 236.0)
-	bottom_vignette.size = Vector2(STAGE_W, 236.0)
+	bottom_vignette.position = Vector2(0.0, STAGE_H - 242.0)
+	bottom_vignette.size = Vector2(STAGE_W, 242.0)
 	bottom_vignette.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(bottom_vignette)
 
@@ -149,57 +176,120 @@ func _build_ui() -> void:
 	_click_catcher.gui_input.connect(_on_stage_gui_input)
 	add_child(_click_catcher)
 
-	# --- SCENE 0.2: BLUEBOX CAREER PORTAL OVERLAY ---
+	# --- SCENE 0.2: INTERACTIVE 4-LISTING BLUEBOX CAREER PORTAL OVERLAY ---
 	_portal_holder = Control.new()
-	_portal_holder.position = Vector2(0.0, 48.0)
-	_portal_holder.size = Vector2(STAGE_W, 388.0)
+	_portal_holder.position = Vector2(0.0, 56.0)
+	_portal_holder.size = Vector2(STAGE_W, 434.0)
 	_portal_holder.visible = false
 	_portal_holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_portal_holder)
 
 	_portal_card = PanelContainer.new()
-	_portal_card.position = Vector2(STAGE_W * 0.5 - 336.0, 4.0)
-	_portal_card.size = Vector2(672.0, 344.0)
-	_portal_card.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	UiTheme.style_panel(_portal_card, Color(0.07, 0.11, 0.19, 0.96), UiTheme.COL_BLUE, 3, 8)
+	_portal_card.position = Vector2(STAGE_W * 0.5 - 390.0, 0.0)
+	_portal_card.size = Vector2(780.0, 422.0)
+	_portal_card.mouse_filter = Control.MOUSE_FILTER_STOP
+	UiTheme.style_panel(_portal_card, Color(0.06, 0.10, 0.18, 0.97), UiTheme.COL_BLUE, 3, 12)
 	_portal_holder.add_child(_portal_card)
 
-	var portal_vbox: VBoxContainer = VBoxContainer.new()
-	portal_vbox.add_theme_constant_override("separation", 8)
-	portal_vbox.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_portal_card.add_child(portal_vbox)
+	var portal_root_vb: VBoxContainer = VBoxContainer.new()
+	portal_root_vb.add_theme_constant_override("separation", 8)
+	_portal_card.add_child(portal_root_vb)
 
-	_portal_tex_rect = TextureRect.new()
-	_portal_tex_rect.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_portal_tex_rect.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	_portal_tex_rect.custom_minimum_size = Vector2(640.0, 250.0)
-	_portal_tex_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	_portal_tex_rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	_portal_tex_rect.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	_portal_tex_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	portal_vbox.add_child(_portal_tex_rect)
+	var portal_topbar: PanelContainer = PanelContainer.new()
+	UiTheme.style_panel(portal_topbar, Color("#16396B"), UiTheme.COL_YELLOW, 2, 8)
+	portal_root_vb.add_child(portal_topbar)
+
+	_portal_header_lbl = Label.new()
+	_portal_header_lbl.text = "BLUEBOX INTERNAL CAREER PORTAL  |  STORE #0412 (OAK RIDGE PIKE)  |  NON-DRIVING ROLES"
+	_portal_header_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_portal_header_lbl.add_theme_color_override("font_color", UiTheme.COL_YELLOW)
+	_portal_header_lbl.add_theme_font_size_override("font_size", 13)
+	portal_topbar.add_child(_portal_header_lbl)
+
+	# Subview A: 4-Job Listings Board
+	_portal_list_box = VBoxContainer.new()
+	_portal_list_box.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_portal_list_box.add_theme_constant_override("separation", 6)
+	portal_root_vb.add_child(_portal_list_box)
+
+	_portal_rows_vbox = VBoxContainer.new()
+	_portal_rows_vbox.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_portal_rows_vbox.add_theme_constant_override("separation", 6)
+	_portal_list_box.add_child(_portal_rows_vbox)
+
+	_portal_footer_lbl = Label.new()
+	_portal_footer_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_portal_footer_lbl.add_theme_color_override("font_color", UiTheme.COL_MUTED)
+	_portal_footer_lbl.add_theme_font_size_override("font_size", 12)
+	_portal_list_box.add_child(_portal_footer_lbl)
+
+	# Subview B: Individual Job Detail Card
+	_portal_detail_box = VBoxContainer.new()
+	_portal_detail_box.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_portal_detail_box.add_theme_constant_override("separation", 10)
+	_portal_detail_box.visible = false
+	portal_root_vb.add_child(_portal_detail_box)
+
+	_portal_detail_title = Label.new()
+	_portal_detail_title.add_theme_color_override("font_color", UiTheme.COL_YELLOW)
+	_portal_detail_title.add_theme_font_size_override("font_size", 20)
+	_portal_detail_box.add_child(_portal_detail_title)
+
+	_portal_detail_meta = Label.new()
+	_portal_detail_meta.add_theme_color_override("font_color", UiTheme.COL_MUTED)
+	_portal_detail_meta.add_theme_font_size_override("font_size", 13)
+	_portal_detail_box.add_child(_portal_detail_meta)
+
+	_portal_detail_status_panel = PanelContainer.new()
+	UiTheme.style_panel(_portal_detail_status_panel, Color("#3A1820"), UiTheme.COL_RED, 2, 8)
+	_portal_detail_box.add_child(_portal_detail_status_panel)
+
+	_portal_detail_status_lbl = Label.new()
+	_portal_detail_status_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_portal_detail_status_lbl.add_theme_color_override("font_color", UiTheme.COL_YELLOW)
+	_portal_detail_status_lbl.add_theme_font_size_override("font_size", 14)
+	_portal_detail_status_panel.add_child(_portal_detail_status_lbl)
+
+	_portal_detail_summary = Label.new()
+	_portal_detail_summary.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_portal_detail_summary.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_portal_detail_summary.add_theme_color_override("font_color", UiTheme.COL_TEXT)
+	_portal_detail_summary.add_theme_font_size_override("font_size", 14)
+	_portal_detail_box.add_child(_portal_detail_summary)
+
+	var detail_btn_row: HBoxContainer = HBoxContainer.new()
+	detail_btn_row.add_theme_constant_override("separation", 10)
+	_portal_detail_box.add_child(detail_btn_row)
+
+	_btn_portal_back = Button.new()
+	_btn_portal_back.text = "[< Back to Job Listings]"
+	_btn_portal_back.custom_minimum_size = Vector2(210.0, 46.0)
+	UiTheme.style_button(_btn_portal_back, Color("#1F2B40"), UiTheme.COL_TEXT, 14)
+	_btn_portal_back.pressed.connect(_on_portal_back_pressed)
+	detail_btn_row.add_child(_btn_portal_back)
 
 	_btn_portal_apply = Button.new()
-	_btn_portal_apply.text = "[APPLY NOW: Front Door Host — Store #0412]"
-	_btn_portal_apply.custom_minimum_size = Vector2(0.0, 50.0)
+	_btn_portal_apply.text = "[Apply Now: Front Door Host - Store #0412]"
+	_btn_portal_apply.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_btn_portal_apply.custom_minimum_size = Vector2(0.0, 46.0)
 	_btn_portal_apply.visible = false
-	UiTheme.style_button(_btn_portal_apply, UiTheme.COL_BLUE, UiTheme.COL_YELLOW, 16)
+	UiTheme.style_button(_btn_portal_apply, UiTheme.COL_BLUE, UiTheme.COL_YELLOW, 15)
 	_btn_portal_apply.focus_mode = Control.FOCUS_ALL
 	_btn_portal_apply.pressed.connect(_on_portal_apply_pressed)
-	portal_vbox.add_child(_btn_portal_apply)
+	detail_btn_row.add_child(_btn_portal_apply)
 
 	_invite_banner_panel = PanelContainer.new()
-	_invite_banner_panel.custom_minimum_size = Vector2(0.0, 44.0)
+	_invite_banner_panel.custom_minimum_size = Vector2(0.0, 42.0)
 	_invite_banner_panel.visible = false
 	_invite_banner_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	UiTheme.style_panel(_invite_banner_panel, Color(0.09, 0.25, 0.17, 0.98), UiTheme.COL_GREEN, 3, 8)
-	portal_vbox.add_child(_invite_banner_panel)
+	portal_root_vb.add_child(_invite_banner_panel)
 
 	_invite_banner_label = Label.new()
 	_invite_banner_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_invite_banner_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_invite_banner_label.add_theme_color_override("font_color", UiTheme.COL_YELLOW)
-	_invite_banner_label.add_theme_font_size_override("font_size", 14)
+	_invite_banner_label.add_theme_font_size_override("font_size", 13)
 	_invite_banner_panel.add_child(_invite_banner_label)
 
 	# --- SCENE 0.1: PHONE CALL PILL ---
@@ -219,8 +309,8 @@ func _build_ui() -> void:
 
 	# --- SCENE 0.3: UI RULE CALLOUT CARD ---
 	_callout_card = PanelContainer.new()
-	_callout_card.position = Vector2(64.0, 66.0)
-	_callout_card.size = Vector2(580.0, 142.0)
+	_callout_card.position = Vector2(64.0, 68.0)
+	_callout_card.size = Vector2(580.0, 146.0)
 	_callout_card.visible = false
 	_callout_card.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	UiTheme.style_panel(_callout_card, Color(0.08, 0.12, 0.21, 0.95), UiTheme.COL_YELLOW, 3, 12)
@@ -258,23 +348,11 @@ func _build_ui() -> void:
 	_callout_body_lbl.add_theme_font_size_override("font_size", 13)
 	callout_vb.add_child(_callout_body_lbl)
 
-	# --- TOP-LEFT SCENE/DATE BADGE & TOP-RIGHT [SKIP SCENE >>] ---
-	_scene_badge_panel = PanelContainer.new()
-	_scene_badge_panel.position = Vector2(18.0, 12.0)
-	_scene_badge_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	UiTheme.style_panel(_scene_badge_panel, Color(0.06, 0.09, 0.15, 0.90), UiTheme.COL_BLUE, 2, 8)
-	add_child(_scene_badge_panel)
-
-	_scene_badge_label = Label.new()
-	_scene_badge_label.text = "PROLOGUE"
-	_scene_badge_label.add_theme_color_override("font_color", UiTheme.COL_YELLOW)
-	_scene_badge_label.add_theme_font_size_override("font_size", 13)
-	_scene_badge_panel.add_child(_scene_badge_label)
-
+	# --- TOP-RIGHT [SKIP SCENE >>] (leaves x=1112..1266 clear for NOTE / EDIT [F9]!) ---
 	_btn_skip_scene = Button.new()
 	_btn_skip_scene.text = "[SKIP SCENE >>]"
-	_btn_skip_scene.position = Vector2(STAGE_W - 178.0, 12.0)
-	_btn_skip_scene.custom_minimum_size = Vector2(160.0, 38.0)
+	_btn_skip_scene.position = Vector2(938.0, 14.0)
+	_btn_skip_scene.custom_minimum_size = Vector2(162.0, 38.0)
 	UiTheme.style_button(_btn_skip_scene, Color(0.14, 0.18, 0.28, 0.92), UiTheme.COL_YELLOW, 13)
 	_btn_skip_scene.pressed.connect(skip_current_scene)
 	add_child(_btn_skip_scene)
@@ -284,11 +362,11 @@ func _build_ui() -> void:
 	_dialogue_box.visible = false
 	_dialogue_box.typing_finished.connect(_on_dialogue_typing_finished)
 	add_child(_dialogue_box)
-	_dialogue_box.pin_bottom(56.0, STAGE_H - 14.0, STAGE_W - 112.0, 178.0)
+	_dialogue_box.pin_bottom(56.0, STAGE_H - 16.0, STAGE_W - 112.0, 182.0)
 
 	_btn_continue_hint = Button.new()
 	_btn_continue_hint.text = "Continue  [Space / Click]  ▸"
-	_btn_continue_hint.position = Vector2(STAGE_W - 318.0, STAGE_H - 56.0)
+	_btn_continue_hint.position = Vector2(STAGE_W - 318.0, STAGE_H - 58.0)
 	_btn_continue_hint.custom_minimum_size = Vector2(242.0, 34.0)
 	_btn_continue_hint.visible = false
 	UiTheme.style_button(_btn_continue_hint, Color(0.13, 0.21, 0.36, 0.95), UiTheme.COL_YELLOW, 13)
@@ -340,8 +418,10 @@ func play_scene_dict(sdata: Dictionary) -> void:
 	_waiting_choice = false
 	_apply_sequence_busy = false
 
-	# Reset optional UI overlays
+	# Reset optional UI & strobe overlays
 	_portal_holder.visible = false
+	_portal_list_box.visible = true
+	_portal_detail_box.visible = false
 	_btn_portal_apply.visible = false
 	_invite_banner_panel.visible = false
 	_phone_pill.visible = false
@@ -349,8 +429,16 @@ func play_scene_dict(sdata: Dictionary) -> void:
 	_btn_continue_hint.visible = false
 	_dialogue_box.clear_actions()
 
-	var badge_str: String = str(sdata.get("date_badge", sdata.get("title", "CUTSCENE")))
-	_scene_badge_label.text = badge_str
+	_police_flash_enabled = false
+	_police_accum = 0.0
+	_police_elapsed = 0.0
+	_police_red_turn = true
+	_police_red_rect.visible = false
+	_police_blue_rect.visible = false
+
+	_portal_jobs = sdata.get("portal_jobs", []) if sdata.get("portal_jobs") is Array else []
+	_portal_checked_ids.clear()
+	_selected_portal_job_idx = -1
 
 	# Configure visual plates + procedural fallbacks so runtime NEVER sees null textures
 	var assets: Dictionary = sdata.get("assets", {}) if sdata.get("assets") is Dictionary else {}
@@ -398,13 +486,11 @@ func play_scene_dict(sdata: Dictionary) -> void:
 		_hazard_enabled = false
 		_hazards_rect.visible = false
 
-	# Career portal texture (Scene 0.2)
-	var portal_path: String = str(assets.get("portal_overlay", ""))
-	if not portal_path.is_empty():
-		var ptex: Texture2D = ShiftState.safe_load_texture(portal_path)
-		if ptex == null:
-			ptex = _get_plate_fallback_texture("portal_ui")
-		_portal_tex_rect.texture = ptex
+	# Preload rearview mirror police strobe overlays if configured (Scene 0.1)
+	var pred_path: String = str(assets.get("police_flash_red", ""))
+	var pblue_path: String = str(assets.get("police_flash_blue", ""))
+	_police_red_rect.texture = ShiftState.safe_load_texture(pred_path) if not pred_path.is_empty() else null
+	_police_blue_rect.texture = ShiftState.safe_load_texture(pblue_path) if not pblue_path.is_empty() else null
 
 	# Camera motion tween
 	if _camera_tween != null and _camera_tween.is_valid():
@@ -429,7 +515,6 @@ func play_scene_dict(sdata: Dictionary) -> void:
 	if not scene_bgm.is_empty():
 		Sfx.play_cutscene_bgm(scene_bgm)
 	elif _current_scene_id == "scene_0_1_strike_three":
-		# Scene 0.1 starts with raw traffic, engine hiss & hazard relay before bgm_prologue_fallout enters on hangup
 		Sfx.stop_cutscene_bgm()
 
 	# Fade in from black
@@ -498,9 +583,22 @@ func _process(delta: float) -> void:
 			if _hazard_lit:
 				Sfx.play_sfx("sfx_hazard_blink", 0.01, -5.0)
 
+	# 3. Approaching Police Cruiser Red/Blue Rearview Mirror Flasher (Scene 0.1)
+	if _police_flash_enabled:
+		_police_elapsed += delta
+		_police_accum += delta
+		if _police_accum >= POLICE_STROBE_INTERVAL:
+			_police_accum = fmod(_police_accum, POLICE_STROBE_INTERVAL)
+			_police_red_turn = not _police_red_turn
+		var approach_alpha: float = clampf(0.55 + (_police_elapsed / 2.8) * 0.45, 0.55, 1.0)
+		_police_red_rect.modulate = Color(1.0, 1.0, 1.0, approach_alpha)
+		_police_blue_rect.modulate = Color(1.0, 1.0, 1.0, approach_alpha)
+		_police_red_rect.visible = _police_red_turn and (_police_red_rect.texture != null)
+		_police_blue_rect.visible = (not _police_red_turn) and (_police_blue_rect.texture != null)
+
 
 # ==============================================================================
-# BEAT STEPPER, INTERACTIVE PORTAL APPLY, CALLOUT CARDS & FLAVOR CHOICES
+# BEAT STEPPER, INTERACTIVE 4-JOB PORTAL, CALLOUT CARDS & FLAVOR CHOICES
 # ==============================================================================
 
 func _advance_or_finish_typing() -> void:
@@ -532,16 +630,45 @@ func _advance_to_next_beat() -> void:
 	_btn_continue_hint.visible = false
 	_dialogue_box.clear_actions()
 
-	# Optional plate swap mid-scene (e.g., Scene 1.4 GM Office -> Side Exit)
+	var assets: Dictionary = _scene_data.get("assets", {}) if _scene_data.get("assets") is Dictionary else {}
+
+	# Optional plate swap mid-scene (Scene 0.1 van door -> interior cab, Scene 1.4 GM Office -> Side Exit)
 	if beat.has("bg_key"):
 		var bg_key: String = str(beat.get("bg_key", "bg"))
-		var assets: Dictionary = _scene_data.get("assets", {}) if _scene_data.get("assets") is Dictionary else {}
 		var new_bg_path: String = str(assets.get(bg_key, ""))
 		if not new_bg_path.is_empty():
+			if _camera_tween != null and _camera_tween.is_valid():
+				_camera_tween.kill()
+			_camera_rig.scale = Vector2.ONE
+			_camera_rig.position = Vector2.ZERO
 			_apply_bg_plate(new_bg_path, bg_key)
 
-	if beat.has("date_badge"):
-		_scene_badge_label.text = str(beat.get("date_badge", _scene_badge_label.text))
+	if bool(beat.get("hide_exterior_layers", false)):
+		_fg_rect.visible = false
+		_smoke_rect.visible = false
+		_hazard_enabled = false
+		_hazards_rect.visible = false
+
+	if bool(beat.get("interior_mode", false)):
+		_fg_rect.visible = false
+		_smoke_rect.visible = false
+		var int_haz_path: String = str(assets.get("interior_hazards_overlay", ""))
+		if not int_haz_path.is_empty():
+			var int_haz_tex: Texture2D = ShiftState.safe_load_texture(int_haz_path)
+			if int_haz_tex != null:
+				_hazards_rect.texture = int_haz_tex
+				_hazard_enabled = true
+				_hazard_accum = 0.0
+				_hazard_lit = true
+				_hazards_rect.visible = true
+
+	if bool(beat.get("police_rearview_start", false)):
+		_police_flash_enabled = true
+		_police_accum = 0.0
+		_police_elapsed = 0.0
+		_police_red_turn = true
+		_police_red_rect.visible = (_police_red_rect.texture != null)
+		_police_blue_rect.visible = false
 
 	# Optional audio cues on beat
 	if bool(beat.get("bgm_stop", false)):
@@ -583,11 +710,10 @@ func _advance_to_next_beat() -> void:
 	if bool(beat.get("portal_apply", false)):
 		_waiting_portal_apply = true
 		_portal_holder.visible = true
-		_btn_portal_apply.text = str(beat.get("apply_button_label", "[APPLY NOW: Front Door Host — Store #0412]"))
-		_btn_portal_apply.disabled = false
-		_btn_portal_apply.visible = true
+		_btn_portal_apply.text = str(beat.get("apply_button_label", "[Apply Now: Front Door Host - Store #0412]"))
 		_invite_banner_label.text = str(beat.get("invite_banner", "INBOX (1): INTERVIEW INVITE RECEIVED"))
 		_invite_banner_panel.visible = false
+		_show_portal_listings_view()
 	else:
 		_btn_portal_apply.visible = false
 
@@ -630,8 +756,216 @@ func _advance_to_next_beat() -> void:
 
 	_dialogue_box.show_dialogue(speaker, text, portrait_path, voice_id, is_thought, fallback_portrait)
 
-	if _waiting_portal_apply and _btn_portal_apply.visible:
-		_btn_portal_apply.call_deferred("grab_focus")
+
+# ==============================================================================
+# INTERACTIVE 4-LISTING BLUEBOX CAREER PORTAL (SCENE 0.2)
+# ==============================================================================
+
+func _count_unavailable_total() -> int:
+	var total: int = 0
+	for raw_j in _portal_jobs:
+		if raw_j is Dictionary and not bool((raw_j as Dictionary).get("available", false)):
+			total += 1
+	return total
+
+
+func _count_unavailable_checked() -> int:
+	var checked: int = 0
+	for raw_j in _portal_jobs:
+		if raw_j is Dictionary:
+			var jd: Dictionary = raw_j as Dictionary
+			if not bool(jd.get("available", false)) and _portal_checked_ids.has(str(jd.get("id", ""))):
+				checked += 1
+	return checked
+
+
+func _show_portal_listings_view() -> void:
+	_selected_portal_job_idx = -1
+	_portal_list_box.visible = true
+	_portal_detail_box.visible = false
+	_rebuild_portal_rows()
+
+
+func _rebuild_portal_rows() -> void:
+	for ch in _portal_rows_vbox.get_children():
+		ch.queue_free()
+
+	var unavail_total: int = _count_unavailable_total()
+	var unavail_checked: int = _count_unavailable_checked()
+	var all_dead_ends_checked: bool = (unavail_checked >= unavail_total)
+
+	for i in range(_portal_jobs.size()):
+		var raw_j: Variant = _portal_jobs[i]
+		if not (raw_j is Dictionary):
+			continue
+		var job: Dictionary = raw_j as Dictionary
+		var jid: String = str(job.get("id", "job_%d" % i))
+		var is_avail: bool = bool(job.get("available", false))
+		var was_checked: bool = _portal_checked_ids.has(jid)
+
+		var row_card: PanelContainer = PanelContainer.new()
+		row_card.custom_minimum_size = Vector2(0.0, 68.0)
+		var row_bg: Color = Color("#132036")
+		var row_border: Color = UiTheme.COL_BLUE
+		if was_checked and not is_avail:
+			row_bg = Color("#181B26")
+			row_border = Color("#475569")
+		elif is_avail and all_dead_ends_checked:
+			row_bg = Color("#13302A")
+			row_border = UiTheme.COL_GREEN
+		UiTheme.style_panel(row_card, row_bg, row_border, 2, 10)
+		_portal_rows_vbox.add_child(row_card)
+
+		var hb: HBoxContainer = HBoxContainer.new()
+		hb.add_theme_constant_override("separation", 12)
+		row_card.add_child(hb)
+
+		var info_vb: VBoxContainer = VBoxContainer.new()
+		info_vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		info_vb.alignment = BoxContainer.ALIGNMENT_CENTER
+		info_vb.add_theme_constant_override("separation", 2)
+		hb.add_child(info_vb)
+
+		var title_lbl: Label = Label.new()
+		title_lbl.text = str(job.get("title", "Store Role"))
+		title_lbl.add_theme_font_size_override("font_size", 15)
+		if was_checked and not is_avail:
+			title_lbl.add_theme_color_override("font_color", UiTheme.COL_MUTED)
+		elif is_avail and all_dead_ends_checked:
+			title_lbl.add_theme_color_override("font_color", UiTheme.COL_YELLOW)
+		else:
+			title_lbl.add_theme_color_override("font_color", UiTheme.COL_TEXT)
+		info_vb.add_child(title_lbl)
+
+		var dept_lbl: Label = Label.new()
+		dept_lbl.text = str(job.get("dept", "Store #0412"))
+		dept_lbl.add_theme_font_size_override("font_color", 12)
+		dept_lbl.add_theme_color_override("font_color", UiTheme.COL_MUTED)
+		dept_lbl.add_theme_font_size_override("font_size", 12)
+		info_vb.add_child(dept_lbl)
+
+		var status_pill: PanelContainer = PanelContainer.new()
+		status_pill.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		status_pill.custom_minimum_size = Vector2(118.0, 30.0)
+		var pill_lbl: Label = Label.new()
+		pill_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		pill_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		pill_lbl.add_theme_font_size_override("font_size", 12)
+
+		if not was_checked and not (is_avail and all_dead_ends_checked):
+			UiTheme.style_panel(status_pill, Color("#1B2B45"), UiTheme.COL_BLUE, 1, 6)
+			pill_lbl.text = "POSTED"
+			pill_lbl.add_theme_color_override("font_color", UiTheme.COL_TEXT)
+		elif is_avail:
+			UiTheme.style_panel(status_pill, Color("#113826"), UiTheme.COL_GREEN, 2, 6)
+			pill_lbl.text = str(job.get("status_short", "1 OPEN"))
+			pill_lbl.add_theme_color_override("font_color", UiTheme.COL_GREEN)
+		else:
+			UiTheme.style_panel(status_pill, Color("#3A1A22"), UiTheme.COL_RED, 1, 6)
+			pill_lbl.text = str(job.get("status_short", "CLOSED"))
+			pill_lbl.add_theme_color_override("font_color", UiTheme.COL_RED)
+		status_pill.add_child(pill_lbl)
+		hb.add_child(status_pill)
+
+		var btn_details: Button = Button.new()
+		btn_details.custom_minimum_size = Vector2(146.0, 40.0)
+		btn_details.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		if is_avail and all_dead_ends_checked:
+			btn_details.text = "[Details / Apply]"
+			UiTheme.style_button(btn_details, UiTheme.COL_BLUE, UiTheme.COL_YELLOW, 13)
+		elif was_checked:
+			btn_details.text = "[Checked]"
+			UiTheme.style_button(btn_details, Color("#253042"), UiTheme.COL_MUTED, 13)
+		else:
+			btn_details.text = "[Details]"
+			UiTheme.style_button(btn_details, Color("#1E4C8A"), UiTheme.COL_YELLOW, 13)
+		btn_details.pressed.connect(_on_portal_job_details_pressed.bind(i))
+		hb.add_child(btn_details)
+
+	if all_dead_ends_checked:
+		_portal_footer_lbl.text = "0 of %d Tech Bench, Sales & Warehouse spots open. Click [Details / Apply] on Front Door Host." % unavail_total
+		_portal_footer_lbl.add_theme_color_override("font_color", UiTheme.COL_YELLOW)
+	else:
+		_portal_footer_lbl.text = "Click [Details] on Store #0412 listings to check availability (%d/%d tech & floor spots checked)." % [
+			unavail_checked,
+			unavail_total
+		]
+		_portal_footer_lbl.add_theme_color_override("font_color", UiTheme.COL_MUTED)
+
+
+func _on_portal_job_details_pressed(job_idx: int) -> void:
+	if _apply_sequence_busy or job_idx < 0 or job_idx >= _portal_jobs.size():
+		return
+	var raw_j: Variant = _portal_jobs[job_idx]
+	if not (raw_j is Dictionary):
+		return
+	var job: Dictionary = raw_j as Dictionary
+	var jid: String = str(job.get("id", "job_%d" % job_idx))
+	var is_avail: bool = bool(job.get("available", false))
+
+	Sfx.play_sfx("sfx_mouse_click", 0.02)
+	if not is_avail:
+		_portal_checked_ids[jid] = true
+
+	var unavail_total: int = _count_unavailable_total()
+	var unavail_checked: int = _count_unavailable_checked()
+	var all_dead_ends_checked: bool = (unavail_checked >= unavail_total)
+	if is_avail and all_dead_ends_checked:
+		_portal_checked_ids[jid] = true
+
+	_selected_portal_job_idx = job_idx
+	_portal_list_box.visible = false
+	_portal_detail_box.visible = true
+
+	_portal_detail_title.text = str(job.get("title", "Store Role"))
+	_portal_detail_meta.text = "%s   |   %s" % [
+		str(job.get("dept", "Store #0412")),
+		str(job.get("pay_band", "Full-Time"))
+	]
+	_portal_detail_status_lbl.text = str(job.get("status_badge", "STATUS: UNAVAILABLE"))
+	_portal_detail_summary.text = str(job.get("summary", ""))
+
+	if is_avail:
+		UiTheme.style_panel(_portal_detail_status_panel, Color("#113826"), UiTheme.COL_GREEN, 2, 8)
+		_portal_detail_status_lbl.add_theme_color_override("font_color", UiTheme.COL_GREEN)
+		_btn_portal_apply.visible = true
+		if all_dead_ends_checked:
+			var cur_beat: Dictionary = _beats[_beat_index] as Dictionary if (_beat_index >= 0 and _beat_index < _beats.size() and _beats[_beat_index] is Dictionary) else {}
+			_btn_portal_apply.text = str(cur_beat.get("apply_button_label", "[Apply Now: Front Door Host - Store #0412]"))
+			_btn_portal_apply.disabled = false
+			UiTheme.style_button(_btn_portal_apply, UiTheme.COL_BLUE, UiTheme.COL_YELLOW, 15)
+			_btn_portal_apply.call_deferred("grab_focus")
+		else:
+			_btn_portal_apply.text = "[Check Tech Bench, Sales & Warehouse First (%d/%d)]" % [unavail_checked, unavail_total]
+			_btn_portal_apply.disabled = true
+			UiTheme.style_button(_btn_portal_apply, Color("#243044"), UiTheme.COL_MUTED, 13)
+	else:
+		UiTheme.style_panel(_portal_detail_status_panel, Color("#3A1820"), UiTheme.COL_RED, 2, 8)
+		_portal_detail_status_lbl.add_theme_color_override("font_color", UiTheme.COL_RED)
+		_btn_portal_apply.visible = false
+		_btn_portal_back.call_deferred("grab_focus")
+
+	# Update bottom DialogueBox with the player's inner reaction to this job card
+	var thought_line: String = str(job.get("thought", ""))
+	if is_avail and not all_dead_ends_checked:
+		thought_line = str(job.get("early_thought", thought_line))
+	if not thought_line.is_empty():
+		_dialogue_box.set_portrait_side("left")
+		_dialogue_box.show_dialogue(
+			"INNER THOUGHT",
+			thought_line,
+			"res://assets/portraits/player_tech_tired.png",
+			"player",
+			true,
+			"res://assets/portraits/player_neutral.png"
+		)
+
+
+func _on_portal_back_pressed() -> void:
+	if _apply_sequence_busy:
+		return
+	Sfx.play_sfx("sfx_mouse_click", 0.02)
+	_show_portal_listings_view()
 
 
 func _fallback_portrait_for(portrait_path: String, speaker: String) -> String:
@@ -655,7 +989,7 @@ func _show_callout_card(badge: String, title: String, body: String) -> void:
 	_callout_card.visible = true
 	if _callout_tween != null and _callout_tween.is_valid():
 		_callout_tween.kill()
-	_callout_card.position = Vector2(32.0, 66.0)
+	_callout_card.position = Vector2(32.0, 68.0)
 	_callout_card.modulate = Color(1.0, 1.0, 1.0, 0.0)
 	_callout_tween = create_tween().set_parallel(true).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 	_callout_tween.tween_property(_callout_card, "position:x", 64.0, 0.28)
@@ -663,13 +997,14 @@ func _show_callout_card(badge: String, title: String, body: String) -> void:
 
 
 func _on_portal_apply_pressed() -> void:
-	if _apply_sequence_busy or not _waiting_portal_apply:
+	if _apply_sequence_busy or not _waiting_portal_apply or _btn_portal_apply.disabled:
 		return
 	if _dialogue_box.is_typing():
 		_dialogue_box.finish_typing()
 	_apply_sequence_busy = true
 	_btn_portal_apply.disabled = true
-	_btn_portal_apply.text = "APPLICATION SUBMITTED — CHECKING INBOX..."
+	_btn_portal_back.disabled = true
+	_btn_portal_apply.text = "APPLICATION SUBMITTED... CHECKING INBOX"
 
 	var cur_beat: Dictionary = _beats[_beat_index] as Dictionary if (_beat_index >= 0 and _beat_index < _beats.size() and _beats[_beat_index] is Dictionary) else {}
 	var click_sfx: String = str(cur_beat.get("click_sfx", "sfx_mouse_click"))
@@ -677,6 +1012,7 @@ func _on_portal_apply_pressed() -> void:
 	Sfx.play_sfx(click_sfx, 0.02)
 
 	if not is_inside_tree():
+		_btn_portal_back.disabled = false
 		_apply_sequence_busy = false
 		_waiting_portal_apply = false
 		_advance_to_next_beat()
@@ -686,6 +1022,7 @@ func _on_portal_apply_pressed() -> void:
 		if not _active or not is_inside_tree():
 			return
 		Sfx.play_sfx(ding_sfx, 0.01)
+		_btn_portal_back.disabled = false
 		_btn_portal_apply.visible = false
 		_invite_banner_panel.visible = true
 		_apply_sequence_busy = false
@@ -731,6 +1068,9 @@ func _complete_scene(was_skipped: bool) -> void:
 		return
 	_active = false
 	_hazard_enabled = false
+	_police_flash_enabled = false
+	_police_red_rect.visible = false
+	_police_blue_rect.visible = false
 	_waiting_portal_apply = false
 	_waiting_choice = false
 	_apply_sequence_busy = false
@@ -757,7 +1097,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		var ke: InputEventKey = event as InputEventKey
 		if ke.pressed and not ke.echo:
 			if ke.keycode in [KEY_SPACE, KEY_ENTER, KEY_KP_ENTER]:
-				if _waiting_portal_apply and _btn_portal_apply.visible and not _dialogue_box.is_typing():
+				if _waiting_portal_apply and _portal_detail_box.visible and _btn_portal_apply.visible and not _btn_portal_apply.disabled and not _dialogue_box.is_typing():
 					_on_portal_apply_pressed()
 				else:
 					_advance_or_finish_typing()
@@ -778,7 +1118,6 @@ func _get_plate_fallback_texture(kind: String) -> Texture2D:
 		img.fill(Color("#7A8694"))
 		img.fill_rect(Rect2i(0, 152, NATIVE_W, 118), Color("#3A3F47"))
 		img.fill_rect(Rect2i(0, 146, NATIVE_W, 6), Color("#59626E"))
-		# Sedan + Tech Bench Field Van silhouette
 		img.fill_rect(Rect2i(110, 134, 110, 44), Color("#94A3B8"))
 		img.fill_rect(Rect2i(218, 112, 168, 72), Color("#1E2430"))
 		img.fill_rect(Rect2i(224, 120, 156, 26), Color("#E2E8F0"))
@@ -786,7 +1125,6 @@ func _get_plate_fallback_texture(kind: String) -> Texture2D:
 	elif "dusk" in k or "apartment" in k:
 		img.fill(Color("#1A2233"))
 		img.fill_rect(Rect2i(0, 188, NATIVE_W, 82), Color("#2D241E"))
-		# OCT calendar + desk lamp + laptop glow
 		img.fill_rect(Rect2i(356, 36, 76, 84), Color("#E2E8F0"))
 		img.fill_rect(Rect2i(356, 36, 76, 18), Color("#B91C1C"))
 		img.fill_rect(Rect2i(184, 116, 116, 74), Color("#1E4C8A"))
@@ -809,7 +1147,6 @@ func _get_plate_fallback_texture(kind: String) -> Texture2D:
 		img.fill_rect(Rect2i(236, 34, 188, 96), Color("#6B4F3A"))
 		img.fill_rect(Rect2i(0, 178, NATIVE_W, 92), Color("#2B211E"))
 	else:
-		# Harsh office fluorescent (Scene 0.3)
 		img.fill(Color("#CFD8E3"))
 		img.fill_rect(Rect2i(60, 8, 360, 14), Color("#F8FAFC"))
 		img.fill_rect(Rect2i(230, 42, 196, 98), Color("#9C7A54"))

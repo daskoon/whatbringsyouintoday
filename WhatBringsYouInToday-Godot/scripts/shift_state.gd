@@ -34,10 +34,10 @@ const CART_TYPE_SPRITES: Dictionary = {
 	"full_10yr": "res://assets/carts/cart_full_10yr.png"
 }
 
-# Campaign & Core Shift State ("TITLE", "CUTSCENE", "PODIUM", "FLOOR", "CART_LOT")
-var campaign_phase: String = "TITLE"
+# Campaign & Core Shift State ("INTRO_CRAWL", "TITLE", "CUTSCENE", "PODIUM", "FLOOR", "CART_LOT")
+var campaign_phase: String = "INTRO_CRAWL"
 var active_cutscene_id: String = ""
-var mode: String = "TITLE"
+var mode: String = "INTRO_CRAWL"
 var current_room: String = "store_pickup"
 var current_day: int = 1 # 1 -> OCT 15, 2 -> OCT 16, 3 -> OCT 17
 var calendar_label: String = "OCT 15"
@@ -61,7 +61,7 @@ var pushing_day_cart: bool = false
 var pushing_day_cart_type: String = ""
 var room_stray_carts: Dictionary = {}
 
-# Rigged Host KPI ("The Quit Role" — impossible to raise while planted at the front door)
+# Rigged Host KPI ("The Quit Role": impossible to raise while planted at the front door)
 var sales_per_hour: int = 0
 
 # Progressive retail stress grey-hair aging tier (0 = fresh, 1 = grey1, 2 = grey2)
@@ -87,7 +87,7 @@ var _unattended_stage: int = 0
 var _unattended_csat_lost_this_trip: int = 0
 var _door_queue_accum: float = 0.0
 
-# Management task (Cover Store Pickup for frustrated regular Rachel — Day 3+ solo)
+# Management task (Cover Store Pickup for frustrated regular Rachel, Day 3+ solo)
 var pickup_task_active: bool = false
 var pickup_task_done: bool = false
 var _pickup_triggered: bool = false
@@ -334,6 +334,24 @@ func _reset_transient_shift_flags() -> void:
 	fetch_customer = {}
 
 
+func start_intro_crawl() -> void:
+	_reset_transient_shift_flags()
+	dale_at_podium = false
+	leave_desk_locked = false
+	tutorial_safe_mode = false
+	day3_opening_pending = false
+	active_cutscene_id = ""
+	campaign_phase = "INTRO_CRAWL"
+	mode = "INTRO_CRAWL"
+	Sfx.stop_cart_lot_audio(false)
+	Sfx.stop_all_cutscene_audio(false)
+	Sfx.stop_shift_audio()
+	mode_changed.emit("INTRO_CRAWL")
+	campaign_phase_changed.emit("INTRO_CRAWL")
+	task_updated.emit()
+	state_updated.emit()
+
+
 func go_to_title() -> void:
 	_reset_transient_shift_flags()
 	dale_at_podium = false
@@ -428,7 +446,7 @@ func start_day1_shadow() -> void:
 	Sfx.start_shift_audio("light")
 	add_walkie(
 		"GM",
-		"Morning team — new Front Door Host is shadowing Dale up at the podium today. Give 'em a hand on Channel 1!",
+		"Morning team! New Front Door Host is shadowing Dale up at the podium today. Give 'em a hand on Channel 1!",
 		"normal"
 	)
 	mode_changed.emit("PODIUM")
@@ -457,7 +475,7 @@ func start_day1_break() -> void:
 	Sfx.start_shift_audio("light")
 	add_walkie(
 		"COMPUTERS",
-		"Dale's on his thirty-minute lunch — floor team's got your back on Channel 1 if you need an aisle check, rookie!",
+		"Dale's on his thirty-minute lunch. Floor team's got your back on Channel 1 if you need an aisle check, rookie!",
 		"normal"
 	)
 	mode_changed.emit("PODIUM")
@@ -488,7 +506,7 @@ func start_day1_solo_close() -> void:
 	Sfx.start_shift_audio("light")
 	add_walkie(
 		"MOD",
-		"8:00 PM — Dale's twelve-to-eight shift is wrapped. Hold the podium till 8:45, Host, then I'll cover the stand while you bring in the 10 carts outside.",
+		"8:00 PM: Dale's twelve-to-eight shift is wrapped. Hold the podium till 8:45, Host, then I'll cover the stand while you bring in the 10 carts outside.",
 		"normal"
 	)
 	mode_changed.emit("PODIUM")
@@ -519,7 +537,7 @@ func start_day2_rhythm() -> void:
 	Sfx.start_shift_audio("light")
 	add_walkie(
 		"DALE",
-		"Channel 1 check — Day Two up at the front doors, trainee's driving the podium today!",
+		"Channel 1 check! Day Two up at the front doors, trainee's driving the podium today!",
 		"normal"
 	)
 	mode_changed.emit("PODIUM")
@@ -557,7 +575,7 @@ func start_day2_solo_close() -> void:
 	Sfx.start_shift_audio("light")
 	add_walkie(
 		"MOD",
-		"8:00 PM — Dale's clocked out on his twelve-to-eight. Forty-five minutes left till closing cart sweep, Host — hold down the stand.",
+		"8:00 PM: Dale's clocked out on his twelve-to-eight. Forty-five minutes left till closing cart sweep, Host. Hold down the stand.",
 		"normal"
 	)
 	mode_changed.emit("PODIUM")
@@ -618,7 +636,7 @@ func check_solo_phase_closing_ready() -> bool:
 # ==============================================================================
 
 func _process(delta: float) -> void:
-	if mode in ["TITLE", "CUTSCENE"]:
+	if mode in ["INTRO_CRAWL", "TITLE", "CUTSCENE"]:
 		return
 	if tutorial_safe_mode or day3_opening_pending:
 		return
@@ -648,7 +666,7 @@ func _process(delta: float) -> void:
 			start_cart_lot_night(-1)
 			return
 
-	# When off-podium, track unattended desk tension & door pileup (zero Dale — solo floor!)
+	# When off-podium, track unattended desk tension & door pileup (zero Dale, solo floor!)
 	if mode == "FLOOR":
 		unattended_seconds += delta
 		_door_queue_accum += delta
@@ -661,7 +679,7 @@ func _process(delta: float) -> void:
 		if unattended_seconds >= 10.0 and _unattended_stage < 1:
 			_unattended_stage = 1
 			if pickup_task_active:
-				add_walkie("STORE PICKUP", "Appreciate you jogging over to cover Pickup, Host, but two shoppers just walked in behind you—make it snappy!", "warn")
+				add_walkie("STORE PICKUP", "Appreciate you jogging over to cover Pickup, Host, but two shoppers just walked in behind you. Make it snappy!", "warn")
 			else:
 				add_walkie("STORE PICKUP", "Uh, Host? I'm looking right past the Tech Bench waiting chairs and the front podium is totally empty.", "warn")
 		elif unattended_seconds >= 24.0 and _unattended_stage < 2:
@@ -679,7 +697,7 @@ func _process(delta: float) -> void:
 
 
 func _update_crowd_audio() -> void:
-	if mode in ["TITLE", "CUTSCENE"]:
+	if mode in ["INTRO_CRAWL", "TITLE", "CUTSCENE"]:
 		return
 	var level: String = "busy" if waiting_at_door >= 2 else ("dead" if waiting_at_door == 0 and active_customer.is_empty() else "light")
 	if level != _last_crowd_level:
@@ -688,7 +706,7 @@ func _update_crowd_audio() -> void:
 
 
 func _on_muzak_state_changed(_is_playing: bool, reason: String) -> void:
-	if mode in ["TITLE", "CUTSCENE", "CART_LOT"] or tutorial_safe_mode or day3_opening_pending:
+	if mode in ["INTRO_CRAWL", "TITLE", "CUTSCENE", "CART_LOT"] or tutorial_safe_mode or day3_opening_pending:
 		return
 	match reason:
 		"gm_forgot":
@@ -701,7 +719,7 @@ func _on_muzak_state_changed(_is_playing: bool, reason: String) -> void:
 			else:
 				add_walkie("WAREHOUSE", line, "normal")
 		"gm_remembered":
-			add_walkie("COMPUTERS", "Whoa, ceiling speakers just clicked on—guess GM finally stepped out of the back office and noticed the dead silence.", "normal")
+			add_walkie("COMPUTERS", "Whoa, ceiling speakers just clicked on. Guess GM finally stepped out of the back office and noticed the dead silence.", "normal")
 		"pa_cut_out":
 			add_walkie("WAREHOUSE", "Aaand somebody bumped the back-office amp rack again. RIP store playlist, back to fluorescent hum.", "normal")
 
@@ -766,7 +784,7 @@ func record_route_result(is_correct: bool, customer: Dictionary) -> void:
 		csat_score = maxi(0, csat_score - 7)
 		Sfx.play_wrong()
 		var err_sender: String = str(customer.get("radio_wrong_sender", "MOD"))
-		var err_line: String = str(customer.get("radio_wrong", "Wrong department, Host—sending this shopper back toward the front podium."))
+		var err_line: String = str(customer.get("radio_wrong", "Wrong department, Host. Sending this shopper back toward the front podium."))
 		add_walkie(err_sender, err_line, "warn")
 
 	active_customer = {}
@@ -805,7 +823,7 @@ func complete_pickup_task() -> void:
 	var sender: String = str(task.get("complete_sender", "MOD"))
 	var done_line: String = str(task.get(
 		"complete_line",
-		"Appreciate the cover at Pickup, Host. Rachel's headed out—hustle right back to the front doors."
+		"Appreciate the cover at Pickup, Host. Rachel's headed out. Hustle right back to the front doors."
 	))
 	add_walkie(sender, done_line, "normal")
 	task_updated.emit()
@@ -822,7 +840,7 @@ func start_fetch_mission(customer: Dictionary) -> void:
 	fetch_stage = "CHECK_SHELF"
 	active_customer = {}
 	_update_crowd_audio()
-	add_walkie("MOD", "Host, where are you going?! Just queue the customer for %s—don't leave the front podium to pull product yourself!" % fetch_item_name, "warn")
+	add_walkie("MOD", "Host, where are you going?! Just queue the customer for %s. Don't leave the front podium to pull product yourself!" % fetch_item_name, "warn")
 	task_updated.emit()
 	enter_floor_mode("store_pickup")
 
@@ -854,7 +872,7 @@ func complete_fetch_at_podium() -> void:
 	csat_score = mini(100, csat_score + 4)
 	Sfx.play_confirm()
 	_update_crowd_audio()
-	add_walkie("COMPUTERS", "Wait, you actually pulled that from Warehouse yourself? Careful, man—your Sales-Per-Hour still reads $0 up there.", "normal")
+	add_walkie("COMPUTERS", "Wait, you actually pulled that from Warehouse yourself? Careful, man, your Sales-Per-Hour still reads $0 up there.", "normal")
 	if campaign_phase == "DAY_3_SOLO" and not _pickup_triggered and phase_routed_count >= 2:
 		_pickup_triggered = true
 		trigger_pickup_task()
@@ -876,7 +894,7 @@ func set_mode(new_mode: String, start_room: String = "store_pickup") -> void:
 		if leave_desk_locked:
 			Sfx.play_wrong()
 			if dale_at_podium:
-				add_walkie("DALE", "Easy, field tech — stick right here behind the podium with me during training!", "normal")
+				add_walkie("DALE", "Easy, field tech! Stick right here behind the podium with me during training!", "normal")
 			else:
 				add_walkie("COMPUTERS", "Stay planted up front till Dale gets back from break! Key the walkie if you need an aisle check.", "normal")
 			return
@@ -921,7 +939,7 @@ func set_mode(new_mode: String, start_room: String = "store_pickup") -> void:
 			csat_score = mini(100, csat_score + refund)
 			add_walkie(
 				"HOST",
-				"Back up front — spotted a stray %s left back there, wheeled it up to the front bay on my way back." % cart_label,
+				"Back up front. Spotted a stray %s left back there, wheeled it up to the front bay on my way back." % cart_label,
 				"normal"
 			)
 			add_walkie(
@@ -994,7 +1012,7 @@ func start_cart_lot_night(night_num: int = -1) -> void:
 
 	add_walkie(
 		"MOD",
-		"Host, I've got the podium for the last fifteen minutes. Get out front and bring all twenty-five carts inside before lockup — wind's picking up on that hill, do NOT leave one out there for a morning insurance claim.",
+		"Host, I've got the podium for the last fifteen minutes. Get out front and bring all twenty-five carts inside before lockup. Wind's picking up on that hill, do NOT leave one out there for a morning insurance claim.",
 		"urgent"
 	)
 
@@ -1023,8 +1041,8 @@ func start_daytime_shift(day_num: int) -> void:
 
 
 func get_active_objective_text() -> String:
-	if mode == "TITLE":
-		return "BETTER BUY STORE #0412 — EARLY DEMO"
+	if mode in ["INTRO_CRAWL", "TITLE"]:
+		return "BETTER BUY STORE #0412 | EARLY DEMO"
 	if mode == "CUTSCENE":
 		var cdata: Dictionary = get_intro_scene_data(active_cutscene_id)
 		return "STORY: %s" % str(cdata.get("title", "Prologue"))

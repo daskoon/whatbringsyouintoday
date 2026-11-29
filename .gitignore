@@ -56,3 +56,8 @@ _archive/
 *.jks
 local.properties
 director_notes/shots/
+
+# Personal conversation archives (never push)
+gemini conversations/
+what brings you in today chatgpt conversations/
+MAYA_CALL_MASTER_BRIEF.md
