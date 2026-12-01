@@ -101,7 +101,7 @@
           "portrait": "res://assets/portraits/player_tech_composed.png",
           "side": "left",
           "voice": "player",
-          "text": "\"No sir. I already gave the driver the fleet insurance. I'm waiting on the officer for the report number.\""
+          "text": "\"No sir. I already gave the driver the fleet insurance. I'm waiting on the officer for the report number. I know the drill by now...\""
         },
         {
           "speaker": "FIELD MANAGER: MARCUS (PHONE)",
@@ -199,30 +199,33 @@
           "status_short": "FILLED",
           "status_badge": "STATUS: POSITION FILLED (0 OPENINGS)",
           "pay_band": "Grade 6  |  Full-Time  |  Non-Driving",
-          "summary": "Hardware diagnostics, OS repair, swollen battery swaps, and counter check-ins. Headcount strictly capped at 2 bench techs.",
-          "thought": "In-Store Tech Bench. Literally what I've done for five years... and zero openings. Store #0412 is capped at two bench techs."
+          "summary": "Job Description\nAs a Tech Bench Agent, you'll be the first point of contact for people seeking technology support, knowledge, and solutions for computers and other devices at our local Better Buy store. We'll provide the training and resources you need to assess customers' needs, perform basic services, and partner with other agents as needed on more complex repairs. If family and friends go to you with their tech questions, this might be the perfect role for you.\n\nWhat you'll do\n• Provide positive, timely service to customers during the check-in and checkout process\n• Understand technology issues by asking questions, listening, asking follow-up questions, taking detailed notes, and providing accurate time estimates for next steps\n• Help customers set up new devices and provide advice on whether to repair or replace old devices\n• Monitor service queues and provide accurate status updates to customers\n• Maintain knowledge and skillsets through certified training courses\n• Clearly communicate and partner with fellow agents\n\nBasic qualifications\n• 3 months of experience working in retail or customer service\n• Ability to work a flexible schedule, including holidays, nights, and weekends\n\nPreferred qualifications\n• Passion for technology and desire to solve problems\n• Ability to adapt and learn new skills in a fast-paced industry\n\nWhat's in it for you\nWe're committed to helping our people thrive at work and at home. Better Buy offers a range of benefits to support your overall well-being and provide support as you need it, especially at key moments in your life.",
+          "open_thought": "Hey... In-Store Tech Bench Agent. Let's see... diagnostics, device setup, repair vs. replace... I could do every single thing on this posting in my sleep.",
+          "thought": "...Position Filled. Zero openings. Figures."
         },
         {
-          "id": "home_theater_sales",
-          "title": "Home Theater Sales Specialist",
+          "id": "retail_sales_associate",
+          "title": "Retail Sales Associate",
           "dept": "Main Floor  |  Store #0412",
           "available": false,
           "status_short": "FROZEN",
           "status_badge": "STATUS: HIRING FROZEN UNTIL NEXT QUARTER",
           "pay_band": "Grade 4  |  Full-Time  |  Non-Driving",
-          "summary": "Floor consultation for Q-LED TVs, audio receivers, and Better Buy Card applications. Requisition frozen per district labor budget.",
-          "thought": "Home Theater Sales. I've mounted enough 75-inch Sunsungs to sell them in my sleep, but district froze every sales spot on the floor."
+          "summary": "Job Description\nAs a Retail Sales Associate, you'll be the face of Better Buy for customers who visit our stores. We'll train you with the skills and knowledge you need to confidently recommend the right tech products and services to meet each person's unique needs. If you have a passion for sales or just helping people, this role is great for you.\n\nWhat you'll do\n• Welcome and engage with customers in a warm, friendly manner\n• Perform product demos, answer questions, and make recommendations that meet customers' needs across all departments\n• Complete cashier duties for purchases, returns, and exchanges\n• Maintain appropriate knowledge and expertise through ongoing learning and development\n• Help keep the sales floor clean and well stocked\n• Assist with in-store pickup and curbside pickup orders\n\nBasic qualifications\n• 3 months of experience working in retail or another fast-paced, team-oriented environment\n• Ability to work a flexible schedule, including holidays, nights, and weekends\n\nWhat's in it for you\nWe're committed to helping our people thrive at work and at home. Better Buy offers a range of benefits to support your overall well-being and provide support as you need it, especially at key moments in your life.",
+          "open_thought": "Retail Sales Associate. Product demos, floor questions, recommending setups across every department... I've wired enough living rooms to handle all of this.",
+          "thought": "...Hiring Frozen until next quarter. Not even taking interviews."
         },
         {
-          "id": "warehouse_lead",
-          "title": "Warehouse Inventory Lead",
-          "dept": "Backroom  |  Store #0412",
+          "id": "retail_warehouse_associate",
+          "title": "Retail Warehouse Associate",
+          "dept": "Warehouse & Operations  |  Store #0412",
           "available": false,
           "status_short": "CLOSED",
           "status_badge": "STATUS: REQUISITION CLOSED",
           "pay_band": "Grade 5  |  Full-Time  |  Non-Driving",
-          "summary": "Truck unload, pallet downstocking, ship-from-store picks, and baler operations. Filled internally yesterday.",
-          "thought": "Warehouse Inventory Lead. Honestly wouldn't mind unloading trucks in a quiet backroom... filled yesterday."
+          "summary": "Job Description\nAs a Retail Warehouse Associate, you'll help us create great shopping experiences by keeping our sales floor stocked and preparing online orders to be shipped to customers' homes. This includes unloading trucks, replenishing store shelves, tracking inventory levels, and pulling and boxing products for delivery. You'll also directly assist customers with in-store pickup and curbside pickup orders.\n\nWhat you'll do\n• Unload trucks and record store inventory\n• Prepare products to be shipped to other stores and customers' homes\n• Stock shelves and organize merchandise displays\n• Follow established safety guidelines while operating store equipment\n• Process online orders and assist with store pickup orders\n\nBasic qualifications\n• 3 months of experience working in a retail, warehouse, or operations role\n• Ability to work a flexible schedule, including holidays, nights, and weekends\n• Ability to move up to 100 pounds with or without accommodation\n\nWhat's in it for you\nWe're committed to helping our people thrive at work and at home. Better Buy offers a range of benefits to support your overall well-being and provide support as you need it, especially at key moments in your life.",
+          "open_thought": "Retail Warehouse Associate. Unload trucks, ship-from-store picks, move up to a hundred pounds... honestly wouldn't mind a quiet backroom after five years on the road.",
+          "thought": "...Requisition Closed. Filled internally."
         },
         {
           "id": "front_door_host",
@@ -232,9 +235,10 @@
           "status_short": "1 OPEN",
           "status_badge": "STATUS: OPEN IMMEDIATELY (1 OPENING)",
           "pay_band": "Grade 3  |  Full-Time  |  Non-Driving",
-          "summary": "Stand at the front entrance podium. Greet every shopper, route floor traffic over Channel 1, and sweep all 25 lot carts at close.",
-          "early_thought": "Standing at a wooden podium all day? Hold on, let me check the Tech Bench, Sales, and Warehouse listings first.",
-          "thought": "Front Door Host. Greet customers. Watch the entrance. Stand at a podium.\n...Paycheck's a paycheck. Benefits stay active. And nobody hands me keys to a van."
+          "summary": "Job Description\nAs a Front Door Host, you'll be the first face of Better Buy for customers who visit our stores. Stationed at the front of the store, you'll set the tone for a great shopping experience by welcoming guests, managing customer flow, and connecting shoppers with the right team members. You'll also help maintain a safe, organized store environment by supporting front-door asset protection and store operations. If you enjoy engaging with people, staying calm in a fast-paced environment, and keeping a team moving smoothly, this role is great for you.\n\nWhat you'll do\n• Welcome and engage with every customer entering and exiting the store in a warm, friendly manner\n• Identify customers' needs, answer general questions, direct them to the right department or service area, and manage the digital customer queue\n• Coordinate with sales associates and store leadership via radio to ensure timely handoffs and smooth escalations\n• Support front-door asset protection and store safety by maintaining a visible presence, verifying receipts, monitoring entrance activity, and documenting incidents according to company policy\n• Monitor and assist with in-store pickup and curbside pickup alerts as needed\n• Maintain knowledge of current store promotions, layouts, and standard operating procedures through ongoing learning and development\n• Keep the front entrance and host stand clean, organized, and welcoming\n\nBasic qualifications\n• 3 months of experience working in retail, customer service, or another fast-paced, team-oriented environment\n• Ability to stand at the front of the store for extended periods and communicate clearly with customers and coworkers\n• Ability to work a flexible schedule, including holidays, nights, and weekends\n\nWhat's in it for you\nWe're committed to helping our people thrive at work and at home. Better Buy offers a range of benefits to support your overall well-being and provide support as you need it, especially at key moments in your life.",
+          "early_thought": "Front Door Host? 'Stand at the front of the store for extended periods'... Hold on, let me check the Tech Bench, Sales, and Warehouse postings first.",
+          "open_thought": "Front Door Host. Welcome every guest, stand at the front of the store for extended periods, coordinate on the radio... let's see if this one's even open.",
+          "thought": "Open Immediately. One opening.\n...Paycheck's a paycheck. Benefits stay active. And nobody hands me keys to a van."
         }
       ],
       "beats": [
@@ -298,14 +302,14 @@
           "side": "right",
           "voice": "gm",
           "sfx": "sfx_paper_shuffle",
-          "text": "\"So! Five years out in the field with Tech Bench. Clean customer scores, solid tenure... and, uh, a sudden enthusiasm for working indoors.\""
+          "text": "\"So! Five years out in the field with Tech Bench. Clean customer scores, solid 5 stars... and, uh, a sudden enthusiasm for working indoors.\""
         },
         {
           "speaker": "YOU",
           "portrait": "res://assets/portraits/player_tech_composed.png",
           "side": "left",
           "voice": "player",
-          "text": "\"Turns out I'm a lot better with wiring diagrams than bumpers.\""
+          "text": "\"Turns out I'm a lot better with wiring surround sound than driving.\""
         },
         {
           "speaker": "STORE MANAGER (GM)",
@@ -320,15 +324,16 @@
           "side": "right",
           "voice": "gm",
           "callout": {
-            "badge": "RULE 1 OF 4",
-            "title": "OWN THE PODIUM",
-            "body": "Stay planted behind the Host Podium facing the sliding glass entrance doors.\n• Store Pickup, Checkout & Tech Bench sit to your right (~12 waiting chairs, 2 techs)\n• Portable Audio, Computers, and Home Theater fill the main sales floor"
+            "badge": "HOST BASICS",
+            "title": "STAY UPFRONT",
+            "body": "Stay planted at the front podium facing the entrance doors. You're the first person people see when they walk in the door, so do your best to make it count.",
+            "image": "res://assets/cutscenes/interview/podium_callout.png"
           },
           "choices": [
             "\"After crawling through attics in July? Standing in AC sounds like a vacation.\"",
             "\"I can hold a post. Just tell me where to stand.\""
           ],
-          "text": "\"First thing: you are the anchor. Stay planted right behind that front podium facing the entrance doors so every customer sees a friendly face the second they walk in. You cool standing in one spot for a shift?\""
+          "text": "\"First thing: stay upfront. You're the first person people see when they walk in the door, so do your best to make it count. Keep yourself planted right at that podium. You cool standing in one spot for a shift?\""
         },
         {
           "speaker": "STORE MANAGER (GM)",
@@ -343,11 +348,11 @@
           "side": "right",
           "voice": "gm",
           "callout": {
-            "badge": "RULE 2 OF 4",
-            "title": "GREET & ROUTE",
-            "body": "Greet every shopper crossing the mat with \"What brings you in today?\" Decode what they actually need and point them cleanly: Home Theater, Computers, Portable Audio, Store Pickup, or Tech Bench."
+            "badge": "THE GREETING",
+            "title": "WHAT BRINGS YOU IN TODAY?",
+            "body": "Greet every shopper walking through the doors with \"What brings you in today?\" Decode what they actually need and point them cleanly: Home Theater, Computers, Portable Audio, Store Pickup, or Tech Bench."
           },
-          "text": "\"Second: the greeting. Every single person crosses those doors, you hit 'em with a smile and a simple 'What brings you in today?' Figure out what they actually need, even when they don't know the words for it, and point them to the right department.\""
+          "text": "\"When folks come through those doors, just hit 'em with a smile and a simple 'What brings you in today?' Figure out what they actually need, even when they don't know the words for it, and point them to the right department.\""
         },
         {
           "speaker": "STORE MANAGER (GM)",
@@ -355,11 +360,11 @@
           "side": "right",
           "voice": "gm",
           "callout": {
-            "badge": "RULE 3 OF 4",
-            "title": "LIVE ON THE WALKIE",
-            "body": "Use Channel 1 to ask the floor where items live or catch MOD backup orders. You CAN step off the stand when ordered, just know the front door piles up fast when you walk away."
+            "badge": "YOUR WALKIE",
+            "title": "USE YOUR WALKIE",
+            "body": "Need to know where an item lives or need a hand up front? You've got a walkie, so use it and ask the floor. Don't wander off the podium unless a manager calls you, because if nobody's up front, shoppers walk right past ungreeted."
           },
-          "text": "\"Third: the walkie. Need to know what aisle an adapter lives in? Radio the floor. MOD needs backup at Store Pickup? It'll come through your earpiece. Speaking of which, only step off the podium when called or if there's no choice, because that door piles up fast.\""
+          "text": "\"Also, ask for help if you need it. You've got a walkie clipped to your shirt, so use it. Don't know what aisle a weird adapter's in? Radio the floor. Just don't wander away from the stand unless one of us calls you over, because if nobody's standing there, people just breeze right past into the store without anybody greeting 'em.\""
         },
         {
           "speaker": "STORE MANAGER (GM)",
@@ -367,11 +372,11 @@
           "side": "right",
           "voice": "gm",
           "callout": {
-            "badge": "RULE 4 OF 4",
-            "title": "LAST-15-MIN 25-CART SWEEP",
-            "body": "For the final 15 minutes before 9:00 PM lockup, MOD covers the Host Podium while you haul all 25 store carts off the sloped lot (5 incompatible cart types, leave 0 outside!)."
+            "badge": "CLOSING SHIFT",
+            "title": "BRING IN THE CARTS",
+            "body": "For the last 15 minutes before close, a manager covers the podium while you head out and round up the store's carts off the sloped lot so none get left out overnight."
           },
-          "text": "\"And fourth: closing carts. For the last fifteen minutes of a closing shift, MOD or I cover the podium while you head outside and bring all twenty-five store carts inside. Lot's on a hill, so never leave one out in the wind for a morning insurance claim.\""
+          "text": "\"Oh, and one last thing if you're closing. Around quarter to nine, me or whoever's managing will come cover the door for you so you can head out and grab the carts before we lock up. Parking lot's on a nasty hill, and the wind loves sending stray carts into parked cars, so we gotta make sure all of 'em come inside at night.\""
         },
         {
           "speaker": "STORE MANAGER (GM)",
@@ -439,28 +444,28 @@
           "portrait": "res://assets/portraits/dale_grin.png",
           "side": "right",
           "voice": "dale",
-          "text": "\"Fair enough. I'm Dale. Don't stress, this job is easy. Seriously. Half the store acts like the front door is a warzone, and I'm telling you right now, it's the chillest gig in the building if you follow three rules.\""
+          "text": "\"Fair enough. I'm Dale. Don't stress, this job is easy. Seriously. Half the store acts like the front door is a warzone, and I'm telling you right now, it's the chillest gig in the building.\""
         },
         {
           "speaker": "DALE",
           "portrait": "res://assets/portraits/dale_neutral.png",
           "side": "right",
           "voice": "dale",
-          "text": "\"Rule one: stay planted up front. Store Pickup, Checkout, and Tech Bench's twelve waiting chairs are right to our right, and Portable Audio, Computers, and Home Theater fill the main floor to our left.\""
+          "text": "\"Just stay planted up front. If you leave the front, the customers coming in aren't getting helped.\""
         },
         {
           "speaker": "DALE",
           "portrait": "res://assets/portraits/dale_neutral.png",
           "side": "right",
           "voice": "dale",
-          "text": "\"Now, here's the by-the-book policy corporate wants you to recite in your sleep: Greet every guest within ten feet, hand 'em a Better Buy Card flyer, qualify their needs, log 'em in the queue, and never break eye contact.\""
+          "text": "\"Corporate's gonna tell you a whole speech to recite in your sleep: greet within ten feet, push a Better Buy Card flyer, qualify their whole life story, log 'em, never break eye contact.\""
         },
         {
           "speaker": "DALE",
           "portrait": "res://assets/portraits/dale_knowing.png",
           "side": "right",
           "voice": "dale",
-          "text": "\"And here's the real-world version: don't overcomplicate it. When those doors slide open, smile, stay planted, and just say, 'What brings you in today?' Half the time they'll tell you everything you need in one breath. Watch these first three.\""
+          "text": "\"Real-world version? Don't overcomplicate it. When those doors slide open, smile and just say, 'What brings you in today?' Half the time they'll tell you everything you need in one breath. Watch these first few.\""
         }
       ],
       "post_demo_beats": [
@@ -521,7 +526,7 @@
           "portrait": "res://assets/portraits/dale_grin.png",
           "side": "right",
           "voice": "dale",
-          "text": "\"1:30 on the dot! Still standing, nobody on fire, line's clear! How'd it feel holding down the box?\""
+          "text": "\"1:30 on the dot! Still standing, nobody on fire, podium's still in one piece! How'd it feel holding down the front?\""
         },
         {
           "speaker": "YOU",

@@ -4,6 +4,9 @@ signal mode_changed(new_mode: String)
 signal campaign_phase_changed(new_phase: String)
 signal cutscene_requested(scene_id: String)
 signal walkie_received(entry: Dictionary)
+signal walkie_floor_query_updated()
+signal walkie_floor_query_resolved(query_data: Dictionary)
+signal walkie_open_requested()
 signal state_updated()
 signal task_updated()
 signal ask_floor_walkie_requested()
@@ -34,12 +37,13 @@ const CART_TYPE_SPRITES: Dictionary = {
 	"full_10yr": "res://assets/carts/cart_full_10yr.png"
 }
 
-# Campaign & Core Shift State ("INTRO_CRAWL", "TITLE", "CUTSCENE", "PODIUM", "FLOOR", "CART_LOT")
-var campaign_phase: String = "INTRO_CRAWL"
+# Campaign & Core Shift State ("TITLE", "CUTSCENE", "PODIUM", "FLOOR", "CART_LOT")
+var campaign_phase: String = "TITLE"
 var active_cutscene_id: String = ""
-var mode: String = "INTRO_CRAWL"
+var mode: String = "TITLE"
 var current_room: String = "store_pickup"
 var current_day: int = 1 # 1 -> OCT 15, 2 -> OCT 16, 3 -> OCT 17
+var current_night_index: int = 1
 var calendar_label: String = "OCT 15"
 var shift_minutes: int = 600 # 10:00 AM
 var _clock_accum: float = 0.0
@@ -74,18 +78,18 @@ var trainwreck_history: Array[Dictionary] = []
 # Podium / Customer state
 var customer_index: int = 0
 var active_customer: Dictionary = {}
-var waiting_at_door: int = 0
+var ungreeted_walk_ins: int = 0
 var routed_correct: int = 0
 var routed_wrong: int = 0
 var tasks_completed: int = 0
 var csat_score: int = 100
 var _last_crowd_level: String = "light"
 
-# Unattended podium escalation while player is on the floor
+# Unattended podium escalation while player is on the floor (shoppers walk straight past ungreeted)
 var unattended_seconds: float = 0.0
 var _unattended_stage: int = 0
 var _unattended_csat_lost_this_trip: int = 0
-var _door_queue_accum: float = 0.0
+var _ungreeted_walk_accum: float = 0.0
 
 # Management task (Cover Store Pickup for frustrated regular Rachel, Day 3+ solo)
 var pickup_task_active: bool = false
@@ -102,8 +106,15 @@ var fetch_customer: Dictionary = {}
 # Floor ambushes already triggered this shift
 var triggered_ambushes: Dictionary = {}
 
-# Walkie-talkie feed
+# Walkie-talkie feed & live delayed floor response state
 var walkie_log: Array = []
+var pending_podium_query: Dictionary = {}
+var walkie_waiting_response: bool = false
+var walkie_wait_remaining: float = 0.0
+var walkie_wait_total: float = 0.0
+var _walkie_query_token: int = 0
+var _pending_radio_reply: Dictionary = {}
+var _ptt_status_cycle_idx: int = 0
 
 # Safe runtime texture cache (supports both imported StreamTextures & fresh unimported PNGs)
 var _texture_cache: Dictionary = {}
@@ -152,15 +163,15 @@ func get_cart_type_sprite_path(cart_type: String) -> String:
 
 func _spawn_daytime_stray_carts() -> void:
 	room_stray_carts = {
-		"store_pickup": {"type": "half_kid", "pos": Vector2(735, 445)},
-		"portable_audio": {"type": "blue_modern", "pos": Vector2(250, 485)},
-		"computers": {"type": "full_5yr", "pos": Vector2(740, 470)},
-		"home_theater": {"type": "flatbed_tv", "pos": Vector2(275, 320)}
+		"store_pickup": {"type": "half_kid", "pos": Vector2(960, 445)},
+		"portable_audio": {"type": "blue_modern", "pos": Vector2(330, 485)},
+		"computers": {"type": "full_5yr", "pos": Vector2(965, 470)},
+		"home_theater": {"type": "flatbed_tv", "pos": Vector2(365, 320)}
 	}
 
 
 # ==============================================================================
-# DEVSEC (§7.6): SAFE ASSET LOADING & STRICT JSON SCHEMA VALIDATION
+# DEVSEC (7.6): SAFE ASSET LOADING & STRICT JSON SCHEMA VALIDATION
 # ==============================================================================
 
 func safe_load_texture(path: String, fallback: String = "") -> Texture2D:
@@ -311,16 +322,176 @@ func _load_json_data() -> void:
 
 
 # ==============================================================================
+# UNIFIED DIEGETIC WALKIE QUERY & DELAYED FLOOR RESPONSE ENGINE
+# ==============================================================================
+
+func set_podium_walkie_query(query_data: Dictionary) -> void:
+	_walkie_query_token += 1
+	pending_podium_query = query_data.duplicate(true)
+	pending_podium_query["token"] = _walkie_query_token
+	pending_podium_query["status"] = "READY"
+	walkie_floor_query_updated.emit()
+
+
+func clear_podium_walkie_query() -> void:
+	_walkie_query_token += 1
+	pending_podium_query.clear()
+	if walkie_waiting_response and str(_pending_radio_reply.get("kind", "")) == "podium_query":
+		walkie_waiting_response = false
+		walkie_wait_remaining = 0.0
+		walkie_wait_total = 0.0
+		_pending_radio_reply.clear()
+	walkie_floor_query_updated.emit()
+
+
+func start_podium_walkie_transmission(open_walkie_dialog: bool = true) -> bool:
+	if pending_podium_query.is_empty() or str(pending_podium_query.get("status", "")) != "READY":
+		return false
+	if walkie_waiting_response:
+		return false
+
+	var ask_line: String = str(pending_podium_query.get(
+		"ask_line",
+		"Uh, hey floor, quick check from Host up front?"
+	))
+	var rep_sender: String = str(pending_podium_query.get("reply_sender", "FLOOR"))
+	var rep_line: String = str(pending_podium_query.get("reply_line", "Copy Host!"))
+	var q_token: int = int(pending_podium_query.get("token", _walkie_query_token))
+
+	pending_podium_query["status"] = "WAITING"
+	add_walkie("HOST", ask_line, "normal")
+
+	var delay_sec: float = 1.8 if tutorial_safe_mode else 3.2
+	walkie_waiting_response = true
+	walkie_wait_total = delay_sec
+	walkie_wait_remaining = delay_sec
+	_pending_radio_reply = {
+		"kind": "podium_query",
+		"token": q_token,
+		"sender": rep_sender,
+		"text": rep_line,
+		"level": "normal"
+	}
+
+	if open_walkie_dialog:
+		walkie_open_requested.emit()
+	walkie_floor_query_updated.emit()
+	return true
+
+
+func start_general_radio_check() -> bool:
+	if walkie_waiting_response:
+		return false
+
+	var step: int = _ptt_status_cycle_idx
+	_ptt_status_cycle_idx += 1
+
+	var host_line: String = "Uh, hey floor, quick status check from the front podium?"
+	if mode == "FLOOR":
+		host_line = "Host on the floor, quick check on Channel 1?"
+	add_walkie("HOST", host_line, "normal")
+
+	var rep_sender: String = "COMPUTERS"
+	var rep_line: String = "Copy Host, floor hears you."
+	var rep_level: String = "normal"
+
+	if tutorial_safe_mode:
+		if dale_at_podium:
+			rep_sender = "DALE"
+			rep_line = "Walkie's loud and clear! Wait till a shopper asks where something is, then key the floor if you need an aisle."
+		else:
+			rep_sender = "COMPUTERS"
+			rep_line = "Copy Host! Greet the next shopper at the podium and holler if you need an aisle check!"
+	elif pickup_task_active and (step % 2 == 0):
+		rep_sender = "STORE PICKUP"
+		rep_line = "Rachel's still fuming right next to the twelve Tech Bench waiting chairs while our phones ring off the hook! Walk over and scan her order!"
+		rep_level = "warn"
+	elif fetch_stage == "CHECK_SHELF" and (step % 2 == 0):
+		rep_sender = "COMPUTERS"
+		rep_line = "You left the podium to grab a %s in %s?! Five bucks says closing crew never downstocked it." % [
+			fetch_item_name,
+			fetch_target_room.replace("_", " ").capitalize()
+		]
+	elif fetch_stage == "CHECK_WAREHOUSE" and (step % 2 == 0):
+		rep_sender = "WAREHOUSE"
+		rep_line = "Warehouse door's on the left side of Portable Audio. Dig the shrink-wrapped pallet by the baler and sprint back up front!"
+		rep_level = "warn"
+	elif mode == "FLOOR" and (step % 3 == 0):
+		rep_sender = "MOD"
+		rep_line = "Host, unless I called you to cover Pickup, stay planted at the front doors. Shoppers are walking right past the stand ungreeted!"
+		rep_level = "warn"
+	else:
+		match step % 5:
+			0:
+				rep_sender = "COMPUTERS"
+				rep_line = "Six of us covering a floor built for twenty, and half the crew is hiding behind endcaps on their phones. Keep 'em coming, Host."
+			1:
+				rep_sender = "TECH BENCH"
+				rep_line = "Only two of us behind the counter and twelve people glaring from the waiting chairs... give check-ins a heads-up!"
+				rep_level = "warn"
+			2:
+				rep_sender = "CH 01"
+				rep_line = "[Static... GM didn't answer the walkie.]"
+				rep_level = "warn"
+			3:
+				rep_sender = "WAREHOUSE"
+				rep_line = "Heads up at the podium... two kids are racing a cart past Home Theater and MOD's prowling for Better Buy Card apps."
+			_:
+				rep_sender = "STORE PICKUP"
+				rep_line = "Pickup phones will not stop ringing. If somebody ordered in the parking lot two minutes ago, tell 'em to wait for the Ready email!"
+
+	var delay_sec: float = 1.4 if tutorial_safe_mode else 2.2
+	walkie_waiting_response = true
+	walkie_wait_total = delay_sec
+	walkie_wait_remaining = delay_sec
+	_pending_radio_reply = {
+		"kind": "status_check",
+		"token": _walkie_query_token,
+		"sender": rep_sender,
+		"text": rep_line,
+		"level": rep_level
+	}
+	walkie_floor_query_updated.emit()
+	return true
+
+
+func _tick_walkie_wait(delta: float) -> void:
+	if not walkie_waiting_response:
+		return
+	walkie_wait_remaining = maxf(0.0, walkie_wait_remaining - delta)
+	if walkie_wait_remaining > 0.0:
+		return
+
+	walkie_waiting_response = false
+	walkie_wait_total = 0.0
+	var reply: Dictionary = _pending_radio_reply.duplicate(true)
+	_pending_radio_reply.clear()
+
+	var sender: String = str(reply.get("sender", "FLOOR"))
+	var text: String = str(reply.get("text", "Copy Host."))
+	var level: String = str(reply.get("level", "normal"))
+	add_walkie(sender, text, level)
+	Sfx.play_walkie_roger()
+
+	if str(reply.get("kind", "")) == "podium_query":
+		var r_token: int = int(reply.get("token", -1))
+		if not pending_podium_query.is_empty() and int(pending_podium_query.get("token", -2)) == r_token:
+			pending_podium_query["status"] = "ANSWERED"
+			walkie_floor_query_resolved.emit(pending_podium_query.duplicate(true))
+	walkie_floor_query_updated.emit()
+
+
+# ==============================================================================
 # EARLY DEMO CAMPAIGN FLOW (TITLE -> PROLOGUE -> DAY 1 -> DAY 2 -> DAY 3)
 # ==============================================================================
 
 func _reset_transient_shift_flags() -> void:
 	active_customer = {}
-	waiting_at_door = 0
+	ungreeted_walk_ins = 0
 	unattended_seconds = 0.0
 	_unattended_stage = 0
 	_unattended_csat_lost_this_trip = 0
-	_door_queue_accum = 0.0
+	_ungreeted_walk_accum = 0.0
 	_clock_accum = 0.0
 	_day_cart_pull_accum = 0.0
 	pushing_day_cart = false
@@ -332,24 +503,16 @@ func _reset_transient_shift_flags() -> void:
 	fetch_item_name = ""
 	fetch_target_room = ""
 	fetch_customer = {}
+	_walkie_query_token += 1
+	pending_podium_query.clear()
+	walkie_waiting_response = false
+	walkie_wait_remaining = 0.0
+	walkie_wait_total = 0.0
+	_pending_radio_reply.clear()
 
 
 func start_intro_crawl() -> void:
-	_reset_transient_shift_flags()
-	dale_at_podium = false
-	leave_desk_locked = false
-	tutorial_safe_mode = false
-	day3_opening_pending = false
-	active_cutscene_id = ""
-	campaign_phase = "INTRO_CRAWL"
-	mode = "INTRO_CRAWL"
-	Sfx.stop_cart_lot_audio(false)
-	Sfx.stop_all_cutscene_audio(false)
-	Sfx.stop_shift_audio()
-	mode_changed.emit("INTRO_CRAWL")
-	campaign_phase_changed.emit("INTRO_CRAWL")
-	task_updated.emit()
-	state_updated.emit()
+	go_to_title()
 
 
 func go_to_title() -> void:
@@ -366,6 +529,7 @@ func go_to_title() -> void:
 	Sfx.stop_shift_audio()
 	mode_changed.emit("TITLE")
 	campaign_phase_changed.emit("TITLE")
+	walkie_floor_query_updated.emit()
 	task_updated.emit()
 	state_updated.emit()
 
@@ -399,6 +563,7 @@ func play_cutscene_id(scene_id: String) -> void:
 	mode_changed.emit("CUTSCENE")
 	campaign_phase_changed.emit(campaign_phase)
 	cutscene_requested.emit(scene_id)
+	walkie_floor_query_updated.emit()
 	state_updated.emit()
 
 
@@ -427,6 +592,7 @@ func on_cutscene_finished(scene_id: String, next_scene_id: String, _was_skipped:
 func start_day1_shadow() -> void:
 	_reset_transient_shift_flags()
 	current_day = 1
+	current_night_index = 1
 	calendar_label = get_day_calendar_label(1)
 	shift_minutes = 600 # 10:00 AM
 	_closing_triggered_today = false
@@ -446,11 +612,12 @@ func start_day1_shadow() -> void:
 	Sfx.start_shift_audio("light")
 	add_walkie(
 		"GM",
-		"Morning team! New Front Door Host is shadowing Dale up at the podium today. Give 'em a hand on Channel 1!",
+		"Morning team! New Front Door Host is shadowing Dale up at the podium today. Give 'em a hand on the walkie!",
 		"normal"
 	)
 	mode_changed.emit("PODIUM")
 	campaign_phase_changed.emit("DAY_1_SHADOW")
+	walkie_floor_query_updated.emit()
 	task_updated.emit()
 	state_updated.emit()
 
@@ -458,6 +625,7 @@ func start_day1_shadow() -> void:
 func start_day1_break() -> void:
 	_reset_transient_shift_flags()
 	current_day = 1
+	current_night_index = 1
 	calendar_label = get_day_calendar_label(1)
 	shift_minutes = 780 # 1:00 PM
 	_closing_triggered_today = false
@@ -475,11 +643,12 @@ func start_day1_break() -> void:
 	Sfx.start_shift_audio("light")
 	add_walkie(
 		"COMPUTERS",
-		"Dale's on his thirty-minute lunch. Floor team's got your back on Channel 1 if you need an aisle check, rookie!",
+		"Dale's on his thirty-minute lunch. Floor team's got your back on the walkie if you need an aisle check, rookie!",
 		"normal"
 	)
 	mode_changed.emit("PODIUM")
 	campaign_phase_changed.emit("DAY_1_BREAK")
+	walkie_floor_query_updated.emit()
 	task_updated.emit()
 	state_updated.emit()
 
@@ -487,6 +656,7 @@ func start_day1_break() -> void:
 func start_day1_solo_close() -> void:
 	_reset_transient_shift_flags()
 	current_day = 1
+	current_night_index = 1
 	calendar_label = get_day_calendar_label(1)
 	shift_minutes = 1200 # 8:00 PM
 	_closing_triggered_today = false
@@ -511,6 +681,7 @@ func start_day1_solo_close() -> void:
 	)
 	mode_changed.emit("PODIUM")
 	campaign_phase_changed.emit("DAY_1_SOLO_CLOSE")
+	walkie_floor_query_updated.emit()
 	task_updated.emit()
 	state_updated.emit()
 
@@ -518,6 +689,7 @@ func start_day1_solo_close() -> void:
 func start_day2_rhythm() -> void:
 	_reset_transient_shift_flags()
 	current_day = 2
+	current_night_index = 2
 	calendar_label = get_day_calendar_label(2)
 	shift_minutes = 600 # 10:00 AM
 	_closing_triggered_today = false
@@ -537,17 +709,19 @@ func start_day2_rhythm() -> void:
 	Sfx.start_shift_audio("light")
 	add_walkie(
 		"DALE",
-		"Channel 1 check! Day Two up at the front doors, trainee's driving the podium today!",
+		"Radio check! Day Two up at the front doors, trainee's driving the podium today!",
 		"normal"
 	)
 	mode_changed.emit("PODIUM")
 	campaign_phase_changed.emit("DAY_2_RHYTHM")
+	walkie_floor_query_updated.emit()
 	task_updated.emit()
 	state_updated.emit()
 
 
 func start_day2_office_cutscene() -> void:
 	current_day = 2
+	current_night_index = 2
 	calendar_label = get_day_calendar_label(2)
 	shift_minutes = 1192 # 7:52 PM
 	play_cutscene_id("scene_1_4_day2_office_meeting")
@@ -556,6 +730,7 @@ func start_day2_office_cutscene() -> void:
 func start_day2_solo_close() -> void:
 	_reset_transient_shift_flags()
 	current_day = 2
+	current_night_index = 2
 	calendar_label = get_day_calendar_label(2)
 	shift_minutes = 1200 # 8:00 PM
 	_closing_triggered_today = false
@@ -580,6 +755,7 @@ func start_day2_solo_close() -> void:
 	)
 	mode_changed.emit("PODIUM")
 	campaign_phase_changed.emit("DAY_2_SOLO_CLOSE")
+	walkie_floor_query_updated.emit()
 	task_updated.emit()
 	state_updated.emit()
 
@@ -588,6 +764,7 @@ func start_day3_solo(with_opening_bell: bool = true) -> void:
 	_reset_transient_shift_flags()
 	triggered_ambushes.clear()
 	current_day = 3
+	current_night_index = 3
 	calendar_label = get_day_calendar_label(3)
 	shift_minutes = 599 if with_opening_bell else 600
 	_closing_triggered_today = false
@@ -614,6 +791,7 @@ func start_day3_solo(with_opening_bell: bool = true) -> void:
 		)
 	mode_changed.emit("PODIUM")
 	campaign_phase_changed.emit("DAY_3_SOLO")
+	walkie_floor_query_updated.emit()
 	task_updated.emit()
 	state_updated.emit()
 
@@ -638,6 +816,9 @@ func check_solo_phase_closing_ready() -> bool:
 func _process(delta: float) -> void:
 	if mode in ["INTRO_CRAWL", "TITLE", "CUTSCENE"]:
 		return
+
+	_tick_walkie_wait(delta)
+
 	if tutorial_safe_mode or day3_opening_pending:
 		return
 
@@ -666,40 +847,40 @@ func _process(delta: float) -> void:
 			start_cart_lot_night(-1)
 			return
 
-	# When off-podium, track unattended desk tension & door pileup (zero Dale, solo floor!)
+	# When off-podium, track unattended desk tension & shoppers walking past ungreeted (zero Dale, solo floor!)
 	if mode == "FLOOR":
 		unattended_seconds += delta
-		_door_queue_accum += delta
-		if _door_queue_accum >= 15.0:
-			_door_queue_accum = 0.0
-			waiting_at_door = mini(waiting_at_door + 1, 5)
+		_ungreeted_walk_accum += delta
+		if _ungreeted_walk_accum >= 14.0:
+			_ungreeted_walk_accum = 0.0
+			ungreeted_walk_ins += 1
 			_update_crowd_audio()
 			state_updated.emit()
 
 		if unattended_seconds >= 10.0 and _unattended_stage < 1:
 			_unattended_stage = 1
 			if pickup_task_active:
-				add_walkie("STORE PICKUP", "Appreciate you jogging over to cover Pickup, Host, but two shoppers just walked in behind you. Make it snappy!", "warn")
+				add_walkie("STORE PICKUP", "Appreciate you jogging over to cover Pickup, Host, but shoppers just walked right past the empty podium ungreeted. Make it snappy!", "warn")
 			else:
-				add_walkie("STORE PICKUP", "Uh, Host? I'm looking right past the Tech Bench waiting chairs and the front podium is totally empty.", "warn")
+				add_walkie("STORE PICKUP", "Uh, Host? People are walking right past the empty front podium into the store without anyone greeting them.", "warn")
 		elif unattended_seconds >= 24.0 and _unattended_stage < 2:
 			_unattended_stage = 2
 			csat_score = maxi(0, csat_score - 5)
 			_unattended_csat_lost_this_trip += 5
-			add_walkie("WAREHOUSE", "Hey Host, Entrance Cam 1 shows shoppers staring at an empty stand with Better Buy Card flyers. Did you get trapped in an aisle?", "urgent")
+			add_walkie("WAREHOUSE", "Hey Host, Entrance Cam 1 shows shoppers strolling right past the empty stand into the aisles ungreeted. Did you get trapped in an aisle?", "urgent")
 			state_updated.emit()
 		elif unattended_seconds >= 40.0 and _unattended_stage < 3:
 			_unattended_stage = 3
 			csat_score = maxi(0, csat_score - 8)
 			_unattended_csat_lost_this_trip += 8
-			add_walkie("MOD", "Host, get back to the front podium IMMEDIATELY. Leaving that stand unstaffed is how write-ups happen.", "urgent")
+			add_walkie("MOD", "Host, get back to the front podium IMMEDIATELY. Customers are walking straight past the stand ungreeted and leaving the front empty is how write-ups happen.", "urgent")
 			state_updated.emit()
 
 
 func _update_crowd_audio() -> void:
 	if mode in ["INTRO_CRAWL", "TITLE", "CUTSCENE"]:
 		return
-	var level: String = "busy" if waiting_at_door >= 2 else ("dead" if waiting_at_door == 0 and active_customer.is_empty() else "light")
+	var level: String = "busy" if ungreeted_walk_ins >= 2 else ("dead" if ungreeted_walk_ins == 0 and active_customer.is_empty() else "light")
 	if level != _last_crowd_level:
 		_last_crowd_level = level
 		Sfx.set_crowd_level(level)
@@ -763,8 +944,6 @@ func get_next_customer() -> Dictionary:
 	var cust: Dictionary = (customers_pool[customer_index % customers_pool.size()] as Dictionary).duplicate(true)
 	customer_index += 1
 	active_customer = cust
-	if waiting_at_door > 0:
-		waiting_at_door -= 1
 	_update_crowd_audio()
 	state_updated.emit()
 	return cust
@@ -772,6 +951,7 @@ func get_next_customer() -> Dictionary:
 
 func record_route_result(is_correct: bool, customer: Dictionary) -> void:
 	phase_routed_count += 1
+	clear_podium_walkie_query()
 	if is_correct:
 		routed_correct += 1
 		csat_score = mini(100, csat_score + 2)
@@ -834,6 +1014,7 @@ func start_fetch_mission(customer: Dictionary) -> void:
 	if leave_desk_locked:
 		Sfx.play_wrong()
 		return
+	clear_podium_walkie_query()
 	fetch_customer = customer.duplicate(true)
 	fetch_item_name = str(customer.get("fetch_item", "Item"))
 	fetch_target_room = str(customer.get("fetch_room", "computers"))
@@ -884,7 +1065,7 @@ func add_floor_delay_seconds(sec: float) -> void:
 	unattended_seconds += sec
 	shift_minutes += int(ceil(sec / 4.0))
 	if sec >= 10.0:
-		waiting_at_door = mini(waiting_at_door + 1, 5)
+		ungreeted_walk_ins += 1
 	_update_crowd_audio()
 	state_updated.emit()
 
@@ -900,12 +1081,14 @@ func set_mode(new_mode: String, start_room: String = "store_pickup") -> void:
 			return
 		if mode == "FLOOR":
 			return
+		clear_podium_walkie_query()
 		mode = "FLOOR"
 		current_room = start_room
 		unattended_seconds = 0.0
 		_unattended_stage = 0
 		_unattended_csat_lost_this_trip = 0
-		_door_queue_accum = 0.0
+		_ungreeted_walk_accum = 0.0
+		ungreeted_walk_ins = 0
 		Sfx.play_click()
 		mode_changed.emit("FLOOR")
 		state_updated.emit()
@@ -925,7 +1108,9 @@ func set_mode(new_mode: String, start_room: String = "store_pickup") -> void:
 	unattended_seconds = 0.0
 	_unattended_stage = 0
 	_unattended_csat_lost_this_trip = 0
-	_door_queue_accum = 0.0
+	_ungreeted_walk_accum = 0.0
+	ungreeted_walk_ins = 0
+	_update_crowd_audio()
 
 	if prev_mode == "FLOOR" and pushing_day_cart:
 		var cart_label: String = get_cart_type_label(pushing_day_cart_type)
@@ -976,6 +1161,7 @@ func start_cart_lot_night(night_num: int = -1) -> void:
 	var was_in_lot: bool = (mode == "CART_LOT")
 	if night_num >= 1 and night_num <= 3:
 		current_day = night_num
+		current_night_index = night_num
 		calendar_label = get_day_calendar_label(current_day)
 		if was_in_lot or night_num != prev_day or _alibi_carts_banked_today == 0:
 			carts_in_vestibule = get_day_baseline_vestibule_carts(current_day)
@@ -987,6 +1173,7 @@ func start_cart_lot_night(night_num: int = -1) -> void:
 			_:
 				campaign_phase = "DAY_3_SOLO"
 	else:
+		current_night_index = current_day
 		calendar_label = get_day_calendar_label(current_day)
 		carts_in_vestibule = clampi(carts_in_vestibule, 0, TOTAL_STORE_CARTS - 1)
 
@@ -999,10 +1186,12 @@ func start_cart_lot_night(night_num: int = -1) -> void:
 	unattended_seconds = 0.0
 	_unattended_stage = 0
 	_unattended_csat_lost_this_trip = 0
-	_door_queue_accum = 0.0
+	_ungreeted_walk_accum = 0.0
+	ungreeted_walk_ins = 0
 	shift_minutes = 1245 # 8:45 PM
 	_clock_accum = 0.0
 	_closing_triggered_today = true
+	clear_podium_walkie_query()
 
 	mode = "CART_LOT"
 	mode_changed.emit("CART_LOT")
@@ -1059,7 +1248,7 @@ func get_active_objective_text() -> String:
 		"DAY_1_SHADOW":
 			return "DAY 1 TRAINING: Shadow Dale at the Front Door Host Podium"
 		"DAY_1_BREAK":
-			return "DALE'S 30-MIN BREAK: Greet shoppers & use [Ask Floor on Walkie] (%d/4)" % mini(4, phase_routed_count)
+			return "DALE'S 30-MIN BREAK: Greet shoppers & use your Walkie (%d/4)" % mini(4, phase_routed_count)
 		"DAY_1_SOLO_CLOSE":
 			return "8:00 PM SOLO CLOSE: Hold podium till 8:45 PM cart sweep (%d/%d)" % [mini(phase_target_customers, phase_routed_count), phase_target_customers]
 		"DAY_2_RHYTHM":

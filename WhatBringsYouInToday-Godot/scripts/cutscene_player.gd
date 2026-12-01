@@ -68,6 +68,7 @@ var _police_blue_rect: TextureRect
 var _portal_jobs: Array = []
 var _portal_checked_ids: Dictionary = {}
 var _selected_portal_job_idx: int = -1
+var _portal_bottom_thought_shown: bool = false
 var _portal_holder: Control
 var _portal_card: PanelContainer
 var _portal_header_lbl: Label
@@ -77,9 +78,11 @@ var _portal_footer_lbl: Label
 var _portal_detail_box: VBoxContainer
 var _portal_detail_title: Label
 var _portal_detail_meta: Label
+var _portal_detail_scroll: ScrollContainer
 var _portal_detail_status_panel: PanelContainer
 var _portal_detail_status_lbl: Label
 var _portal_detail_summary: Label
+var _portal_scroll_hint_lbl: Label
 var _btn_portal_back: Button
 var _btn_portal_apply: Button
 var _invite_banner_panel: PanelContainer
@@ -92,6 +95,7 @@ var _callout_card: PanelContainer
 var _callout_badge_lbl: Label
 var _callout_title_lbl: Label
 var _callout_body_lbl: Label
+var _callout_image_rect: TextureRect
 
 # Top-right [SKIP SCENE >>] + bottom JRPG DialogueBox + click catcher + fade curtain
 var _btn_skip_scene: Button
@@ -223,16 +227,16 @@ func _build_ui() -> void:
 	_portal_footer_lbl.add_theme_font_size_override("font_size", 12)
 	_portal_list_box.add_child(_portal_footer_lbl)
 
-	# Subview B: Individual Job Detail Card
+	# Subview B: Individual Job Detail Card (scrollable description with status banner at bottom)
 	_portal_detail_box = VBoxContainer.new()
 	_portal_detail_box.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	_portal_detail_box.add_theme_constant_override("separation", 10)
+	_portal_detail_box.add_theme_constant_override("separation", 8)
 	_portal_detail_box.visible = false
 	portal_root_vb.add_child(_portal_detail_box)
 
 	_portal_detail_title = Label.new()
 	_portal_detail_title.add_theme_color_override("font_color", UiTheme.COL_YELLOW)
-	_portal_detail_title.add_theme_font_size_override("font_size", 20)
+	UiTheme.apply_sans_bold_font(_portal_detail_title, 19)
 	_portal_detail_box.add_child(_portal_detail_title)
 
 	_portal_detail_meta = Label.new()
@@ -240,22 +244,74 @@ func _build_ui() -> void:
 	_portal_detail_meta.add_theme_font_size_override("font_size", 13)
 	_portal_detail_box.add_child(_portal_detail_meta)
 
+	var scroll_frame: PanelContainer = PanelContainer.new()
+	scroll_frame.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	scroll_frame.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	UiTheme.style_panel(scroll_frame, Color(0.04, 0.07, 0.13, 0.96), Color("#263D66"), 2, 10)
+	_portal_detail_box.add_child(scroll_frame)
+
+	_portal_detail_scroll = ScrollContainer.new()
+	_portal_detail_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_portal_detail_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_portal_detail_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_portal_detail_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
+	_portal_detail_scroll.follow_focus = false
+	scroll_frame.add_child(_portal_detail_scroll)
+
+	var vbar: VScrollBar = _portal_detail_scroll.get_v_scroll_bar()
+	if vbar != null:
+		vbar.custom_minimum_size = Vector2(14.0, 0.0)
+		vbar.add_theme_stylebox_override("scroll", UiTheme.make_box(Color("#0A1220"), Color("#1E3A63"), 1, 2))
+		vbar.add_theme_stylebox_override("grabber", UiTheme.make_box(UiTheme.COL_RETAIL_BLUE, UiTheme.COL_YELLOW, 2, 2))
+		vbar.add_theme_stylebox_override("grabber_highlight", UiTheme.make_box(UiTheme.COL_YELLOW, UiTheme.COL_RETAIL_NAVY, 2, 2))
+		vbar.add_theme_stylebox_override("grabber_pressed", UiTheme.make_box(UiTheme.COL_YELLOW, UiTheme.COL_RETAIL_NAVY, 2, 2))
+		vbar.value_changed.connect(_on_portal_scroll_value_changed)
+
+	var scroll_margin: MarginContainer = MarginContainer.new()
+	scroll_margin.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroll_margin.add_theme_constant_override("margin_right", 12)
+	scroll_margin.add_theme_constant_override("margin_bottom", 6)
+	_portal_detail_scroll.add_child(scroll_margin)
+
+	var scroll_vb: VBoxContainer = VBoxContainer.new()
+	scroll_vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroll_vb.add_theme_constant_override("separation", 12)
+	scroll_margin.add_child(scroll_vb)
+
+	_portal_detail_summary = Label.new()
+	_portal_detail_summary.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_portal_detail_summary.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_portal_detail_summary.custom_minimum_size = Vector2(0.0, 218.0)
+	_portal_detail_summary.add_theme_color_override("font_color", UiTheme.COL_TEXT)
+	_portal_detail_summary.add_theme_font_size_override("font_size", 14)
+	scroll_vb.add_child(_portal_detail_summary)
+
+	var scroll_divider: ColorRect = ColorRect.new()
+	scroll_divider.color = Color("#263D66")
+	scroll_divider.custom_minimum_size = Vector2(0.0, 2.0)
+	scroll_vb.add_child(scroll_divider)
+
 	_portal_detail_status_panel = PanelContainer.new()
-	UiTheme.style_panel(_portal_detail_status_panel, Color("#3A1820"), UiTheme.COL_RED, 2, 8)
-	_portal_detail_box.add_child(_portal_detail_status_panel)
+	_portal_detail_status_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	UiTheme.style_panel(_portal_detail_status_panel, Color("#3A1820"), UiTheme.COL_RED, 2, 10)
+	scroll_vb.add_child(_portal_detail_status_panel)
 
 	_portal_detail_status_lbl = Label.new()
 	_portal_detail_status_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_portal_detail_status_lbl.add_theme_color_override("font_color", UiTheme.COL_YELLOW)
-	_portal_detail_status_lbl.add_theme_font_size_override("font_size", 14)
+	UiTheme.apply_sans_bold_font(_portal_detail_status_lbl, 14)
 	_portal_detail_status_panel.add_child(_portal_detail_status_lbl)
 
-	_portal_detail_summary = Label.new()
-	_portal_detail_summary.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_portal_detail_summary.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	_portal_detail_summary.add_theme_color_override("font_color", UiTheme.COL_TEXT)
-	_portal_detail_summary.add_theme_font_size_override("font_size", 14)
-	_portal_detail_box.add_child(_portal_detail_summary)
+	_btn_portal_apply = Button.new()
+	_btn_portal_apply.text = "[Apply Now: Front Door Host - Store #0412]"
+	_btn_portal_apply.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_btn_portal_apply.custom_minimum_size = Vector2(0.0, 48.0)
+	_btn_portal_apply.visible = false
+	UiTheme.style_button(_btn_portal_apply, UiTheme.COL_RETAIL_BLUE, UiTheme.COL_YELLOW, 15)
+	UiTheme.apply_sans_bold_font(_btn_portal_apply, 15)
+	_btn_portal_apply.focus_mode = Control.FOCUS_ALL
+	_btn_portal_apply.pressed.connect(_on_portal_apply_pressed)
+	scroll_vb.add_child(_btn_portal_apply)
 
 	var detail_btn_row: HBoxContainer = HBoxContainer.new()
 	detail_btn_row.add_theme_constant_override("separation", 10)
@@ -263,20 +319,19 @@ func _build_ui() -> void:
 
 	_btn_portal_back = Button.new()
 	_btn_portal_back.text = "[< Back to Job Listings]"
-	_btn_portal_back.custom_minimum_size = Vector2(210.0, 46.0)
+	_btn_portal_back.custom_minimum_size = Vector2(218.0, 42.0)
 	UiTheme.style_button(_btn_portal_back, Color("#1F2B40"), UiTheme.COL_TEXT, 14)
 	_btn_portal_back.pressed.connect(_on_portal_back_pressed)
 	detail_btn_row.add_child(_btn_portal_back)
 
-	_btn_portal_apply = Button.new()
-	_btn_portal_apply.text = "[Apply Now: Front Door Host - Store #0412]"
-	_btn_portal_apply.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_btn_portal_apply.custom_minimum_size = Vector2(0.0, 46.0)
-	_btn_portal_apply.visible = false
-	UiTheme.style_button(_btn_portal_apply, UiTheme.COL_BLUE, UiTheme.COL_YELLOW, 15)
-	_btn_portal_apply.focus_mode = Control.FOCUS_ALL
-	_btn_portal_apply.pressed.connect(_on_portal_apply_pressed)
-	detail_btn_row.add_child(_btn_portal_apply)
+	_portal_scroll_hint_lbl = Label.new()
+	_portal_scroll_hint_lbl.text = "Scroll down for requisition status  v"
+	_portal_scroll_hint_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_portal_scroll_hint_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	_portal_scroll_hint_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_portal_scroll_hint_lbl.add_theme_color_override("font_color", UiTheme.COL_YELLOW)
+	_portal_scroll_hint_lbl.add_theme_font_size_override("font_size", 12)
+	detail_btn_row.add_child(_portal_scroll_hint_lbl)
 
 	_invite_banner_panel = PanelContainer.new()
 	_invite_banner_panel.custom_minimum_size = Vector2(0.0, 42.0)
@@ -309,15 +364,15 @@ func _build_ui() -> void:
 
 	# --- SCENE 0.3: UI RULE CALLOUT CARD ---
 	_callout_card = PanelContainer.new()
-	_callout_card.position = Vector2(64.0, 68.0)
-	_callout_card.size = Vector2(580.0, 146.0)
+	_callout_card.position = Vector2(64.0, 56.0)
+	_callout_card.size = Vector2(560.0, 140.0)
 	_callout_card.visible = false
 	_callout_card.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	UiTheme.style_panel(_callout_card, Color(0.08, 0.12, 0.21, 0.95), UiTheme.COL_YELLOW, 3, 12)
 	add_child(_callout_card)
 
 	var callout_vb: VBoxContainer = VBoxContainer.new()
-	callout_vb.add_theme_constant_override("separation", 4)
+	callout_vb.add_theme_constant_override("separation", 8)
 	callout_vb.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_callout_card.add_child(callout_vb)
 
@@ -332,21 +387,32 @@ func _build_ui() -> void:
 	_callout_badge_lbl = Label.new()
 	_callout_badge_lbl.text = "RULE 1 OF 4"
 	_callout_badge_lbl.add_theme_color_override("font_color", UiTheme.COL_YELLOW)
-	_callout_badge_lbl.add_theme_font_size_override("font_size", 12)
+	UiTheme.apply_sans_bold_font(_callout_badge_lbl, 12)
 	badge_box.add_child(_callout_badge_lbl)
 
 	_callout_title_lbl = Label.new()
 	_callout_title_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_callout_title_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_callout_title_lbl.add_theme_color_override("font_color", UiTheme.COL_YELLOW)
-	_callout_title_lbl.add_theme_font_size_override("font_size", 17)
+	UiTheme.apply_sans_bold_font(_callout_title_lbl, 17)
 	callout_head.add_child(_callout_title_lbl)
 
 	_callout_body_lbl = Label.new()
 	_callout_body_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_callout_body_lbl.custom_minimum_size = Vector2(520.0, 0.0)
 	_callout_body_lbl.add_theme_color_override("font_color", UiTheme.COL_TEXT)
 	_callout_body_lbl.add_theme_font_size_override("font_size", 13)
 	callout_vb.add_child(_callout_body_lbl)
+
+	_callout_image_rect = TextureRect.new()
+	_callout_image_rect.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	_callout_image_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_callout_image_rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	_callout_image_rect.custom_minimum_size = Vector2(320.0, 176.0)
+	_callout_image_rect.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	_callout_image_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_callout_image_rect.visible = false
+	callout_vb.add_child(_callout_image_rect)
 
 	# --- TOP-RIGHT [SKIP SCENE >>] (leaves x=1112..1266 clear for NOTE / EDIT [F9]!) ---
 	_btn_skip_scene = Button.new()
@@ -725,7 +791,8 @@ func _advance_to_next_beat() -> void:
 		_show_callout_card(
 			str(cdict.get("badge", "HOST RULE")),
 			str(cdict.get("title", "")),
-			str(cdict.get("body", ""))
+			str(cdict.get("body", "")),
+			str(cdict.get("image", ""))
 		)
 
 	# Interactive 2-option flavor choice (Scene 0.3)
@@ -839,7 +906,6 @@ func _rebuild_portal_rows() -> void:
 
 		var dept_lbl: Label = Label.new()
 		dept_lbl.text = str(job.get("dept", "Store #0412"))
-		dept_lbl.add_theme_font_size_override("font_color", 12)
 		dept_lbl.add_theme_color_override("font_color", UiTheme.COL_MUTED)
 		dept_lbl.add_theme_font_size_override("font_size", 12)
 		info_vb.add_child(dept_lbl)
@@ -926,29 +992,32 @@ func _on_portal_job_details_pressed(job_idx: int) -> void:
 	_portal_detail_summary.text = str(job.get("summary", ""))
 
 	if is_avail:
-		UiTheme.style_panel(_portal_detail_status_panel, Color("#113826"), UiTheme.COL_GREEN, 2, 8)
+		UiTheme.style_panel(_portal_detail_status_panel, Color("#113826"), UiTheme.COL_GREEN, 2, 10)
 		_portal_detail_status_lbl.add_theme_color_override("font_color", UiTheme.COL_GREEN)
 		_btn_portal_apply.visible = true
 		if all_dead_ends_checked:
 			var cur_beat: Dictionary = _beats[_beat_index] as Dictionary if (_beat_index >= 0 and _beat_index < _beats.size() and _beats[_beat_index] is Dictionary) else {}
 			_btn_portal_apply.text = str(cur_beat.get("apply_button_label", "[Apply Now: Front Door Host - Store #0412]"))
 			_btn_portal_apply.disabled = false
-			UiTheme.style_button(_btn_portal_apply, UiTheme.COL_BLUE, UiTheme.COL_YELLOW, 15)
-			_btn_portal_apply.call_deferred("grab_focus")
+			UiTheme.style_button(_btn_portal_apply, UiTheme.COL_RETAIL_BLUE, UiTheme.COL_YELLOW, 15)
 		else:
 			_btn_portal_apply.text = "[Check Tech Bench, Sales & Warehouse First (%d/%d)]" % [unavail_checked, unavail_total]
 			_btn_portal_apply.disabled = true
 			UiTheme.style_button(_btn_portal_apply, Color("#243044"), UiTheme.COL_MUTED, 13)
 	else:
-		UiTheme.style_panel(_portal_detail_status_panel, Color("#3A1820"), UiTheme.COL_RED, 2, 8)
+		UiTheme.style_panel(_portal_detail_status_panel, Color("#3A1820"), UiTheme.COL_RED, 2, 10)
 		_portal_detail_status_lbl.add_theme_color_override("font_color", UiTheme.COL_RED)
 		_btn_portal_apply.visible = false
-		_btn_portal_back.call_deferred("grab_focus")
 
-	# Update bottom DialogueBox with the player's inner reaction to this job card
-	var thought_line: String = str(job.get("thought", ""))
+	_portal_bottom_thought_shown = false
+	_reset_portal_detail_scroll()
+	call_deferred("_reset_portal_detail_scroll")
+
+	# Update bottom DialogueBox with the player's initial reaction at the top of the posting
+	var thought_line: String = str(job.get("open_thought", job.get("thought", "")))
 	if is_avail and not all_dead_ends_checked:
 		thought_line = str(job.get("early_thought", thought_line))
+		_portal_bottom_thought_shown = true
 	if not thought_line.is_empty():
 		_dialogue_box.set_portrait_side("left")
 		_dialogue_box.show_dialogue(
@@ -982,18 +1051,77 @@ func _fallback_portrait_for(portrait_path: String, speaker: String) -> String:
 	return ""
 
 
-func _show_callout_card(badge: String, title: String, body: String) -> void:
+func _reset_portal_detail_scroll() -> void:
+	if _portal_detail_scroll != null:
+		_portal_detail_scroll.scroll_vertical = 0
+	if _portal_scroll_hint_lbl != null:
+		_portal_scroll_hint_lbl.visible = true
+
+
+func _on_portal_scroll_value_changed(val: float) -> void:
+	if _portal_detail_scroll == null or _portal_scroll_hint_lbl == null:
+		return
+	var vbar: VScrollBar = _portal_detail_scroll.get_v_scroll_bar()
+	if vbar == null:
+		return
+	var max_scroll: float = maxf(0.0, vbar.max_value - vbar.page)
+	_portal_scroll_hint_lbl.visible = (max_scroll > 8.0 and val < max_scroll - 16.0)
+	if not _portal_bottom_thought_shown and max_scroll > 8.0 and val >= max_scroll * 0.62:
+		if _selected_portal_job_idx >= 0 and _selected_portal_job_idx < _portal_jobs.size():
+			var raw_j: Variant = _portal_jobs[_selected_portal_job_idx]
+			if raw_j is Dictionary:
+				var bottom_line: String = str((raw_j as Dictionary).get("thought", ""))
+				if not bottom_line.is_empty():
+					_portal_bottom_thought_shown = true
+					_dialogue_box.set_portrait_side("left")
+					_dialogue_box.show_dialogue(
+						"INNER THOUGHT",
+						bottom_line,
+						"res://assets/portraits/player_tech_tired.png",
+						"player",
+						true,
+						"res://assets/portraits/player_neutral.png"
+					)
+
+
+func _show_callout_card(badge: String, title: String, body: String, image_path: String = "") -> void:
 	_callout_badge_lbl.text = badge
 	_callout_title_lbl.text = title
 	_callout_body_lbl.text = body
+
+	if not image_path.is_empty():
+		var ctex: Texture2D = ShiftState.safe_load_texture(image_path, "res://assets/podium/front_doors_pov.png")
+		if ctex != null:
+			_callout_image_rect.texture = ctex
+			_callout_image_rect.visible = true
+		else:
+			_callout_image_rect.texture = null
+			_callout_image_rect.visible = false
+	else:
+		_callout_image_rect.texture = null
+		_callout_image_rect.visible = false
+
 	_callout_card.visible = true
+	_sync_callout_card_height()
+	call_deferred("_sync_callout_card_height")
+
 	if _callout_tween != null and _callout_tween.is_valid():
 		_callout_tween.kill()
-	_callout_card.position = Vector2(32.0, 68.0)
+	_callout_card.position = Vector2(32.0, 56.0)
 	_callout_card.modulate = Color(1.0, 1.0, 1.0, 0.0)
 	_callout_tween = create_tween().set_parallel(true).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 	_callout_tween.tween_property(_callout_card, "position:x", 64.0, 0.28)
 	_callout_tween.tween_property(_callout_card, "modulate:a", 1.0, 0.24)
+
+
+func _sync_callout_card_height() -> void:
+	if _callout_card == null or not _callout_card.visible:
+		return
+	_callout_card.custom_minimum_size = Vector2(560.0, 0.0)
+	_callout_card.reset_size()
+	var min_sz: Vector2 = _callout_card.get_combined_minimum_size()
+	var max_h: float = 344.0 if _callout_image_rect.visible else 210.0
+	_callout_card.size = Vector2(560.0, clampf(min_sz.y, 92.0, max_h))
 
 
 func _on_portal_apply_pressed() -> void:

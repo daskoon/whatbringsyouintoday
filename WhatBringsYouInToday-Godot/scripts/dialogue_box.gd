@@ -116,7 +116,7 @@ func _ensure_built() -> void:
 	_text_label = Label.new()
 	_text_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_text_label.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	_text_label.custom_minimum_size = Vector2(0.0, 50.0)
+	_text_label.custom_minimum_size = Vector2(420.0, 50.0)
 	_text_label.add_theme_color_override("font_color", UiTheme.COL_TEXT)
 	_text_label.add_theme_font_size_override("font_size", 15)
 	content_vbox.add_child(_text_label)
@@ -216,10 +216,13 @@ func refresh_layout() -> void:
 func _sync_pinned_bounds() -> void:
 	if not _pin_active or _panel == null:
 		return
+	var inner_w: float = maxf(320.0, _pin_width - (228.0 if (_portrait_card != null and _portrait_card.visible) else 32.0))
+	if _text_label != null:
+		_text_label.custom_minimum_size.x = inner_w
 	size = Vector2(_pin_width, _pin_min_height)
 	var min_sz := _panel.get_combined_minimum_size()
 	var h := maxf(_pin_min_height, min_sz.y)
-	h = minf(h, _pin_bottom_y - 36.0)
+	h = minf(h, minf(296.0, _pin_bottom_y - 36.0))
 	size = Vector2(_pin_width, h)
 	position = Vector2(_pin_x, _pin_bottom_y - h)
 

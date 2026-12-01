@@ -313,7 +313,7 @@
       "sprite": "res://assets/podium/customers/tutorial_ink_guy.png",
       "floor_sprite": "res://assets/sprites/customer_suit.png",
       "voice": "shopper_low",
-      "greeting": "My laptop started screaming with a red siren saying 'MICRO-SOFT SECURITY ALERT DO NOT TURN OFF' and asking for gift cards. I unplugged the wall cord and brought it straight here!",
+      "greeting": "My laptop started screaming with a red siren saying 'MACROSOFT SECURITY ALERT DO NOT TURN OFF' and asking for gift cards. I unplugged the wall cord and brought it straight here!",
       "correct_department": "Tech Bench",
       "fetch_item": "Browser Scam Cleanup",
       "fetch_room": "store_pickup",

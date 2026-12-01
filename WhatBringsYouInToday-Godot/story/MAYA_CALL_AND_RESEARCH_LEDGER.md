@@ -168,3 +168,20 @@
    - **Minor Tap = Fine:** If a cart is right next to a car and bumps a tire/mirror at low speed, *big whoop, shit happens* - zero alarm, zero punishment. Everyday retail friction (minor bumps, trying to calm down an angry customer, ignoring carts during the day) is **never** punished so the game stays fun to play.
    - **Monumental Trainwrecks Only (`3 Trainwrecks = Fired`):** Only egregious, monumental screw-ups (like a runaway cart building full downhill steam and shattering a taillight/setting off an alarm, or straight-up negligence/antagonizing customers - kept modular for future scenarios, not a closed hardcoded list) earn a formal **Write-Up**.
    - **No Skip-the-Work Exploit:** Even if you smash a car in the lot, you **still have to finish bringing in all `25/25` carts** - and *then* get hauled into an **impromptu `9:05 PM` GM "WTF" Office Write-Up** before clocking out (`3` monumental trainwrecks across a run = terminated).
+
+---
+
+## 8. Playtest #2 Refinements - Door Walk-Pasts, Career Portal Copy, Interview/Dale Flow & Single-Channel Walkie Chatter (Direct from Tom)
+
+1. **Nobody Waits in Line at the Front Door (`note_0021` - Hard Canon):**
+   - Customers **NEVER** "pile up" or wait in a queue at the front entrance of an electronics store, especially when nobody is standing at the podium.
+   - If the Host is tied up or steps away from the stand, **shoppers simply breeze right past the podium into the store ungreeted** *(whereas lines at the Store Pickup / Checkout counter and the ~12 waiting chairs in front of Tech Bench ARE real)*.
+2. **Shared Single-Channel (`CH 01`) Whole-Store Walkie Chatter (Preserved for Next Iteration):**
+   - Everybody in the building shares **one single radio channel (`CH 01`)**; nobody changes channels.
+   - Because the entire store is on the same channel, coworkers constantly chatter over your earpiece about unrelated store business that has nothing to do with you while you're trying to greet shoppers at the door or wait on an aisle check.
+3. **Full `1280px` Widescreen + Diegetic Corner Walkie Hardware UI (`note_0023`) & Clean Boot (`note_0014`-`0015`):**
+   - Replaced the `320px` right-hand chat sidebar with a **full `1280px` widescreen viewport** and a transparent-background **corner Walkie-Talkie hardware UI** (clickable center circular PTT button, live dialog readout, and top rotary volume knob to shrink or mute/tuck away).
+   - Skipped the glitched opening crawl video so boot flows cleanly from **Title Screen -> Scene `0.1` Crash Cutscene**.
+4. **Scrollable Real-World Corporate Job Postings (`note_0017`) & Natural Non-Numbered Onboarding (`note_0020`-`0026`):**
+   - **BlueBox Career Portal (`Scene 0.2`):** Uses full multi-section corporate job descriptions (`In-Store Tech Bench Agent`, `Retail Sales Associate`, `Retail Warehouse Associate`, `Front Door Host`) where the player reads a long list of duties they're completely qualified to do, only to scroll down to the bottom and see `FILLED` / `FROZEN` / `CLOSED` until only `Front Door Host` (`OPEN IMMEDIATELY`) is left.
+   - **Human Interview & Dale Shadowing (`Scenes 0.3` & `1.1`):** Dropped video-gamey `"RULE 1 OF 4"` / `"three rules"` checklists and premature left/right geography dumps. GM speaks conversationally (`STAY UPFRONT` with podium illustration, `WHAT BRINGS YOU IN TODAY?`, `USE YOUR WALKIE`, and conversational `BRING IN THE CARTS` closing chat), and Dale skips repeating rules on Day 1 so he goes straight into corporate speech vs. real-world street advice.

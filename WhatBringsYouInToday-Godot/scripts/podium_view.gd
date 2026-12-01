@@ -2,7 +2,7 @@ extends Control
 
 const DialogueBoxScript: Script = preload("res://scripts/dialogue_box.gd")
 
-const VIEW_WIDTH: float = 960.0
+const VIEW_WIDTH: float = 1280.0
 const VIEW_HEIGHT: float = 656.0
 const CUST_FULL_W: float = 220.0
 const CUST_FULL_H: float = 310.0
@@ -10,13 +10,11 @@ const CUST_DOOR_FEET_Y: float = 422.0
 const CUST_PODIUM_FEET_Y: float = 534.0
 const DALE_W: float = 260.0
 const DALE_H: float = 380.0
+const DALE_STAND_X: float = 852.0
+const DIALOGUE_LEFT_X: float = 40.0
+const DIALOGUE_WIDTH: float = 1056.0
 
-const LABEL_LEFT: String = "LOOKING LEFT: MAIN SALES FLOOR  (Portable Audio / Computers / Home Theater)"
-const LABEL_CENTER: String = "CENTER: FRONT DOORS & HOST PODIUM"
-const LABEL_RIGHT_CALM: String = "LOOKING RIGHT: STORE PICKUP, CHECKOUT & TECH BENCH (~12 Waiting Chairs)"
-const LABEL_RIGHT_PICKUP: String = "STORE PICKUP & TECH BENCH - FUMING REGULAR WAITING AT COUNTER (MOD asked for cover!)"
-
-var view_index: int = 1 # 0 = Left (Main Sales Floor), 1 = Center (Front Doors), 2 = Right (Store Pickup & Tech Bench)
+var view_index: int = 1 # Locked forward on Center (Front Doors) for MVP
 var _pan_x: float = -VIEW_WIDTH
 var _target_pan_x: float = -VIEW_WIDTH
 
@@ -24,8 +22,6 @@ var _stage: Control
 var _left_bg: TextureRect
 var _center_bg: TextureRect
 var _right_bg: TextureRect
-var _right_caption: Label
-var _left_caption: Label
 var _btn_walk_floor_left: Button
 var _btn_walk_pickup: Button
 
@@ -42,7 +38,7 @@ var _state_timer: float = 1.4
 var _approach_t: float = 0.0
 
 # Guided Campaign / Scripted Podium State
-var _flow_mode: String = "IDLE" # "IDLE", "SCRIPTED_BEATS", "PAN_LESSON", "DEMO_SHOPPER", "GUIDED_TUTORIAL", "DAY3_OPENING_ANIM", "LIVE_SOLO"
+var _flow_mode: String = "IDLE" # "IDLE", "SCRIPTED_BEATS", "DEMO_SHOPPER", "GUIDED_TUTORIAL", "DAY3_OPENING_ANIM", "LIVE_SOLO"
 var _configured_phase: String = ""
 var _script_beats: Array = []
 var _script_beat_idx: int = -1
@@ -50,8 +46,6 @@ var _script_after_action: String = ""
 var _tutorial_queue: Array = []
 var _tutorial_idx: int = 0
 var _demo_substep: int = 0
-var _pan_saw_left: bool = false
-var _pan_saw_right: bool = false
 var _walkie_asked_for_current: bool = false
 var _pending_dale_praise: String = ""
 var _day3_anim_token: int = 0
@@ -59,10 +53,6 @@ var _day3_anim_token: int = 0
 # Overlay controls
 var _btn_look_left: Button
 var _btn_look_right: Button
-var _view_label: Label
-var _queue_badge: Label
-var _training_banner: PanelContainer
-var _training_banner_label: Label
 var _btn_greet: Button
 var _btn_leave_desk: Button
 var _bottom_hint_label: Label
@@ -90,6 +80,8 @@ var _tex_pickup_busy: Texture2D
 
 func _ready() -> void:
 	clip_contents = true
+	custom_minimum_size = Vector2(VIEW_WIDTH, VIEW_HEIGHT)
+	size = Vector2(VIEW_WIDTH, VIEW_HEIGHT)
 	_tex_pickup_normal = ShiftState.safe_load_texture("res://assets/rooms/store_pickup.png")
 	_tex_pickup_busy = ShiftState.safe_load_texture(
 		"res://assets/rooms/store_pickup_karen.png",
@@ -100,6 +92,8 @@ func _ready() -> void:
 	ShiftState.state_updated.connect(_refresh_dynamic_visuals)
 	ShiftState.campaign_phase_changed.connect(_on_campaign_phase_changed)
 	ShiftState.ask_floor_walkie_requested.connect(_on_external_ptt_walkie_requested)
+	ShiftState.walkie_floor_query_updated.connect(_on_walkie_query_state_changed)
+	ShiftState.walkie_floor_query_resolved.connect(_on_walkie_query_resolved)
 	_refresh_dynamic_visuals()
 	_set_view(1, true)
 	if ShiftState.mode == "PODIUM":
@@ -107,12 +101,12 @@ func _ready() -> void:
 
 
 func _build_ui() -> void:
-	# 3-panel panoramic stage (Left | Center | Right)
+	# 3-panel panoramic stage (Left | Center | Right; locked forward on Center for MVP)
 	_stage = Control.new()
 	_stage.size = Vector2(VIEW_WIDTH * 3.0, VIEW_HEIGHT)
 	add_child(_stage)
 
-	# --- LEFT PANEL (0): Glancing left down the Main Sales Floor ---
+	# --- LEFT PANEL (0): Parked for post-MVP ---
 	var left_panel: Control = Control.new()
 	left_panel.position = Vector2(0.0, 0.0)
 	left_panel.size = Vector2(VIEW_WIDTH, VIEW_HEIGHT)
@@ -126,26 +120,16 @@ func _build_ui() -> void:
 	_left_bg.modulate = Color(0.72, 0.78, 0.88, 1.0)
 	left_panel.add_child(_left_bg)
 
-	var left_banner: PanelContainer = PanelContainer.new()
-	left_banner.position = Vector2(24.0, 56.0)
-	left_banner.visible = false
-	UiTheme.style_panel(left_banner, Color(0.08, 0.11, 0.17, 0.9), UiTheme.COL_BLUE, 3, 10)
-	left_panel.add_child(left_banner)
-	_left_caption = Label.new()
-	_left_caption.text = LABEL_LEFT
-	_left_caption.add_theme_color_override("font_color", UiTheme.COL_YELLOW)
-	_left_caption.add_theme_font_size_override("font_size", 14)
-	left_banner.add_child(_left_caption)
-
 	_btn_walk_floor_left = Button.new()
 	_btn_walk_floor_left.text = "Walk onto Main Sales Floor ->"
 	_btn_walk_floor_left.position = Vector2(VIEW_WIDTH * 0.5 - 160.0, VIEW_HEIGHT * 0.5 - 24.0)
 	_btn_walk_floor_left.custom_minimum_size = Vector2(320.0, 48.0)
+	_btn_walk_floor_left.visible = false
 	UiTheme.style_button(_btn_walk_floor_left, UiTheme.COL_BLUE, UiTheme.COL_TEXT, 15)
 	_btn_walk_floor_left.pressed.connect(func() -> void: ShiftState.enter_floor_mode("portable_audio"))
 	left_panel.add_child(_btn_walk_floor_left)
 
-	# --- CENTER PANEL (1): Real 1st-person Host Podium looking at ENTER doors ---
+	# --- CENTER PANEL (1): Full 1280x656 1st-person Host Podium facing ENTER doors ---
 	var center_panel: Control = Control.new()
 	center_panel.position = Vector2(VIEW_WIDTH, 0.0)
 	center_panel.size = Vector2(VIEW_WIDTH, VIEW_HEIGHT)
@@ -175,14 +159,14 @@ func _build_ui() -> void:
 	_customer_sprite.visible = false
 	center_panel.add_child(_customer_sprite)
 
-	# Dale sidekick overlay anchored cleanly on the right side of the podium (Center POV)
+	# Dale sidekick overlay anchored cleanly beside the podium (x = 852..1112, clear of corner walkie at 1118+)
 	_dale_center_sprite = TextureRect.new()
 	_dale_center_sprite.texture = _get_dale_sidekick_texture()
 	_dale_center_sprite.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	_dale_center_sprite.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	_dale_center_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	_dale_center_sprite.size = Vector2(DALE_W, DALE_H)
-	_dale_center_sprite.position = Vector2(VIEW_WIDTH - DALE_W - 12.0, VIEW_HEIGHT - DALE_H - 58.0)
+	_dale_center_sprite.position = Vector2(DALE_STAND_X, VIEW_HEIGHT - DALE_H - 58.0)
 	_dale_center_sprite.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_dale_center_sprite.visible = false
 	center_panel.add_child(_dale_center_sprite)
@@ -195,7 +179,7 @@ func _build_ui() -> void:
 	podium_shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	center_panel.add_child(podium_shade)
 
-	# --- RIGHT PANEL (2): Glancing right at Store Pickup, Checkout & Tech Bench (~12 Waiting Chairs) ---
+	# --- RIGHT PANEL (2): Parked for post-MVP ---
 	var right_panel: Control = Control.new()
 	right_panel.position = Vector2(VIEW_WIDTH * 2.0, 0.0)
 	right_panel.size = Vector2(VIEW_WIDTH, VIEW_HEIGHT)
@@ -209,7 +193,6 @@ func _build_ui() -> void:
 	_right_bg.modulate = Color(0.84, 0.86, 0.92, 1.0)
 	right_panel.add_child(_right_bg)
 
-	# Dale sidekick presence when glancing Right (so his empty spot on Day 3 hits visually!)
 	_dale_right_sprite = TextureRect.new()
 	_dale_right_sprite.texture = _get_dale_sidekick_texture()
 	_dale_right_sprite.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
@@ -221,96 +204,38 @@ func _build_ui() -> void:
 	_dale_right_sprite.visible = false
 	right_panel.add_child(_dale_right_sprite)
 
-	var right_banner: PanelContainer = PanelContainer.new()
-	right_banner.position = Vector2(24.0, 56.0)
-	right_banner.visible = false
-	UiTheme.style_panel(right_banner, Color(0.08, 0.11, 0.17, 0.9), UiTheme.COL_BLUE, 3, 10)
-	right_panel.add_child(right_banner)
-	_right_caption = Label.new()
-	_right_caption.text = LABEL_RIGHT_CALM
-	_right_caption.add_theme_color_override("font_color", UiTheme.COL_YELLOW)
-	_right_caption.add_theme_font_size_override("font_size", 14)
-	right_banner.add_child(_right_caption)
-
 	_btn_walk_pickup = Button.new()
 	_btn_walk_pickup.text = "Head Over to Store Pickup ->"
 	_btn_walk_pickup.position = Vector2(VIEW_WIDTH * 0.5 - 160.0, VIEW_HEIGHT * 0.5 - 24.0)
 	_btn_walk_pickup.custom_minimum_size = Vector2(320.0, 48.0)
+	_btn_walk_pickup.visible = false
 	UiTheme.style_button(_btn_walk_pickup, UiTheme.COL_BLUE, UiTheme.COL_TEXT, 15)
 	_btn_walk_pickup.pressed.connect(func() -> void: ShiftState.enter_floor_mode("store_pickup"))
 	right_panel.add_child(_btn_walk_pickup)
 
-	# --- FIXED 1ST-PERSON HUD OVERLAY ---
-	var top_center: CenterContainer = CenterContainer.new()
-	top_center.position = Vector2(0.0, 10.0)
-	top_center.size = Vector2(VIEW_WIDTH, 36.0)
-	top_center.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(top_center)
-
-	var view_pill: PanelContainer = PanelContainer.new()
-	view_pill.custom_minimum_size = Vector2(300.0, 34.0)
-	view_pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	UiTheme.style_panel(view_pill, Color(0.07, 0.10, 0.16, 0.90), UiTheme.COL_BORDER, 2, 7)
-	top_center.add_child(view_pill)
-
-	_view_label = Label.new()
-	_view_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_view_label.add_theme_color_override("font_color", UiTheme.COL_TEXT)
-	_view_label.add_theme_font_size_override("font_size", 13)
-	view_pill.add_child(_view_label)
-
-	# Interactive Pan Lesson Banner (Day 1 Shadow)
-	_training_banner = PanelContainer.new()
-	_training_banner.position = Vector2(VIEW_WIDTH * 0.5 - 350.0, 54.0)
-	_training_banner.custom_minimum_size = Vector2(700.0, 46.0)
-	_training_banner.visible = false
-	_training_banner.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	UiTheme.style_panel(_training_banner, Color(0.08, 0.14, 0.25, 0.95), UiTheme.COL_YELLOW, 3, 10)
-	add_child(_training_banner)
-
-	_training_banner_label = Label.new()
-	_training_banner_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_training_banner_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	_training_banner_label.add_theme_color_override("font_color", UiTheme.COL_YELLOW)
-	_training_banner_label.add_theme_font_size_override("font_size", 14)
-	_training_banner.add_child(_training_banner_label)
-
-	# Waiting queue badge (shows if people piled up while you were away)
-	_queue_badge = Label.new()
-	_queue_badge.position = Vector2(20.0, 56.0)
-	_queue_badge.add_theme_color_override("font_color", UiTheme.COL_YELLOW)
-	_queue_badge.add_theme_font_size_override("font_size", 14)
-	_queue_badge.visible = false
-	add_child(_queue_badge)
-
-	# Look Left / Look Right buttons
+	# Look Left / Look Right buttons (disabled & hidden for MVP)
 	_btn_look_left = Button.new()
-	_btn_look_left.text = "<\nA"
-	_btn_look_left.position = Vector2(14.0, 232.0)
-	_btn_look_left.custom_minimum_size = Vector2(48.0, 82.0)
-	UiTheme.style_button(_btn_look_left, Color(0.11, 0.16, 0.25, 0.92), UiTheme.COL_YELLOW, 16)
-	_btn_look_left.pressed.connect(func() -> void: _set_view(maxi(0, view_index - 1)))
+	_btn_look_left.visible = false
+	_btn_look_left.disabled = true
 	add_child(_btn_look_left)
 
 	_btn_look_right = Button.new()
-	_btn_look_right.text = ">\nD"
-	_btn_look_right.position = Vector2(VIEW_WIDTH - 62.0, 232.0)
-	_btn_look_right.custom_minimum_size = Vector2(48.0, 82.0)
-	UiTheme.style_button(_btn_look_right, Color(0.11, 0.16, 0.25, 0.92), UiTheme.COL_YELLOW, 16)
-	_btn_look_right.pressed.connect(func() -> void: _set_view(mini(2, view_index + 1)))
+	_btn_look_right.visible = false
+	_btn_look_right.disabled = true
 	add_child(_btn_look_right)
 
-	# Greet prompt button (appears over podium front when shopper arrives)
+	# Greet prompt button (centered cleanly over podium front when shopper arrives)
 	_btn_greet = Button.new()
 	_btn_greet.text = "\"What brings you in today?\"  [Space]"
-	_btn_greet.position = Vector2(VIEW_WIDTH * 0.5 - 195.0, VIEW_HEIGHT - 130.0)
-	_btn_greet.custom_minimum_size = Vector2(390.0, 52.0)
-	UiTheme.style_button(_btn_greet, UiTheme.COL_BLUE, UiTheme.COL_YELLOW, 18)
+	_btn_greet.position = Vector2(VIEW_WIDTH * 0.5 - 210.0, VIEW_HEIGHT - 134.0)
+	_btn_greet.custom_minimum_size = Vector2(420.0, 54.0)
+	UiTheme.style_button(_btn_greet, UiTheme.COL_RETAIL_BLUE, UiTheme.COL_YELLOW, 18)
+	UiTheme.apply_sans_bold_font(_btn_greet, 18)
 	_btn_greet.visible = false
 	_btn_greet.pressed.connect(_on_greet_pressed)
 	add_child(_btn_greet)
 
-	# Reusable JRPG DialogueBox + embedded controls
+	# Reusable JRPG DialogueBox + embedded controls (left of corner walkie so zero overlap!)
 	_dialogue_box = DialogueBoxScript.new()
 	_dialogue_box.visible = false
 	add_child(_dialogue_box)
@@ -325,7 +250,7 @@ func _build_ui() -> void:
 	_dialogue_box.actions_container.add_child(_btn_script_next)
 
 	_btn_ask_walkie = Button.new()
-	_btn_ask_walkie.text = "[Ask Floor on Walkie]"
+	_btn_ask_walkie.text = "[Push-to-Talk: Ask Floor on Walkie]"
 	_btn_ask_walkie.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_btn_ask_walkie.custom_minimum_size = Vector2(0.0, 42.0)
 	_btn_ask_walkie.visible = false
@@ -335,6 +260,7 @@ func _build_ui() -> void:
 
 	_walkie_hint_label = Label.new()
 	_walkie_hint_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_walkie_hint_label.custom_minimum_size = Vector2(480.0, 0.0)
 	_walkie_hint_label.add_theme_color_override("font_color", UiTheme.COL_GREEN)
 	_walkie_hint_label.add_theme_font_size_override("font_size", 13)
 	_walkie_hint_label.visible = false
@@ -388,17 +314,17 @@ func _build_ui() -> void:
 	_btn_deliver_item.pressed.connect(_on_deliver_item_pressed)
 	_dialogue_box.actions_container.add_child(_btn_deliver_item)
 
-	_dialogue_box.pin_bottom(28.0, VIEW_HEIGHT - 68.0, VIEW_WIDTH - 56.0, 198.0)
+	_dialogue_box.pin_bottom(DIALOGUE_LEFT_X, VIEW_HEIGHT - 68.0, DIALOGUE_WIDTH, 198.0)
 
-	# Persistent bottom bar: Always-visible "LEAVE DESK" button (locked during Days 1-2 training)
+	# Persistent bottom bar (stops cleanly left of the corner Walkie & Muted Tab so nothing collides!)
 	var bottom_bar: HBoxContainer = HBoxContainer.new()
-	bottom_bar.position = Vector2(20.0, VIEW_HEIGHT - 58.0)
-	bottom_bar.size = Vector2(VIEW_WIDTH - 40.0, 46.0)
+	bottom_bar.position = Vector2(DIALOGUE_LEFT_X, VIEW_HEIGHT - 58.0)
+	bottom_bar.size = Vector2(948.0, 46.0)
 	bottom_bar.add_theme_constant_override("separation", 12)
 	add_child(bottom_bar)
 
 	_bottom_hint_label = Label.new()
-	_bottom_hint_label.text = "[Space] Greet / Continue   |   [Tab] Leave Desk"
+	_bottom_hint_label.text = "[Space] Greet / Continue   |   [Tab] Leave Desk   |   Click Walkie Circle for Floor Radio"
 	_bottom_hint_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_bottom_hint_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_bottom_hint_label.add_theme_color_override("font_color", UiTheme.COL_MUTED)
@@ -412,7 +338,7 @@ func _build_ui() -> void:
 	_btn_leave_desk.pressed.connect(func() -> void: ShiftState.enter_floor_mode("store_pickup"))
 	bottom_bar.add_child(_btn_leave_desk)
 
-	# --- DAY 3 SOLO SHIFT 1.8s TRANSPARENT TITLE CARD OVERLAY ---
+	# --- DAY 3 SOLO SHIFT 1.8s BETTER BUY RETAIL TITLE CARD OVERLAY ---
 	_day3_title_overlay = Control.new()
 	_day3_title_overlay.position = Vector2.ZERO
 	_day3_title_overlay.size = Vector2(VIEW_WIDTH, VIEW_HEIGHT)
@@ -421,31 +347,46 @@ func _build_ui() -> void:
 	add_child(_day3_title_overlay)
 
 	var d3_band: PanelContainer = PanelContainer.new()
-	d3_band.position = Vector2(VIEW_WIDTH * 0.5 - 350.0, 172.0)
-	d3_band.size = Vector2(700.0, 136.0)
+	d3_band.position = Vector2(VIEW_WIDTH * 0.5 - 380.0, 156.0)
+	d3_band.size = Vector2(760.0, 174.0)
 	d3_band.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	UiTheme.style_panel(d3_band, Color(0.05, 0.09, 0.16, 0.88), UiTheme.COL_YELLOW, 3, 16)
+	UiTheme.style_panel(d3_band, Color(0.04, 0.08, 0.16, 0.92), UiTheme.COL_YELLOW, 4, 16)
 	_day3_title_overlay.add_child(d3_band)
 
 	var d3_vb: VBoxContainer = VBoxContainer.new()
 	d3_vb.alignment = BoxContainer.ALIGNMENT_CENTER
-	d3_vb.add_theme_constant_override("separation", 6)
+	d3_vb.add_theme_constant_override("separation", 8)
 	d3_vb.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	d3_band.add_child(d3_vb)
+
+	var d3_tag: Control = Control.new()
+	d3_tag.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	d3_tag.custom_minimum_size = Vector2(390.0, 40.0)
+	d3_tag.size = Vector2(390.0, 40.0)
+	d3_tag.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	d3_tag.draw.connect(func() -> void:
+		UiTheme.draw_retail_price_tag(d3_tag, UiTheme.COL_YELLOW, UiTheme.COL_RETAIL_NAVY, Vector2(4.0, 4.0))
+	)
+	d3_vb.add_child(d3_tag)
+
+	_day3_title_sub = Label.new()
+	_day3_title_sub.text = "DAY 3 - SOLO SHIFT  •  STORE #0412"
+	_day3_title_sub.position = Vector2(22.0, 0.0)
+	_day3_title_sub.size = Vector2(358.0, 40.0)
+	_day3_title_sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_day3_title_sub.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_day3_title_sub.add_theme_color_override("font_color", UiTheme.COL_RETAIL_NAVY)
+	UiTheme.apply_display_font(_day3_title_sub, 15)
+	d3_tag.add_child(_day3_title_sub)
 
 	_day3_title_main = Label.new()
 	_day3_title_main.text = "WHAT BRINGS YOU IN TODAY?"
 	_day3_title_main.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_day3_title_main.add_theme_color_override("font_color", UiTheme.COL_YELLOW)
-	_day3_title_main.add_theme_font_size_override("font_size", 28)
+	_day3_title_main.add_theme_color_override("font_outline_color", UiTheme.COL_RETAIL_NAVY)
+	_day3_title_main.add_theme_constant_override("outline_size", 8)
+	UiTheme.apply_display_font(_day3_title_main, 32)
 	d3_vb.add_child(_day3_title_main)
-
-	_day3_title_sub = Label.new()
-	_day3_title_sub.text = "Day 3 - Solo Shift  •  Store #0412"
-	_day3_title_sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_day3_title_sub.add_theme_color_override("font_color", UiTheme.COL_TEXT)
-	_day3_title_sub.add_theme_font_size_override("font_size", 17)
-	d3_vb.add_child(_day3_title_sub)
 
 
 func _get_dale_sidekick_texture() -> Texture2D:
@@ -508,15 +449,11 @@ func on_entered_podium() -> void:
 		)
 		return
 
-	if _flow_mode == "LIVE_SOLO" and _customer_state == "LULL" and ShiftState.waiting_at_door > 0:
-		_state_timer = 0.6
-
 
 func _configure_for_campaign_phase(phase_name: String) -> void:
 	_configured_phase = phase_name
 	_day3_anim_token += 1
 	_stage.modulate = Color.WHITE
-	_training_banner.visible = false
 	_day3_title_overlay.visible = false
 	_btn_greet.visible = false
 	_dialogue_box.visible = false
@@ -525,6 +462,7 @@ func _configure_for_campaign_phase(phase_name: String) -> void:
 	_customer_state = "IDLE"
 	_pending_dale_praise = ""
 	_walkie_asked_for_current = false
+	ShiftState.clear_podium_walkie_query()
 	_reset_dept_button_styles()
 	_set_view(1, true)
 	_refresh_dynamic_visuals()
@@ -592,7 +530,7 @@ func _highlight_dept_button(target_dept: String) -> void:
 
 
 # ==============================================================================
-# SCRIPTED DIALOGUE SEQUENCES, PAN LESSON & DALE DEMO SHOPPERS
+# SCRIPTED DIALOGUE SEQUENCES & DALE DEMO SHOPPERS
 # ==============================================================================
 
 func _start_scripted_beats(beats: Array, after_action: String) -> void:
@@ -602,6 +540,7 @@ func _start_scripted_beats(beats: Array, after_action: String) -> void:
 	_script_after_action = after_action
 	_customer_state = "IDLE"
 	_btn_greet.visible = false
+	ShiftState.clear_podium_walkie_query()
 	_advance_script_beat()
 
 
@@ -644,7 +583,7 @@ func _advance_script_beat() -> void:
 	var fb: String = _fallback_portrait_for_speaker(ppath, speaker)
 
 	_dialogue_box.show_dialogue(speaker, text, ppath, voice_id, is_thought, fb)
-	_dialogue_box.visible = (view_index == 1)
+	_dialogue_box.visible = true
 	_dialogue_box.refresh_layout()
 
 
@@ -662,14 +601,7 @@ func _fallback_portrait_for_speaker(ppath: String, speaker: String) -> String:
 
 func _finish_scripted_sequence(action: String) -> void:
 	match action:
-		"START_PAN_LESSON":
-			_flow_mode = "PAN_LESSON"
-			_pan_saw_left = false
-			_pan_saw_right = false
-			_update_pan_lesson_banner()
-			_training_banner.visible = true
-
-		"START_DEMO_SHOPPERS":
+		"START_DEMO_SHOPPERS", "START_PAN_LESSON":
 			_flow_mode = "DEMO_SHOPPER"
 			_spawn_next_demo_shopper()
 
@@ -699,40 +631,6 @@ func _finish_scripted_sequence(action: String) -> void:
 			_flow_mode = "LIVE_SOLO"
 			_customer_state = "LULL"
 			_state_timer = 1.6
-
-
-func _update_pan_lesson_banner() -> void:
-	var l_mark: String = "✓" if _pan_saw_left else " "
-	var r_mark: String = "✓" if _pan_saw_right else " "
-	_training_banner_label.text = "TRAINING STEP: Pan Left [< A] [%s]  &  Pan Right [D >] [%s] to inspect the front of house!" % [l_mark, r_mark]
-
-
-func _check_pan_lesson_progress() -> void:
-	if _flow_mode != "PAN_LESSON":
-		return
-	if view_index == 0:
-		_pan_saw_left = true
-	elif view_index == 2:
-		_pan_saw_right = true
-	_update_pan_lesson_banner()
-	if _pan_saw_left and _pan_saw_right:
-		_flow_mode = "IDLE"
-		_training_banner.visible = false
-		Sfx.play_confirm()
-		if is_inside_tree():
-			get_tree().create_timer(0.45).timeout.connect(func() -> void:
-				if not is_inside_tree() or ShiftState.campaign_phase != "DAY_1_SHADOW":
-					return
-				_set_view(1, false)
-				var s1: Dictionary = ShiftState.get_intro_scene_data("scene_1_1_day1_shadow_dale")
-				var pbeats: Array = s1.get("post_pan_beats", []) if s1.get("post_pan_beats") is Array else []
-				_start_scripted_beats(pbeats, "START_DEMO_SHOPPERS")
-			)
-		else:
-			_set_view(1, true)
-			var s1_now: Dictionary = ShiftState.get_intro_scene_data("scene_1_1_day1_shadow_dale")
-			var pbeats_now: Array = s1_now.get("post_pan_beats", []) if s1_now.get("post_pan_beats") is Array else []
-			_start_scripted_beats(pbeats_now, "START_DEMO_SHOPPERS")
 
 
 func _spawn_next_demo_shopper() -> void:
@@ -811,7 +709,7 @@ func _present_demo_shopper_substep() -> void:
 			false
 		)
 
-	_dialogue_box.visible = (view_index == 1)
+	_dialogue_box.visible = true
 	_dialogue_box.refresh_layout()
 
 
@@ -861,14 +759,13 @@ func _run_day3_opening_bell(token: int) -> void:
 		Sfx.set_muzak_enabled(true, true, "day3_open")
 		ShiftState.state_updated.emit()
 
-		# Beat 2 (+0.55s): Front door deadbolt unlock + camera glances Right at empty Dale spot
+		# Beat 2 (+0.55s): Front door deadbolt unlock
 		get_tree().create_timer(0.55).timeout.connect(func() -> void:
 			if not is_inside_tree() or token != _day3_anim_token:
 				return
 			Sfx.play_sfx("sfx_door_unlock", 0.01)
-			_set_view(2, false)
 
-			# Beat 3 (+0.95s): Return to Center & play Player breath + MOD walkie call
+			# Beat 3 (+0.95s): Play Player breath + MOD walkie call
 			get_tree().create_timer(0.95).timeout.connect(func() -> void:
 				if not is_inside_tree() or token != _day3_anim_token:
 					return
@@ -898,7 +795,7 @@ func _show_day3_title_card() -> void:
 
 
 # ==============================================================================
-# DYNAMIC VISUALS, PANNING & INPUT
+# DYNAMIC VISUALS, LOCKED FORWARD VIEW & INPUT
 # ==============================================================================
 
 func _refresh_dynamic_visuals() -> void:
@@ -914,86 +811,35 @@ func _refresh_dynamic_visuals() -> void:
 		_dale_right_sprite.texture = _get_dale_sidekick_texture()
 		_dale_right_sprite.visible = show_dale
 
-	# Lock/Unlock Leave Desk & Side Walk buttons cleanly during Days 1 & 2 training
+	# Lock/Unlock Leave Desk cleanly during Days 1 & 2 training
 	var locked: bool = ShiftState.leave_desk_locked
 	if _btn_leave_desk != null:
 		_btn_leave_desk.disabled = locked
 		if locked:
 			_btn_leave_desk.text = "STAY AT PODIUM (Training)" if show_dale else "STAY AT PODIUM (Dale's Break)"
-			_btn_leave_desk.tooltip_text = "Stick with Dale at the podium during training."
+			_btn_leave_desk.tooltip_text = "Stick at the podium during training."
 		else:
 			_btn_leave_desk.text = "LEAVE DESK (Walk Floor) [Tab]"
 			_btn_leave_desk.tooltip_text = ""
 
-	if _btn_walk_floor_left != null:
-		_btn_walk_floor_left.disabled = locked
-		_btn_walk_floor_left.text = "Main Sales Floor (Stay at Podium)" if locked else "Walk onto Main Sales Floor ->"
-	if _btn_walk_pickup != null:
-		_btn_walk_pickup.disabled = locked
-		_btn_walk_pickup.text = "Store Pickup & Tech Bench (Stay at Podium)" if locked else "Head Over to Store Pickup ->"
-
-	if ShiftState.pickup_task_active:
-		_right_bg.texture = _tex_pickup_busy
-		_right_caption.text = LABEL_RIGHT_PICKUP
-		_right_caption.add_theme_color_override("font_color", UiTheme.COL_RED)
-		_btn_look_right.text = ">!\nD"
-	else:
-		_right_bg.texture = _tex_pickup_normal
-		_right_caption.text = LABEL_RIGHT_CALM
-		_right_caption.add_theme_color_override("font_color", UiTheme.COL_YELLOW)
-		_btn_look_right.text = ">\nD"
-
-	_update_view_header_text()
-
-	if ShiftState.waiting_at_door > 0:
-		_queue_badge.text = "WAITING AT DOORS: %d shopper(s)" % ShiftState.waiting_at_door
-		_queue_badge.visible = true
-	else:
-		_queue_badge.visible = false
+	_right_bg.texture = _tex_pickup_busy if ShiftState.pickup_task_active else _tex_pickup_normal
 
 
-func _update_view_header_text() -> void:
-	if _view_label == null:
-		return
-	match view_index:
-		0:
-			_view_label.text = LABEL_LEFT
-			_view_label.add_theme_color_override("font_color", UiTheme.COL_TEXT)
-		1:
-			_view_label.text = LABEL_CENTER + ("  •  DALE AT STAND" if ShiftState.dale_at_podium else "")
-			_view_label.add_theme_color_override("font_color", UiTheme.COL_TEXT)
-		2:
-			if ShiftState.pickup_task_active:
-				_view_label.text = LABEL_RIGHT_PICKUP
-				_view_label.add_theme_color_override("font_color", UiTheme.COL_YELLOW)
-			else:
-				_view_label.text = LABEL_RIGHT_CALM
-				_view_label.add_theme_color_override("font_color", UiTheme.COL_TEXT)
-
-
-func _set_view(idx: int, instant: bool = false) -> void:
+func _set_view(_idx: int, instant: bool = false) -> void:
 	view_index = 1  # MVP: eyes forward at the front doors only
 	_target_pan_x = -float(view_index) * VIEW_WIDTH
 	if instant:
 		_pan_x = _target_pan_x
 		_stage.position.x = _pan_x
-	_btn_look_left.visible = false  # Look left/right cut for MVP
+	_btn_look_left.visible = false
 	_btn_look_right.visible = false
-	_update_view_header_text()
 
-	var at_center: bool = (view_index == 1)
-	if not at_center:
-		_btn_greet.visible = false
-		_dialogue_box.visible = false
-	else:
-		if _flow_mode in ["SCRIPTED_BEATS", "DEMO_SHOPPER"] and _btn_script_next.visible:
-			_dialogue_box.visible = true
-		elif _customer_state == "WAITING_GREET":
-			_btn_greet.visible = true
-		elif _customer_state == "TALKING" or _customer_state == "LEAVING":
-			_dialogue_box.visible = true
-
-	_check_pan_lesson_progress()
+	if _flow_mode in ["SCRIPTED_BEATS", "DEMO_SHOPPER"] and _btn_script_next.visible:
+		_dialogue_box.visible = true
+	elif _customer_state == "WAITING_GREET":
+		_btn_greet.visible = true
+	elif _customer_state == "TALKING" or _customer_state == "LEAVING":
+		_dialogue_box.visible = true
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -1004,13 +850,12 @@ func _unhandled_input(event: InputEvent) -> void:
 		if ke.pressed and not ke.echo:
 			match ke.keycode:
 				KEY_SPACE, KEY_E, KEY_ENTER, KEY_KP_ENTER:
-					if view_index == 1:
-						if _flow_mode in ["SCRIPTED_BEATS", "DEMO_SHOPPER"] and _dialogue_box.visible:
-							_on_script_next_pressed()
-							get_viewport().set_input_as_handled()
-						elif _customer_state == "WAITING_GREET":
-							_on_greet_pressed()
-							get_viewport().set_input_as_handled()
+					if _flow_mode in ["SCRIPTED_BEATS", "DEMO_SHOPPER"] and _dialogue_box.visible:
+						_on_script_next_pressed()
+						get_viewport().set_input_as_handled()
+					elif _customer_state == "WAITING_GREET":
+						_on_greet_pressed()
+						get_viewport().set_input_as_handled()
 				KEY_TAB:
 					ShiftState.enter_floor_mode("store_pickup")
 
@@ -1046,8 +891,9 @@ func _process(delta: float) -> void:
 			var w: float = CUST_FULL_W * scale_val
 			var h: float = CUST_FULL_H * scale_val
 			var feet_y: float = lerpf(CUST_DOOR_FEET_Y, CUST_PODIUM_FEET_Y, ease_t)
+			var x_shift: float = -28.0 if ShiftState.dale_at_podium else 0.0
 			_customer_sprite.size = Vector2(w, h)
-			_customer_sprite.position = Vector2(VIEW_WIDTH * 0.5 - w * 0.5 - (36.0 if ShiftState.dale_at_podium else 0.0), feet_y - h)
+			_customer_sprite.position = Vector2(VIEW_WIDTH * 0.5 - w * 0.5 + x_shift, feet_y - h)
 			_customer_shadow.size = Vector2(w * 0.54, 15.0 * scale_val)
 			_customer_shadow.position = Vector2(_customer_sprite.position.x + w * 0.23, feet_y - 10.0 * scale_val)
 			if t >= 1.0:
@@ -1056,8 +902,7 @@ func _process(delta: float) -> void:
 					_present_demo_shopper_substep()
 				else:
 					_customer_state = "WAITING_GREET"
-					if view_index == 1:
-						_btn_greet.visible = true
+					_btn_greet.visible = true
 		"LEAVING":
 			_state_timer -= delta
 			if _state_timer <= 0.0:
@@ -1065,12 +910,13 @@ func _process(delta: float) -> void:
 
 
 # ==============================================================================
-# GUIDED TUTORIAL & LIVE CUSTOMER SPAWNING, WALKIE ASK & ROUTING
+# GUIDED TUTORIAL & LIVE CUSTOMER SPAWNING, UNIFIED WALKIE ASK & ROUTING
 # ==============================================================================
 
 func _spawn_next_customer() -> void:
 	_walkie_asked_for_current = false
 	_pending_dale_praise = ""
+	ShiftState.clear_podium_walkie_query()
 	_reset_dept_button_styles()
 
 	if _flow_mode == "GUIDED_TUTORIAL":
@@ -1091,6 +937,7 @@ func _spawn_next_customer() -> void:
 
 func _on_guided_queue_completed() -> void:
 	_customer_state = "IDLE"
+	ShiftState.clear_podium_walkie_query()
 	if ShiftState.campaign_phase == "DAY_1_BREAK":
 		ShiftState.shift_minutes = 810 # 1:30 PM, Dale returns from break!
 		ShiftState.dale_at_podium = true
@@ -1113,7 +960,7 @@ func _show_customer_at_podium(cust: Dictionary) -> void:
 		tex = ShiftState.safe_load_texture("res://assets/podium/customers/confused_husband.png", "res://assets/sprites/customer_cap.png")
 	_customer_sprite.texture = tex
 	_customer_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	var x_shift: float = -36.0 if ShiftState.dale_at_podium else 0.0
+	var x_shift: float = -28.0 if ShiftState.dale_at_podium else 0.0
 	_customer_sprite.size = Vector2(CUST_FULL_W, CUST_FULL_H)
 	_customer_sprite.position = Vector2(VIEW_WIDTH * 0.5 - CUST_FULL_W * 0.5 + x_shift, CUST_PODIUM_FEET_Y - CUST_FULL_H)
 	_customer_sprite.visible = true
@@ -1128,7 +975,7 @@ func _show_customer_line(speaker_title: String, body_text: String) -> void:
 	var voice_id: String = str(_current_customer.get("voice", Sfx.voice_for_speaker(speaker_name)))
 	_dialogue_box.set_portrait_side("left")
 	_dialogue_box.show_dialogue(speaker_title, body_text, portrait_path, voice_id, false)
-	_dialogue_box.visible = (view_index == 1)
+	_dialogue_box.visible = true
 	_dialogue_box.refresh_layout()
 
 
@@ -1141,19 +988,41 @@ func _on_greet_pressed() -> void:
 
 	var ctype: String = str(_current_customer.get("type", ""))
 	if ctype == "no_route_browse":
+		ShiftState.clear_podium_walkie_query()
 		_btn_just_looking.text = str(_current_customer.get("browse_button_label", "Say: \"No problem, holler if you need anything!\""))
 		_btn_just_looking.visible = true
 	else:
 		_dept_grid.visible = true
-		var q_label: String = str(_current_customer.get("walkie_query_label", ""))
-		if not q_label.is_empty():
-			_btn_ask_walkie.text = "[Ask Floor on Walkie: %s]" % q_label
-			_btn_ask_walkie.disabled = false
-			_btn_ask_walkie.visible = true
-		elif not ShiftState.tutorial_safe_mode:
-			_btn_ask_walkie.text = "[Ask Floor on Walkie: Department Check]"
-			_btn_ask_walkie.disabled = false
-			_btn_ask_walkie.visible = true
+		var q_label: String = str(_current_customer.get("walkie_query_label", "")).trim_prefix("Ask Floor:").strip_edges()
+		if q_label.is_empty():
+			q_label = str(_current_customer.get("fetch_item", "")).strip_edges()
+		var target_dept: String = str(_current_customer.get("correct_department", "Computers"))
+		var ask_line: String = str(_current_customer.get(
+			"player_walkie_ask",
+			"Uh, hey floor, quick check from Host up at the front doors?"
+		))
+		var rep_sender: String = str(_current_customer.get("floor_walkie_reply_sender", target_dept.to_upper()))
+		var rep_line: String = str(_current_customer.get(
+			"floor_walkie_reply",
+			"Send 'em over to %s, I'm finishing a Better Buy Card pitch right now!" % target_dept
+		))
+
+		var can_ask_walkie: bool = (not q_label.is_empty()) or (not ShiftState.tutorial_safe_mode)
+		if can_ask_walkie:
+			ShiftState.set_podium_walkie_query({
+				"item_label": q_label,
+				"target_dept": target_dept,
+				"ask_line": ask_line,
+				"reply_sender": rep_sender,
+				"reply_line": rep_line
+			})
+			_btn_ask_walkie.visible = false
+			if ShiftState.tutorial_safe_mode:
+				_walkie_hint_label.text = "Not sure which department? Click the circle button on your Walkie in the corner ->"
+				_walkie_hint_label.add_theme_color_override("font_color", UiTheme.COL_YELLOW)
+				_walkie_hint_label.visible = true
+		else:
+			ShiftState.clear_podium_walkie_query()
 
 		_temptation_row.visible = (not ShiftState.tutorial_safe_mode) and (not ShiftState.leave_desk_locked)
 
@@ -1171,26 +1040,43 @@ func _on_external_ptt_walkie_requested() -> void:
 func _on_ask_walkie_pressed() -> void:
 	if _walkie_asked_for_current or _current_customer.is_empty():
 		return
+	if ShiftState.start_podium_walkie_transmission(true):
+		_walkie_asked_for_current = true
+		_btn_ask_walkie.disabled = true
+		_btn_ask_walkie.text = "Waiting for Floor Response..."
+		_walkie_hint_label.text = "[Walkie]: Waiting on floor team..."
+		_walkie_hint_label.add_theme_color_override("font_color", UiTheme.COL_YELLOW)
+		_walkie_hint_label.visible = true
+		_dialogue_box.refresh_layout()
+
+
+func _on_walkie_query_state_changed() -> void:
+	if not visible or _customer_state != "TALKING" or _current_customer.is_empty():
+		return
+	var q: Dictionary = ShiftState.pending_podium_query
+	if q.is_empty():
+		return
+	var status: String = str(q.get("status", ""))
+	if status == "WAITING" and not _walkie_asked_for_current:
+		# Triggered from the corner Walkie hardware circle button!
+		_walkie_asked_for_current = true
+		_btn_ask_walkie.visible = false
+		_walkie_hint_label.text = "[Walkie]: Waiting on floor response..."
+		_walkie_hint_label.add_theme_color_override("font_color", UiTheme.COL_YELLOW)
+		_walkie_hint_label.visible = true
+		_dialogue_box.refresh_layout()
+
+
+func _on_walkie_query_resolved(query_data: Dictionary) -> void:
+	if not visible or _customer_state != "TALKING" or _current_customer.is_empty():
+		return
+	var target_dept: String = str(query_data.get("target_dept", str(_current_customer.get("correct_department", "Computers"))))
+	var rep_sender: String = str(query_data.get("reply_sender", target_dept.to_upper()))
+	var rep_line: String = str(query_data.get("reply_line", ""))
+
 	_walkie_asked_for_current = true
-	_btn_ask_walkie.disabled = true
-
-	var target_dept: String = str(_current_customer.get("correct_department", "Computers"))
-	var ask_line: String = str(_current_customer.get(
-		"player_walkie_ask",
-		"Host to floor, quick location check for a guest up at the front doors?"
-	))
-	var rep_sender: String = str(_current_customer.get("floor_walkie_reply_sender", target_dept.to_upper()))
-	var rep_line: String = str(_current_customer.get(
-		"floor_walkie_reply",
-		"Send 'em over to %s, I'm finishing a Better Buy Card pitch right now!" % target_dept
-	))
-
-	ShiftState.add_walkie("HOST", ask_line, "normal")
-	ShiftState.add_walkie(rep_sender, rep_line, "normal")
-	Sfx.play_walkie_roger()
-
-	_btn_ask_walkie.text = "Walkie Confirmed  •  %s" % target_dept
-	_walkie_hint_label.text = "[CH 01 • %s]: \"%s\"" % [rep_sender, rep_line]
+	_btn_ask_walkie.visible = false
+	_walkie_hint_label.text = "[%s]: \"%s\"" % [rep_sender, rep_line]
 	_walkie_hint_label.add_theme_color_override("font_color", UiTheme.COL_GREEN)
 	_walkie_hint_label.visible = true
 	_highlight_dept_button(target_dept)
@@ -1199,6 +1085,7 @@ func _on_ask_walkie_pressed() -> void:
 
 func _on_just_looking_pressed() -> void:
 	Sfx.play_confirm()
+	ShiftState.clear_podium_walkie_query()
 	ShiftState.phase_routed_count += 1
 	ShiftState.routed_correct += 1
 	ShiftState.active_customer = {}
@@ -1248,7 +1135,7 @@ func _on_department_selected(dept: String) -> void:
 			Sfx.play_click()
 			var hint_str: String = str(_current_customer.get(
 				"gentle_retry_hint",
-				"Hmm, key [Ask Floor on Walkie] to double-check which department stocks that, no rush!"
+				"Hmm, push your Walkie button to ask the floor which department stocks that, no rush!"
 			))
 			_walkie_hint_label.text = hint_str
 			_walkie_hint_label.add_theme_color_override("font_color", UiTheme.COL_YELLOW)
@@ -1257,6 +1144,7 @@ func _on_department_selected(dept: String) -> void:
 			return
 
 		Sfx.play_confirm()
+		ShiftState.clear_podium_walkie_query()
 		ShiftState.routed_correct += 1
 		ShiftState.phase_routed_count += 1
 		ShiftState.state_updated.emit()
@@ -1313,7 +1201,7 @@ func _on_customer_finished_leaving() -> void:
 	if _flow_mode == "GUIDED_TUTORIAL":
 		_state_timer = 0.85
 	else:
-		_state_timer = 1.0 if ShiftState.waiting_at_door > 0 else randf_range(2.2, 3.6)
+		_state_timer = randf_range(2.0, 3.4)
 
 
 func _on_fetch_self_pressed() -> void:

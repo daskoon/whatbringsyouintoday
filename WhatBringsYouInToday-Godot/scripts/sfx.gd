@@ -57,6 +57,8 @@ var _manifest_reloaded_runtime: bool = false
 var _muzak_on: bool = false
 var _muzak_track_idx: int = 0
 var _crowd_level: String = "light"
+var _walkie_volume_offset_db: float = 0.0
+var _walkie_muted: bool = false
 
 
 func _ready() -> void:
@@ -772,16 +774,38 @@ func play_door_chime() -> void:
 		)
 
 
+func set_walkie_volume_offset_db(offset_db: float) -> void:
+	_walkie_volume_offset_db = offset_db
+
+
+func get_walkie_volume_offset_db() -> float:
+	return _walkie_volume_offset_db
+
+
+func set_walkie_muted(muted: bool) -> void:
+	_walkie_muted = muted
+
+
+func is_walkie_muted() -> bool:
+	return _walkie_muted
+
+
 func play_walkie() -> void:
-	play_sfx("walkie_chirp", 0.03)
+	if _walkie_muted:
+		return
+	play_sfx("walkie_chirp", 0.03, _walkie_volume_offset_db)
 
 
 func play_walkie_urgent() -> void:
-	play_sfx("walkie_urgent", 0.02)
+	if _walkie_muted:
+		return
+	play_sfx("walkie_urgent", 0.02, _walkie_volume_offset_db)
 
 
 func play_walkie_roger() -> void:
-	play_sfx("walkie_roger", 0.03)
+	if _walkie_muted:
+		return
+	play_sfx("walkie_roger", 0.03, _walkie_volume_offset_db)
 
 
 func play_confirm() -> void:
