@@ -274,12 +274,12 @@ func _build_chapters_overlay() -> void:
 	_add_chapter_jump_btn(grid, "Prologue 0.3 - GM Host Interview", UiTheme.COL_BLUE, func() -> void: ShiftState.play_cutscene_id("scene_0_3_the_interview"))
 	_add_chapter_jump_btn(grid, "Day 1 - Shadowing Dale (10:00 AM)", Color("#1E4C8A"), func() -> void: ShiftState.start_day1_shadow())
 	_add_chapter_jump_btn(grid, "Day 1 - Dale's 30-Min Break (1:00 PM)", Color("#1E4C8A"), func() -> void: ShiftState.start_day1_break())
-	_add_chapter_jump_btn(grid, "Night 1 - Closing Cart Lot (10 Out)", Color("#6B3F16"), func() -> void: ShiftState.start_cart_lot_night(1))
+	_add_chapter_jump_btn(grid, "Night 1 - Closing Cart Lot (6 Out)", Color("#6B3F16"), func() -> void: ShiftState.start_cart_lot_night(1))
 	_add_chapter_jump_btn(grid, "Day 2 - With Dale (10:00 AM)", Color("#1E4C8A"), func() -> void: ShiftState.start_day2_rhythm())
 	_add_chapter_jump_btn(grid, "Day 2 - GM Office Transfer Bomb", Color("#4A2B5E"), func() -> void: ShiftState.start_day2_office_cutscene())
-	_add_chapter_jump_btn(grid, "Night 2 - Closing Cart Lot (15 Out)", Color("#6B3F16"), func() -> void: ShiftState.start_cart_lot_night(2))
+	_add_chapter_jump_btn(grid, "Night 2 - Closing Cart Lot (10 Out)", Color("#6B3F16"), func() -> void: ShiftState.start_cart_lot_night(2))
 	_add_chapter_jump_btn(grid, "Day 3 - Solo Shift Opening Bell", Color("#7A2828"), func() -> void: ShiftState.start_day3_solo(true))
-	_add_chapter_jump_btn(grid, "Night 3 - Cart Lot Finale (20 Out)", Color("#8A4F1E"), func() -> void: ShiftState.start_cart_lot_night(3))
+	_add_chapter_jump_btn(grid, "Night 3 - Cart Lot Finale (15 Out)", Color("#8A4F1E"), func() -> void: ShiftState.start_cart_lot_night(3))
 	_add_chapter_jump_btn(grid, "Return to Title Screen", Color("#28354D"), func() -> void: ShiftState.go_to_title())
 
 

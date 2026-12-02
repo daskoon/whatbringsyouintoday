@@ -1,6 +1,7 @@
 extends Control
 
 const DialogueBoxScript: Script = preload("res://scripts/dialogue_box.gd")
+const CustomerDNAScript: Script = preload("res://scripts/customer_dna.gd")
 
 const VIEW_WIDTH: float = 1280.0
 const VIEW_HEIGHT: float = 656.0
@@ -68,6 +69,8 @@ var _dept_buttons: Dictionary = {}
 var _temptation_row: HBoxContainer
 var _btn_fetch_self: Button
 var _btn_deliver_item: Button
+var _conversation_choice_buttons: Array[Button] = []
+var _conversation_trust_delta: int = 0
 
 # Day 3 Opening Bell Title Card Overlay (1.8s transparent fade over live podium)
 var _day3_title_overlay: Control
@@ -514,6 +517,7 @@ func _hide_all_dialogue_actions() -> void:
 	_dept_grid.visible = false
 	_temptation_row.visible = false
 	_btn_deliver_item.visible = false
+	_clear_conversation_choice_buttons()
 
 
 func _reset_dept_button_styles() -> void:
@@ -953,9 +957,14 @@ func _on_guided_queue_completed() -> void:
 
 
 func _show_customer_at_podium(cust: Dictionary) -> void:
-	var primary_sprite: String = str(cust.get("podium_art", cust.get("sprite", "res://assets/podium/customers/confused_husband.png")))
-	var fallback_sprite: String = str(cust.get("floor_sprite", cust.get("sprite", "res://assets/sprites/customer_cap.png")))
-	var tex: Texture2D = ShiftState.safe_load_texture(primary_sprite, fallback_sprite)
+	var tex: Texture2D = null
+	var dna_val: Variant = cust.get("dna", {})
+	if dna_val is Dictionary and not (dna_val as Dictionary).is_empty():
+		tex = CustomerDNAScript.call("build_podium_texture", dna_val as Dictionary) as Texture2D
+	if tex == null:
+		var primary_sprite: String = str(cust.get("podium_art", cust.get("sprite", "res://assets/podium/customers/confused_husband.png")))
+		var fallback_sprite: String = str(cust.get("floor_sprite", cust.get("sprite", "res://assets/sprites/customer_cap.png")))
+		tex = ShiftState.safe_load_texture(primary_sprite, fallback_sprite)
 	if tex == null:
 		tex = ShiftState.safe_load_texture("res://assets/podium/customers/confused_husband.png", "res://assets/sprites/customer_cap.png")
 	_customer_sprite.texture = tex
@@ -975,8 +984,45 @@ func _show_customer_line(speaker_title: String, body_text: String) -> void:
 	var voice_id: String = str(_current_customer.get("voice", Sfx.voice_for_speaker(speaker_name)))
 	_dialogue_box.set_portrait_side("left")
 	_dialogue_box.show_dialogue(speaker_title, body_text, portrait_path, voice_id, false)
+	if portrait_path.is_empty():
+		var dna_val: Variant = _current_customer.get("dna", {})
+		if dna_val is Dictionary and not (dna_val as Dictionary).is_empty():
+			var dna_portrait: Texture2D = CustomerDNAScript.call("build_portrait_texture", dna_val as Dictionary) as Texture2D
+			if dna_portrait != null:
+				_dialogue_box.set_portrait_texture(dna_portrait, true)
 	_dialogue_box.visible = true
 	_dialogue_box.refresh_layout()
+
+
+func _setup_podium_walkie_query() -> void:
+	var ctype: String = str(_current_customer.get("type", ""))
+	if ctype == "no_route_browse":
+		ShiftState.clear_podium_walkie_query()
+		return
+	var q_label: String = str(_current_customer.get("walkie_query_label", "")).trim_prefix("Ask Floor:").strip_edges()
+	if q_label.is_empty():
+		q_label = str(_current_customer.get("fetch_item", "")).strip_edges()
+	var target_dept: String = str(_current_customer.get("correct_department", "Computers"))
+	var ask_line: String = str(_current_customer.get(
+		"player_walkie_ask",
+		"Uh, hey floor, quick check from Host up at the front doors?"
+	))
+	var rep_sender: String = str(_current_customer.get("floor_walkie_reply_sender", target_dept.to_upper()))
+	var rep_line: String = str(_current_customer.get(
+		"floor_walkie_reply",
+		"Send 'em over to %s, I'm finishing a Better Buy Card pitch right now!" % target_dept
+	))
+	var can_ask_walkie: bool = (not q_label.is_empty()) or (not ShiftState.tutorial_safe_mode)
+	if can_ask_walkie and not target_dept.is_empty():
+		ShiftState.set_podium_walkie_query({
+			"item_label": q_label,
+			"target_dept": target_dept,
+			"ask_line": ask_line,
+			"reply_sender": rep_sender,
+			"reply_line": rep_line
+		})
+	else:
+		ShiftState.clear_podium_walkie_query()
 
 
 func _on_greet_pressed() -> void:
@@ -985,51 +1031,144 @@ func _on_greet_pressed() -> void:
 	_btn_greet.visible = false
 	_hide_all_dialogue_actions()
 	_reset_dept_button_styles()
+	_setup_podium_walkie_query()
+
+	if _current_customer.get("dialogue_tree") is Dictionary:
+		_conversation_trust_delta = 0
+		_start_customer_conversation()
+		return
 
 	var ctype: String = str(_current_customer.get("type", ""))
 	if ctype == "no_route_browse":
-		ShiftState.clear_podium_walkie_query()
 		_btn_just_looking.text = str(_current_customer.get("browse_button_label", "Say: \"No problem, holler if you need anything!\""))
 		_btn_just_looking.visible = true
 	else:
 		_dept_grid.visible = true
-		var q_label: String = str(_current_customer.get("walkie_query_label", "")).trim_prefix("Ask Floor:").strip_edges()
-		if q_label.is_empty():
-			q_label = str(_current_customer.get("fetch_item", "")).strip_edges()
-		var target_dept: String = str(_current_customer.get("correct_department", "Computers"))
-		var ask_line: String = str(_current_customer.get(
-			"player_walkie_ask",
-			"Uh, hey floor, quick check from Host up at the front doors?"
-		))
-		var rep_sender: String = str(_current_customer.get("floor_walkie_reply_sender", target_dept.to_upper()))
-		var rep_line: String = str(_current_customer.get(
-			"floor_walkie_reply",
-			"Send 'em over to %s, I'm finishing a Better Buy Card pitch right now!" % target_dept
-		))
-
-		var can_ask_walkie: bool = (not q_label.is_empty()) or (not ShiftState.tutorial_safe_mode)
-		if can_ask_walkie:
-			ShiftState.set_podium_walkie_query({
-				"item_label": q_label,
-				"target_dept": target_dept,
-				"ask_line": ask_line,
-				"reply_sender": rep_sender,
-				"reply_line": rep_line
-			})
-			_btn_ask_walkie.visible = false
-			if ShiftState.tutorial_safe_mode:
-				_walkie_hint_label.text = "Not sure which department? Click the circle button on your Walkie in the corner ->"
-				_walkie_hint_label.add_theme_color_override("font_color", UiTheme.COL_YELLOW)
-				_walkie_hint_label.visible = true
-		else:
-			ShiftState.clear_podium_walkie_query()
-
+		_btn_ask_walkie.visible = false
+		if ShiftState.tutorial_safe_mode and not ShiftState.pending_podium_query.is_empty():
+			_walkie_hint_label.text = "Not sure which department? Click the circle button on your Walkie in the corner ->"
+			_walkie_hint_label.add_theme_color_override("font_color", UiTheme.COL_YELLOW)
+			_walkie_hint_label.visible = true
 		_temptation_row.visible = (not ShiftState.tutorial_safe_mode) and (not ShiftState.leave_desk_locked)
 
 	_show_customer_line(
 		str(_current_customer.get("name", "Shopper")),
 		"\"" + str(_current_customer.get("greeting", "...")) + "\""
 	)
+
+
+func _clear_conversation_choice_buttons() -> void:
+	for choice_button in _conversation_choice_buttons:
+		if is_instance_valid(choice_button):
+			if choice_button.get_parent() != null:
+				choice_button.get_parent().remove_child(choice_button)
+			choice_button.queue_free()
+	_conversation_choice_buttons.clear()
+
+
+func _start_customer_conversation() -> void:
+	var dialogue_tree: Dictionary = _current_customer.get("dialogue_tree", {}) as Dictionary
+	var start_node: String = str(dialogue_tree.get("start", "start"))
+	var opening_text: String = "\"" + str(_current_customer.get("greeting", "...")) + "\""
+	if bool(_current_customer.get("is_return_visit", false)):
+		var relationship: Dictionary = ShiftState.get_customer_relationship(str(_current_customer.get("id", "")))
+		var trust: int = int(relationship.get("trust", 0))
+		var return_key: String = "return_banter_positive" if trust > 0 else ("return_banter_negative" if trust < 0 else "return_banter_neutral")
+		var return_line: String = str(_current_customer.get(return_key, ""))
+		if not return_line.is_empty():
+			opening_text = "\"" + return_line + "\""
+	_show_conversation_node(start_node, opening_text)
+
+
+func _show_conversation_node(node_id: String, preceding_text: String = "") -> void:
+	var dialogue_tree: Dictionary = _current_customer.get("dialogue_tree", {}) as Dictionary
+	var nodes: Dictionary = dialogue_tree.get("nodes", {}) as Dictionary
+	if not nodes.has(node_id) or not (nodes[node_id] is Dictionary):
+		push_warning("Podium: missing dialogue node '%s' for %s" % [node_id, str(_current_customer.get("id", "unknown"))])
+		_hide_all_dialogue_actions()
+		_dept_grid.visible = true
+		return
+
+	var node: Dictionary = nodes[node_id] as Dictionary
+	_hide_all_dialogue_actions()
+	var parts: Array[String] = []
+	if not preceding_text.is_empty():
+		parts.append(preceding_text)
+	var node_line: String = str(node.get("line", ""))
+	if not node_line.is_empty():
+		parts.append(node_line)
+	var display_text: String = "\n".join(parts)
+
+	var choices: Array = node.get("choices", []) if node.get("choices", []) is Array else []
+	for choice_value in choices:
+		if not (choice_value is Dictionary):
+			continue
+		var choice: Dictionary = (choice_value as Dictionary).duplicate(true)
+		var choice_button: Button = Button.new()
+		choice_button.text = str(choice.get("label", "Continue"))
+		choice_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		choice_button.custom_minimum_size = Vector2(0.0, 36.0)
+		choice_button.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		UiTheme.style_button(choice_button, Color("#173663"), UiTheme.COL_YELLOW, 13)
+		choice_button.set_meta("dialogue_choice", choice)
+		choice_button.pressed.connect(_on_customer_dialogue_choice_pressed.bind(choice_button))
+		_dialogue_box.actions_container.add_child(choice_button)
+		_conversation_choice_buttons.append(choice_button)
+
+	if choices.is_empty():
+		push_warning("Podium: dialogue node '%s' has no choices" % node_id)
+		_dept_grid.visible = true
+
+	_show_customer_line(str(_current_customer.get("name", "Shopper")), display_text)
+
+
+func _on_customer_dialogue_choice_pressed(choice_button: Button) -> void:
+	if not is_instance_valid(choice_button) or not choice_button.has_meta("dialogue_choice"):
+		return
+	var choice: Dictionary = choice_button.get_meta("dialogue_choice") as Dictionary
+	_conversation_trust_delta += int(choice.get("trust", 0))
+	ShiftState.add_host_interaction_time(int(choice.get("minutes", 0)))
+
+	var customer_reply: String = str(choice.get("customer_reply", ""))
+	if choice.has("next"):
+		Sfx.play_click()
+		var next_text: String = ("\"" + customer_reply + "\"") if not customer_reply.is_empty() else ""
+		_show_conversation_node(str(choice.get("next", "")), next_text)
+		return
+
+	if bool(choice.get("browse", false)):
+		Sfx.play_confirm()
+		ShiftState.clear_podium_walkie_query()
+		ShiftState.record_customer_relationship(_current_customer, _conversation_trust_delta, "browsed after a low-pressure greeting")
+		ShiftState.phase_routed_count += 1
+		ShiftState.routed_correct += 1
+		ShiftState.active_customer = {}
+		ShiftState.state_updated.emit()
+		if _flow_mode == "GUIDED_TUTORIAL":
+			_tutorial_idx += 1
+		_hide_all_dialogue_actions()
+		_show_customer_line(str(_current_customer.get("name", "Shopper")), "\"" + customer_reply + "\"")
+		_customer_state = "LEAVING"
+		_state_timer = 2.0
+		return
+
+	var route: String = str(choice.get("route", _current_customer.get("correct_department", "")))
+	var is_right: bool = (route == str(_current_customer.get("correct_department", "")))
+	var radio_override: Dictionary = {}
+	if choice.has("walkie_line"):
+		radio_override = {"sender": choice.get("walkie_sender", route.to_upper()), "line": choice.get("walkie_line", "")}
+	ShiftState.record_customer_relationship(
+		_current_customer,
+		_conversation_trust_delta,
+		"routed to %s" % route
+	)
+	ShiftState.record_route_result(is_right, _current_customer, radio_override)
+	_hide_all_dialogue_actions()
+	var route_reply: String = str(choice.get("route_reply", _current_customer.get("correct_reply" if is_right else "wrong_reply", "Okay.")))
+	var outcome_tag: String = "[HANDOFF: %s]" % route
+	_show_customer_line(str(_current_customer.get("name", "Shopper")) + "  " + outcome_tag, "\"" + route_reply + "\"")
+	_customer_state = "LEAVING"
+	_state_timer = 2.2
 
 
 func _on_external_ptt_walkie_requested() -> void:
@@ -1160,6 +1299,11 @@ func _on_department_selected(dept: String) -> void:
 		return
 
 	# Live Solo Shift (Day 1 Close, Day 2 Close, Day 3 Solo)
+	ShiftState.record_customer_relationship(
+		_current_customer,
+		0 if is_right else -1,
+		"routed to %s" % dept
+	)
 	ShiftState.record_route_result(is_right, _current_customer)
 	_hide_all_dialogue_actions()
 	var reply_key: String = "correct_reply" if is_right else "wrong_reply"

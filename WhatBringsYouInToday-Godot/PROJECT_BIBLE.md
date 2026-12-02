@@ -14,8 +14,9 @@
 | Geek Squad / Geekmobile | **Tech Bench** (or **Nerd Crew**) / **Tech Bench Field Van** |
 | Pacific Sales | **Atlantic Appliances** |
 | Samsung | **Sunsung** |
-| Apple / Macintosh / iPhone | **Pear** / **PearBook** / **pPhone** |
-| Dell | **Dull** |
+| Apple / Macintosh / iPhone / iPad | **Pear** / **PearBook** / **pPhone** / **PearPad** |
+| Dell | **Dull** / **DullBook** |
+| Microsoft / Windows | **Macrosoft** |
 | HP | **H-Pee** |
 | Brother | **Cousin** |
 | Sears | **Mears** |
@@ -60,10 +61,10 @@
 - **Secondary Mode - Top-Down Walkable Store (`scenes/floor_view.tscn`):**
   - Always-available **"Leave Desk"** option (sometimes ordered by management, sometimes desperate when nobody answers a customer, sometimes a bathroom/write-up gamble).
   - Walking off-podium triggers retail snowball friction: aisle ambushes, not-downstocked shelves forcing Warehouse runs, distracted coworkers on phones, kids underfoot, shoppers breezing right past the empty podium ungreeted, and escalating walkie heat as the front door goes unstaffed.
-  - **Optional Daytime 1-Cart Bonus ("Mario Mushroom" Alibi):** Management **never** nags about carts during the day (they only care that all 25 are inside at close). However, if you happen to grab a stray cart while walking the floor, wheeling it up front acts as an excuse if MOD asks why you left the desk *and* leaves 1 fewer cart outside at night.
+  - **Optional Daytime 1-Cart Bonus ("Mario Mushroom" Alibi):** Management **never** nags about carts during the day (they only care that all 25 are inside at close). However, if you happen to grab a stray cart while walking the floor, wheeling it up front acts as an excuse if MOD asks why you left the desk *and* reduces tonight's outside cart batch by 1 (while always leaving at least 1 cart outside for close).
 - **Third Mode - Nightly Closing Cart Collection (`scenes/cart_lot_view.tscn`):**
   - **Authorized Last-15-Minutes Relief:** For the **final 15 minutes** of a closing shift, per the **GM**, rounding up carts out front is part of the Host job. **GM or MOD covers the Host Podium** so you are officially sent outside (Dale's earlier shift already ended an hour ago).
-  - **25 Carts Total & Seek-and-Find:** The store owns **~25 carts total**. Any carts not inside the front bay by close are scattered across the dark, sloped parking lot.
+  - **25 Carts Total & Escalating Closeout Batches:** The store owns **25 carts total**, with escalating playable closeout batches scattered across the dark, sloped parking lot (**`6`** carts outside on Night 1, **`10`** on Night 2, and **`15`** on Night 3 out of the `25` store fleet; daytime alibi carts reduce the night batch by 1 while always leaving at least 1 cart outside for close).
   - **5 Incompatible Cart Types (Minimum 5 Trips):** None of the 5 types nest/stack with each other:
     1. **Flatbed TV / Big-Box Carts** (bottom frame only, for giant TVs/appliances).
     2. **Half-Flat + Kid-Basket Carts** (flat bottom + small upper child basket).
@@ -98,11 +99,11 @@ Do **NOT** blow up tiny top-down overworld sprites to fill the 1st-person podium
      - **Player (Protagonist):** Rugged, bearded 30s/40s veteran ex-Field Tech (swap from earlier `dale_neutral.png` design -> `player_neutral.png`). **Progressive Grey-Hair Gag:** As October shifts drag on at the Host Podium, the Player's portrait visibly accumulates stress grey hairs (`stage0_fresh` -> `stage1_grey_temples` -> `stage2_salt_and_pepper`)!
      - **Dale (Host Trainer, Days 1-2 only):** Younger, clean-shaven, glasses-wearing Blue Shirt who effortlessly memorized every peg in the building (swap from earlier `player_neutral.png` design -> `dale_neutral.png`).
    - Cast roster to build out (with intentional demographic diversity across staff & named regulars per §3.1): **Player (Tech Bench Field Polo + Blue Shirt + Grey-Hair Aging Tiers)**, **Dale**, **Store Manager (GM)**, **Floor Manager #1 & Floor Manager #2 (the 3-Manager rotation)**, **Field Ops Manager Marcus (Phone)**, **Other Driver**, **Named Floor Coworker Allies**, and **Grounded Returning Shoppers** (`Confused Husband`, `Impatient Parking-Lot Shopper`, `Business Traveler`, `Basement Dad`, `Panicked Aunt`, frustrated Tech Bench waiting-chair customers, etc.).
-   - See `assets/portraits/README.md` and `story/MAYA_CALL_AND_RESEARCH_LEDGER.md` for full character & lore notes.
-4. **Procedural Daily Shoppers - Shared `CustomerDNA` Continuity System (`assets/podium/customers/`, `assets/sprites/`):**
-   - To support realistic big-box store volume (~1,000 shoppers/day) without repetition, generic daily shoppers are generated from a single seeded `CustomerDNA` dictionary (body silhouette, skin tone ramp, hair style/color, top, bottoms, mood/expression, accessory, held prop) rendered via modular, anchor-locked pixel-art layers + a 4-tone palette-swap shader.
-   - **Podium <-> Floor Continuity:** Both the 1st-person Host Podium (`CustomerPodiumRig`) and the top-down 8-bit walk-around floor (`CustomerFloorRig`) read the exact same `CustomerDNA` so a customer routed from the front door appears in the exact same outfit and hair/hat on the sales floor.
-   - **Floor Ambush Portraits:** Procedural shoppers reuse a zoomed head-and-shoulders view of their `CustomerPodiumRig` in dialogue popups, keeping full JRPG anime busts exclusive to named cast & story beats.
+   - See `assets/portraits/README.md`, [`story/MAYA_CALL_AND_RESEARCH_LEDGER.md`](story/MAYA_CALL_AND_RESEARCH_LEDGER.md), and [`story/INTERACTION_RESEARCH_NOTES.md`](story/INTERACTION_RESEARCH_NOTES.md) for full character, branching podium dialogue, and lore notes.
+4. **Procedural Daily Shoppers - Shared `CustomerDNA` Continuity System (`assets/podium/customers/modular/`, `scripts/customer_dna.gd`, `assets/sprites/`):**
+   - To support realistic big-box store volume (~1,000 shoppers/day) without cloning bespoke characters, generic and everyday shoppers (`"use_procedural_dna": true`, `"portrait": ""`) are generated via `scripts/customer_dna.gd` (`CustomerDNA`) using independent `behavior_seed` and `appearance_seed` streams and rendered from clean, de-cabled modular pixel-art layers anchor-locked onto a shared **`220x310`** canvas (`assets/podium/customers/modular/*.png`).
+   - **Deterministic Podium <-> Floor Continuity:** Each customer instance caches its `CustomerDNA` record across both the 1st-person Host Podium and the top-down walk-around floor so stepping off the stand or greeting a returning regular preserves the exact same appearance.
+   - **Procedural Head-and-Shoulders Portraits:** Everyday `CustomerDNA` shoppers automatically display a matching zoomed head-and-shoulders crop of their `220x310` modular rig in `DialogueBox`, keeping hand-drawn `512x640` JRPG busts exclusive to the 6 bespoke shoppers and named store cast. See [`story/CUSTOMER_APPEARANCE_PIPELINE.md`](story/CUSTOMER_APPEARANCE_PIPELINE.md) for full pipeline rules and acceptance checks.
 5. **Room & POV Backgrounds (`assets/podium/`, `assets/rooms/`):**
    - Must be scrubbed of any real-world logos (`SAMSUNG`, `APPLE`, `MACINTOSH`, `PACIFIC SALES`, etc.).
    - Includes **Day 1-2 Podium Variant** (Dale standing alongside the podium) vs. **Day 3+ Solo Podium** (empty space next to the player).
@@ -174,6 +175,7 @@ Split specialized work into focused conversations, each owning its lane without 
 |---|---|---|
 | `assets/podium/front_doors_pov.png`, `assets/ui/store_map.png`, `assets/rooms/*.png` (`computers`, `home_theater`, `portable_audio`, `store_pickup`, `store_pickup_karen`, `the_hub`, `warehouse`) | Existing project backgrounds brand-scrubbed (`SUNSUNG`, `Atlantic Appliances`, `Tech Bench`, upper-left yellow tag removed), Gemini/AI watermarks removed, PC server rack & 4 diverse cashiers pixel-edited by **Antigravity (AI)** | Original / Project Asset |
 | `assets/podium/dale_sidekick_overlay.png`, `assets/podium/customers/*.png` (`confused_husband`, `impatient_shopper`, `business_traveler`, `basement_dad`, `panicked_aunt`, `frustrated_pickup_regular`, `tutorial_cable_guy`, `tutorial_car_radio`, `tutorial_hard_drive`, `tutorial_ink_guy`, `tutorial_browser`) | **Antigravity (AI)** - generated pixel-art 1st-person POV sprites, chroma-keyed, despilled & grounded via Python/Pillow/NumPy | Original / Project Asset (CC0) |
+| `assets/podium/customers/modular/*.png` (`220x310` anchor-locked `CustomerDNA` modular shopper layers) | Starter layer art generated by **Manus AI**, rescued, de-cabled, chroma-keyed & anchor-aligned to `220x310` by **Antigravity (AI)** via Python/Pillow/NumPy | Original / Project Asset (CC0) |
 | `assets/portraits/*.png` (`player_*` [Tech Bench + Blue Shirt expressions], `dale_*`, `gm_*`, `field_mgr_phone`, `other_driver_flustered`, `mod_neutral`, `mod_stressed`, `confused_husband_neutral`, `impatient_shopper_neutral`, `business_traveler_neutral`, `basement_dad_neutral`, `panicked_aunt_neutral`, `frustrated_pickup_regular_angry`) | **Antigravity (AI)** - generated cel-shaded JRPG dialogue busts, chroma-keyed, despilled & grounded via Python/Pillow/NumPy | Original / Project Asset (CC0) |
 | `assets/cutscenes/**/*.png` (`prologue/crash_van_bg`, `crash_van_fg`, `crash_van_door_open`, `van_interior_dash`, `van_police_flash_red`, `van_police_flash_blue`, `crash_smoke_sheet`, `crash_hazards_overlay`, `apartment_desk_bg`, `career_portal_ui`, `interview/gm_office_day`, `day2_office/gm_office_evening`, `breakroom_exit`) | **Antigravity (AI)** - generated & layered `480x270` 16-bit narrative pixel-art cutscene plates via Python/Pillow | Original / Project Asset (CC0) |
 | `assets/sprites/player_*.png` (8 directional walk/idle frames) | Existing project top-down sprites pixel-edited by **Antigravity (AI)** to match bearded veteran protagonist (no glasses) | Original / Project Asset |

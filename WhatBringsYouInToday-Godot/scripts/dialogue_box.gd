@@ -222,7 +222,7 @@ func _sync_pinned_bounds() -> void:
 	size = Vector2(_pin_width, _pin_min_height)
 	var min_sz := _panel.get_combined_minimum_size()
 	var h := maxf(_pin_min_height, min_sz.y)
-	h = minf(h, minf(296.0, _pin_bottom_y - 36.0))
+	h = minf(h, _pin_bottom_y - 36.0)
 	size = Vector2(_pin_width, h)
 	position = Vector2(_pin_x, _pin_bottom_y - h)
 
@@ -287,6 +287,19 @@ func show_dialogue(
 		_typing_shield.visible = true
 		_typing_shield.mouse_filter = Control.MOUSE_FILTER_STOP
 
+	refresh_layout()
+
+
+func set_portrait_texture(tex: Texture2D, use_nearest: bool = true) -> void:
+	_ensure_built()
+	if tex != null:
+		_portrait_rect.texture = tex
+		_portrait_rect.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST if use_nearest else CanvasItem.TEXTURE_FILTER_LINEAR
+		_portrait_card.visible = true
+	else:
+		_portrait_rect.texture = null
+		_portrait_card.visible = false
+	_sync_portrait_spacers()
 	refresh_layout()
 
 

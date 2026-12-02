@@ -18,6 +18,10 @@
       "correct_department": "Portable Audio",
       "fetch_item": "ChatterPuck Mini Speaker",
       "fetch_room": "portable_audio",
+      "walkie_query_label": "Ask Floor: ChatterPuck Mini Speaker",
+      "player_walkie_ask": "Host to floor, husband up front looking for the small round ChatterPuck kitchen speaker. Portable Audio?",
+      "floor_walkie_reply_sender": "PORTABLE AUDIO",
+      "floor_walkie_reply": "Yep, smart-speaker endcap on the left in Portable Audio! Send him over.",
       "correct_reply": "Portable Audio on the left, got it. If I come back with the wrong one I'm sleeping on the patio.",
       "wrong_reply": "Huh... alright, I'll wander over there and look confused until somebody in a blue shirt saves me.",
       "radio_correct_sender": "PORTABLE AUDIO",
@@ -36,12 +40,85 @@
       "correct_department": "Store Pickup",
       "fetch_item": "Online Order #8841",
       "fetch_room": "store_pickup",
+      "walkie_query_label": "Ask Floor: Unready Online Order",
+      "player_walkie_ask": "Host to Pickup, guest placed Order #8841 two minutes ago in the lot, banner still says Processing. Can you check the queue?",
+      "floor_walkie_reply_sender": "STORE PICKUP",
+      "floor_walkie_reply": "Hasn't even hit the warehouse pick gun yet, Host! Send her right to Store Pickup, just don't promise it's bagged.",
       "correct_reply": "Okay great, I'll go stand at Store Pickup on the right and stare at the bins.",
       "wrong_reply": "Wait, really? I already paid on the Better Buy app though...",
       "radio_correct_sender": "STORE PICKUP",
       "radio_correct": "Saw her walk past the Tech Bench waiting chairs. Order #8841 hasn't even hit the warehouse pick gun yet and our phones are ringing off the hook. Wish me luck.",
       "radio_wrong_sender": "COMPUTERS",
-      "radio_wrong": "Why'd you send a parking-lot online order back to Computers? Only six of us covering the whole floor today. Pointing her back up right to Store Pickup."
+      "radio_wrong": "Why'd you send a parking-lot online order back to Computers? Only six of us covering the whole floor today. Pointing her back up right to Store Pickup.",
+      "return_visit_day": 2,
+      "return_banter_positive": "Hey! You're the one who checked my order banner yesterday so I didn't stand in line blind. Waited for the green email before walking in today!",
+      "return_banter_neutral": "Hey again. Back from yesterday's parking-lot charger run, finally got the ready text this time.",
+      "return_banter_negative": "Oh, it's you from yesterday. Nobody warned me my order wasn't even pulled yet, so I stood at Pickup forever.",
+      "dialogue_tree": {
+        "start": "start",
+        "nodes": {
+          "start": {
+            "line": "(Tapping the red 'Wait for Ready' banner on her phone screen.)",
+            "choices": [
+              {
+                "label": "Let's check that banner and make sure it's set to this store.",
+                "player_line": "Let's check that banner real quick and make sure the app sent it to this store.",
+                "customer_reply": "See? Still says Processing at Oak Ridge. I hit buy in my car maybe two minutes ago.",
+                "next": "status",
+                "trust": 2,
+                "minutes": 1
+              },
+              {
+                "label": "Online pickups check in at Store Pickup on your right.",
+                "player_line": "Online pickups check in over at Store Pickup on your right.",
+                "customer_reply": "Even while the banner's still red? I'm already standing inside.",
+                "next": "status"
+              },
+              {
+                "label": "Red banner means Warehouse hasn't pulled it off the shelf yet.",
+                "player_line": "If that banner's still red, Warehouse hasn't pulled it off the shelf yet.",
+                "customer_reply": "Seriously? It's one pPhone cord!",
+                "route": "Store Pickup",
+                "route_reply": "Whatever, I'm walking over to Store Pickup anyway to see if somebody can just grab me one.",
+                "trust": -1
+              }
+            ]
+          },
+          "status": {
+            "line": "",
+            "choices": [
+              {
+                "label": "Can't promise a shortcut, but Pickup can check the pick queue.",
+                "player_line": "I can't promise a shortcut before the ready email hits, but Pickup on the right can check where it sits in the queue.",
+                "customer_reply": "Fair enough. I just want to know if it's five minutes or an hour.",
+                "route": "Store Pickup",
+                "route_reply": "Okay, I'll head over to Pickup and have them check the queue. Appreciate you shooting straight with me.",
+                "trust": 2,
+                "walkie_sender": "STORE PICKUP",
+                "walkie_line": "Copy Host, processing order walking up. Appreciate you setting expectations before she hit the counter."
+              },
+              {
+                "label": "Oh yeah, they'll have it ready by the time you walk over.",
+                "player_line": "Oh yeah, they'll have it sitting in the bin by the time you walk over there.",
+                "customer_reply": "Awesome, knew coming straight inside was the move!",
+                "route": "Store Pickup",
+                "route_reply": "Heading right over to Store Pickup to grab my bag, thanks!",
+                "trust": -2,
+                "walkie_sender": "STORE PICKUP",
+                "walkie_line": "Host, please stop promising parking-lot orders their bag is ready! Now she's glaring at me while the phones ring."
+              },
+              {
+                "label": "Nothing they can do yet. You'll just have to come back.",
+                "player_line": "Nothing anyone can do till that email turns green. You'll just have to head back out and wait.",
+                "customer_reply": "Can't somebody at the counter at least glance at the screen first?",
+                "route": "Store Pickup",
+                "route_reply": "I'm walking over to Store Pickup to ask somebody who'll actually look it up.",
+                "trust": -2
+              }
+            ]
+          }
+        }
+      }
     },
     {
       "id": "oval_hole_cable",
@@ -54,12 +131,80 @@
       "correct_department": "Computers",
       "fetch_item": "USB-C to HDMI Adapter",
       "fetch_room": "computers",
+      "walkie_query_label": "Ask Floor: USB-C to HDMI Adapter",
+      "player_walkie_ask": "Host to Computers, traveler needs a USB-C to HDMI adapter for a Dull laptop before a Boom call. Aisle 3 stocked?",
+      "floor_walkie_reply_sender": "COMPUTERS",
+      "floor_walkie_reply": "Got two USB-C to HDMI dongles left on Aisle 3 in Computers! Send the suit left.",
       "correct_reply": "Computers on the left. Fine. I have a Boom call in twenty minutes and zero patience.",
       "wrong_reply": "That doesn't sound right, but you're the one planted at the podium.",
       "radio_correct_sender": "COMPUTERS",
       "radio_correct": "Got eyes on the suit with the Dull laptop. Walking him to the USB-C adapters right after I dodge two kids sprinting laps around the tablet table.",
       "radio_wrong_sender": "STORE PICKUP",
-      "radio_wrong": "Host, suit guy with a Dull laptop is cutting the Pickup line asking for a hotel TV dongle. Send laptop cables left to Computers. We're slammed up here."
+      "radio_wrong": "Host, suit guy with a Dull laptop is cutting the Pickup line asking for a hotel TV dongle. Send laptop cables left to Computers. We're slammed up here.",
+      "dialogue_tree": {
+        "start": "start",
+        "nodes": {
+          "start": {
+            "line": "(Holding up a slim Dull laptop and checking his watch.)",
+            "choices": [
+              {
+                "label": "Small oval USB-C on the laptop to wide flat HDMI on the TV?",
+                "player_line": "Let's make sure you only make one trip: small oval USB-C on the side of that Dull, wide flat HDMI on the hotel TV?",
+                "customer_reply": "Yes, exact match. Tiny oval port right here, standard flat TV input back at the hotel.",
+                "next": "need",
+                "trust": 2,
+                "minutes": 1
+              },
+              {
+                "label": "Laptop cables and video adapters live left in Computers.",
+                "player_line": "Laptop cables and display adapters live straight left in Computers.",
+                "customer_reply": "Wait, which box am I grabbing? I can't buy the wrong dongle twenty minutes before a Boom presentation.",
+                "next": "need"
+              },
+              {
+                "label": "Just grab any regular USB-C cord off the rack.",
+                "player_line": "Just grab any regular USB-C cord off the rack, you'll be fine.",
+                "customer_reply": "A phone charging cord won't plug into a hotel television, pal. Different shape on the other end.",
+                "route": "Computers",
+                "route_reply": "I'll head left to Computers and hope somebody back there actually looks at the ports.",
+                "trust": -2
+              }
+            ]
+          },
+          "need": {
+            "line": "",
+            "choices": [
+              {
+                "label": "You want a USB-C to HDMI adapter. I'll radio Computers now.",
+                "player_line": "You want a USB-C to HDMI video adapter. Head left to Computers and I'll radio them to verify video output on that Dull.",
+                "customer_reply": "USB-C to HDMI. Finally, somebody who speaks plain English.",
+                "route": "Computers",
+                "route_reply": "Heading left to Computers now. Appreciate you narrowing it down before my Boom call.",
+                "trust": 2,
+                "minutes": 1,
+                "walkie_sender": "COMPUTERS",
+                "walkie_line": "Copy Host, got eyes on your traveler. Handing him a 4K USB-C to HDMI adapter off Aisle 3 right now."
+              },
+              {
+                "label": "Pretty sure they've got an adapter in Computers, straight left.",
+                "player_line": "Pretty sure they've got something that fits over in Computers, straight left.",
+                "customer_reply": "Alright, fingers crossed somebody's free on that aisle.",
+                "route": "Computers",
+                "route_reply": "I'll walk left to Computers and hunt down an adapter before my meeting starts.",
+                "trust": 0
+              },
+              {
+                "label": "Hotel TVs are TVs. Try Home Theater on the back wall.",
+                "player_line": "If it's plugging into a TV, try Home Theater on the back wall.",
+                "customer_reply": "I'm hooking up a work laptop, not shopping for a 75-inch Sunsung.",
+                "route": "Home Theater",
+                "route_reply": "Fine, I'll check Home Theater, though I've got a bad feeling they're sending me right back.",
+                "trust": -3
+              }
+            ]
+          }
+        }
+      }
     },
     {
       "id": "tin_can_tv",
@@ -72,6 +217,10 @@
       "correct_department": "Home Theater",
       "fetch_item": "Sunsung Soundbar",
       "fetch_room": "home_theater",
+      "walkie_query_label": "Ask Floor: TV Soundbars",
+      "player_walkie_ask": "Host to Home Theater, guest looking for a straightforward TV soundbar without a full surround rig.",
+      "floor_walkie_reply_sender": "HOME THEATER",
+      "floor_walkie_reply": "Soundbars are stacked straight back in Home Theater! Send him back, got my Better Buy Card pitch locked and loaded.",
       "correct_reply": "Home Theater, right on. Tell 'em I'm not signing up for the Better Buy Card either.",
       "wrong_reply": "Look, I just want a soundbar, man. Guess I'll wander around till I find somebody not on their phone.",
       "radio_correct_sender": "HOME THEATER",
@@ -90,29 +239,171 @@
       "correct_department": "Tech Bench",
       "fetch_item": "Swollen Battery Check-In",
       "fetch_room": "store_pickup",
+      "walkie_query_label": "Ask Floor: Swollen Laptop Battery",
+      "player_walkie_ask": "Host to Tech Bench, heads-up: guest up front cradling a PearBook with a swollen battery lifting the trackpad.",
+      "floor_walkie_reply_sender": "TECH BENCH",
+      "floor_walkie_reply": "Tell her keep it powered off and don't press the case! Send her straight right to Tech Bench.",
       "correct_reply": "Oh thank goodness. I'll carry it very gently over to the Tech Bench counter on the right.",
       "wrong_reply": "Are you sure? It's making a weird creaking noise and people are staring...",
       "radio_correct_sender": "TECH BENCH",
       "radio_correct": "Only two of us behind the counter and twelve people glaring from the waiting chairs on the right. Tell her not to squeeze the PearBook battery!",
       "radio_wrong_sender": "MOD",
-      "radio_wrong": "Host, did you just send a swollen PearBook battery onto the sales floor?! Route repair hazards straight right to Tech Bench!"
+      "radio_wrong": "Host, did you just send a swollen PearBook battery onto the sales floor?! Route repair hazards straight right to Tech Bench!",
+      "return_visit_day": 3,
+      "return_banter_positive": "Oh good, you're working today! Tech Bench said keeping my PearBook off and not pressing the trackpad saved the board. Just picking up a protective sleeve!",
+      "return_banter_neutral": "Hi dear! Dropped off that swollen PearBook the other night, stopping back in to check on the battery swap.",
+      "return_banter_negative": "Oh, hello again. After you brushed me off the other night, the Tech Bench kid nearly panicked seeing how badly that PearBook battery was bulging.",
+      "dialogue_tree": {
+        "start": "start",
+        "nodes": {
+          "start": {
+            "line": "(Cradling her PearBook gingerly like it might pop.)",
+            "choices": [
+              {
+                "label": "Smart call bringing it in. Is the bottom case bulging or warm?",
+                "player_line": "You did the right thing bringing it in. Is the aluminum case bulging underneath or feeling warm?",
+                "customer_reply": "Yes! The trackpad's lifting at the corner and it won't sit flat on the counter anymore.",
+                "next": "safety",
+                "trust": 2,
+                "minutes": 1
+              },
+              {
+                "label": "Tech Bench handles battery repairs right past Store Pickup.",
+                "player_line": "Tech Bench handles battery repairs over on the right, just past Store Pickup.",
+                "customer_reply": "Wait, should I open the lid and power it back on to show them?",
+                "next": "safety"
+              },
+              {
+                "label": "Old batteries swell sometimes. Sales in Computers can check it.",
+                "player_line": "Old laptop batteries do that sometimes. Walk left to Computers and ask a sales rep.",
+                "customer_reply": "Are you sure? The metal seam really looks like it's splitting...",
+                "route": "Computers",
+                "route_reply": "Okay... I'll carry it over to Computers, I just hope nobody bumps into my arm.",
+                "trust": -3
+              }
+            ]
+          },
+          "safety": {
+            "line": "",
+            "choices": [
+              {
+                "label": "Keep it off and don't press the case. I'll radio Tech Bench now.",
+                "player_line": "Keep it powered off and don't press down on the trackpad. That's a swollen lithium cell. Head right to Tech Bench and I'll warn them.",
+                "customer_reply": "Oh thank goodness you actually know hardware. I thought my nephew was pranking me.",
+                "route": "Tech Bench",
+                "route_reply": "I'll carry it flat with both hands straight over to Tech Bench on the right. Thank you!",
+                "trust": 3,
+                "minutes": 1,
+                "walkie_sender": "TECH BENCH",
+                "walkie_line": "Copy Host, ex-Field Tech eyes paying off! Clearing space on the fire-safe mat behind the waiting chairs now."
+              },
+              {
+                "label": "Hold tight a sec, let me radio Tech Bench to see who's free.",
+                "player_line": "Hold it flat for a second and let me radio Tech Bench to see if a tech can step out for it.",
+                "customer_reply": "Thank you, I was nervous about carrying it past a crowd.",
+                "route": "Tech Bench",
+                "route_reply": "Sounds like both techs are slammed, so I'll walk it carefully over to Tech Bench on the right.",
+                "trust": 2,
+                "minutes": 2,
+                "walkie_sender": "TECH BENCH",
+                "walkie_line": "Both of us are pinned with twelve folks in the waiting chairs, Host. Have her walk it flat right to the counter!"
+              },
+              {
+                "label": "Honestly? You really might need a bucket of sand for that.",
+                "player_line": "Honestly, if it's puffing up like a pillow, you really might need a bucket of sand.",
+                "customer_reply": "Why would you say that?! I'm standing in your doorway holding it in my hands!",
+                "route": "Tech Bench",
+                "route_reply": "I'm taking this straight to Tech Bench on the right before I drop it out of sheer panic!",
+                "trust": -2
+              }
+            ]
+          }
+        }
+      }
     },
     {
-      "id": "wifi_deadzone_mesh",
-      "name": "Two-Story Homeowner",
-      "sprite": "res://assets/podium/customers/tutorial_car_radio.png",
-      "floor_sprite": "res://assets/sprites/customer_suit.png",
-      "voice": "shopper_low",
-      "greeting": "My router's in the basement and the Wi-Fi dies the second I walk upstairs. Somebody told me I need a 'three-pack of little white Wi-Fi pods'?",
+      "id": "charger_before_class",
+      "name": "Night-Class Student",
+      "sprite": "res://assets/podium/customers/tutorial_hard_drive.png",
+      "portrait": "",
+      "use_procedural_dna": true,
+      "floor_sprite": "res://assets/sprites/customer_pink.png",
+      "voice": "shopper_mid",
+      "appearance_profile": "everyday_customer",
+      "greeting": "My laptop's at four percent and my online night class starts in twenty minutes! Left my power brick at the library. Can you help me grab the right one fast?",
       "correct_department": "Computers",
-      "fetch_item": "Whole-Home Mesh Wi-Fi 3-Pack",
+      "fetch_item": "65W DullBook Charger",
       "fetch_room": "computers",
-      "correct_reply": "Computers, networking aisle. Appreciate it, man.",
-      "wrong_reply": "Wait, routers aren't over in Computers? Okay...",
+      "walkie_query_label": "Ask Floor: DullBook 65W Charger",
+      "player_walkie_ask": "Host to Computers, panicked student at 4% battery needs a replacement DullBook power brick before class. Aisle 3 stocked?",
+      "floor_walkie_reply_sender": "COMPUTERS",
+      "floor_walkie_reply": "Aisle 3 bottom pegs in Computers! Have 'em check the bottom sticker for USB-C vs barrel tip and 65W output.",
+      "correct_reply": "Computers Aisle 3, got it! Bringing the laptop open so we match the plug fast.",
+      "wrong_reply": "Four percent left, I really can't afford to buy the wrong brick right now...",
       "radio_correct_sender": "COMPUTERS",
-      "radio_correct": "Copy, mesh Wi-Fi guy's headed our way. Aisle 4 networking cage is locked, I'll grab keys in a sec.",
-      "radio_wrong_sender": "HOME THEATER",
-      "radio_wrong": "Host, guy's back in Home Theater asking for Wi-Fi routers. Networking is over in Computers!"
+      "radio_correct": "Got the night-class student on Aisle 3! Matching their DullBook connector and wattage right now.",
+      "radio_wrong_sender": "MOD",
+      "radio_wrong": "Host, laptop power bricks live left in Computers on Aisle 3. That student's battery is about to die!",
+      "return_visit_day": 3,
+      "return_banter_positive": "Hey! Checking that 65-watt sticker under my DullBook saved my grade the other night. Logged into class at two percent! Just grabbing a mouse today.",
+      "return_banter_neutral": "Hey again! Made it through night class after grabbing that DullBook brick. Back for a cheap mouse today.",
+      "return_banter_negative": "Ugh, remember me? That 'any plug works' tip stuck me with a weak charger and my DullBook died mid-quiz. Need the real 65-watt brick today.",
+      "dialogue_tree": {
+        "start": "start",
+        "nodes": {
+          "start": {
+            "line": "(Glancing nervously at the 4% battery icon on their screen.)",
+            "choices": [
+              {
+                "label": "Flip it over real quick: what brand and wattage does the tag say?",
+                "player_line": "Flip it over real quick before you sprint the aisles: what brand and wattage does the bottom label list?",
+                "customer_reply": "Hang on... it's a DullBook, and the tiny print says 65W USB-C input!",
+                "next": "model",
+                "trust": 1,
+                "minutes": 1
+              },
+              {
+                "label": "Take the laptop left to Computers so they can match the port.",
+                "player_line": "Carry the laptop straight left to Computers on Aisle 3 so an advisor can match the port in person.",
+                "customer_reply": "Okay, praying somebody's actually free over there before roll call.",
+                "route": "Computers",
+                "route_reply": "Heading left to Computers with my DullBook in hand so I grab the right box the first time!"
+              },
+              {
+                "label": "Don't sweat it, pretty much all laptop chargers are universal now.",
+                "player_line": "Don't sweat it, pretty much every laptop brick on the shelf is universal now.",
+                "customer_reply": "Wait, really? My roommate fried a port grabbing a random cheap brick...",
+                "route": "Computers",
+                "route_reply": "I'll run left to Computers, though I really don't want to guess wrong ten minutes before class.",
+                "trust": -2
+              }
+            ]
+          },
+          "model": {
+            "line": "",
+            "choices": [
+              {
+                "label": "Grab a 65W USB-C brick in Computers, not a 30W phone charger.",
+                "player_line": "That's the key: 65-watt USB-C Power Delivery on Aisle 3 in Computers. Don't grab a 30-watt phone cube or it'll still drain on Boom.",
+                "customer_reply": "Oh man, I totally would've grabbed a phone block to save ten bucks. Lifesaver!",
+                "route": "Computers",
+                "route_reply": "Sprinting left to Aisle 3 in Computers for a 65-watt USB-C brick. Wish me luck on attendance!",
+                "trust": 2,
+                "walkie_sender": "COMPUTERS",
+                "walkie_line": "Copy Host, student walked up asking directly for 65W USB-C PD! Handing them the box on Aisle 3 now."
+              },
+              {
+                "label": "Long as the plug fits, any wattage brick will get you by.",
+                "player_line": "Long as the USB-C tip clicks into the side, any wattage on the peg will get you through class.",
+                "customer_reply": "Uh, if the sticker says 65W, won't a tiny charger fall behind?",
+                "route": "Computers",
+                "route_reply": "I'm heading left to Computers, gonna ask somebody on the aisle to double-check the wattage just in case.",
+                "trust": -2
+              }
+            ]
+          }
+        }
+      }
     },
     {
       "id": "curbside_wrong_spot",
@@ -125,6 +416,10 @@
       "correct_department": "Store Pickup",
       "fetch_item": "Curbside Order #4019",
       "fetch_room": "store_pickup",
+      "walkie_query_label": "Ask Floor: Missed Curbside Spot #2",
+      "player_walkie_ask": "Host to Store Pickup, Curbside Spot #2 just walked in hot looking for her air fryer order!",
+      "floor_walkie_reply_sender": "STORE PICKUP",
+      "floor_walkie_reply": "Ugh, handheld didn't even chime for Spot #2! Send her straight right to Store Pickup.",
       "correct_reply": "Right over there? Fine. Somebody better be behind that counter.",
       "wrong_reply": "Excuse me?! I already paid online, why would I walk the aisles?!",
       "radio_correct_sender": "STORE PICKUP",
@@ -136,24 +431,248 @@
       "id": "just_looking_earbuds_browser",
       "name": "Hoodie Browser",
       "sprite": "res://assets/podium/customers/tutorial_browser.png",
+      "portrait": "",
+      "use_procedural_dna": true,
       "floor_sprite": "res://assets/sprites/customer_cap.png",
       "voice": "shopper_mid",
       "type": "no_route_browse",
       "greeting": "Nah man, I'm good. Just looking around.",
       "browse_button_label": "Say: \"No problem, holler if you need anything!\"",
       "radio_after_browse_sender": "MOD",
-      "radio_after_browse": "Host, that guy in the jacket brushed past you saying 'just looking' and walked straight up to an advisor in Computers. Make sure we're qualifying traffic up there."
+      "radio_after_browse": "Host, that guy in the jacket brushed past you saying 'just looking' and walked straight up to an advisor in Computers. Make sure we're qualifying traffic up there.",
+      "dialogue_tree": {
+        "start": "start",
+        "nodes": {
+          "start": {
+            "line": "(Gives a quick polite nod, already drifting toward the main floor.)",
+            "choices": [
+              {
+                "label": "All good, man. Take your time and holler if you need anything.",
+                "player_line": "All good, man. Take your time, I'm right up here if you need a case unlocked.",
+                "customer_reply": "Appreciate you not jumping me with a credit card clipboard. Might peek at the earbuds.",
+                "browse": true,
+                "trust": 2
+              },
+              {
+                "label": "Hold up, what project brings you in? Need a Better Buy Card?",
+                "player_line": "Hold up a sec, what project are we tackling today? Have you heard about 10% back on the Better Buy Card?",
+                "customer_reply": "Bro, I just said I'm only looking. Let a guy walk ten feet past the doors first.",
+                "browse": true,
+                "trust": -1
+              },
+              {
+                "label": "No pressure. Headphones and earbuds are left if you want 'em.",
+                "player_line": "Zero pressure. If you end up checking out earbuds, demo wall's right over on the left in Portable Audio.",
+                "customer_reply": "Oh word, saves me doing a lap around the TVs. Appreciate it.",
+                "route": "Portable Audio",
+                "route_reply": "Gonna stroll left over to Portable Audio and browse the cases at my own pace.",
+                "trust": 1
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": "wrong_store_toaster",
+      "name": "Flustered Commuter",
+      "sprite": "res://assets/podium/customers/tutorial_car_radio.png",
+      "portrait": "",
+      "use_procedural_dna": true,
+      "floor_sprite": "res://assets/sprites/customer_cap.png",
+      "voice": "shopper_mid",
+      "appearance_profile": "everyday_customer",
+      "greeting": "My wife texted me a pickup barcode screenshot for a toaster oven, and halfway here I realized she orders from two different Better Buys. Can you tell if this is the right store?",
+      "correct_department": "Store Pickup",
+      "fetch_item": "Toaster Oven Order Check",
+      "fetch_room": "store_pickup",
+      "walkie_query_label": "Ask Floor: Verify Pickup Store",
+      "player_walkie_ask": "Host to Pickup, commuter has a cropped barcode screenshot for a toaster oven, unsure which store his wife selected.",
+      "floor_walkie_reply_sender": "STORE PICKUP",
+      "floor_walkie_reply": "Happens ten times a shift! Send him right to Store Pickup and we'll scan the barcode or look up her phone number.",
+      "correct_reply": "I'll have Store Pickup scan it before I stand in the wrong line. Thanks!",
+      "wrong_reply": "Wait, I already have a paid pickup barcode, why wouldn't I check at the counter?",
+      "radio_correct_sender": "STORE PICKUP",
+      "radio_correct": "Copy Host, checking his toaster oven barcode at Store Pickup before he waits in line.",
+      "radio_wrong_sender": "MOD",
+      "radio_wrong": "Host, paid online pickup checks belong right at Store Pickup, even when the store location's iffy!",
+      "dialogue_tree": {
+        "start": "start",
+        "nodes": {
+          "start": {
+            "line": "(Squinting at a cropped barcode screenshot with the header cut off.)",
+            "choices": [
+              {
+                "label": "Check the text above it: did she say Oak Ridge or Westside?",
+                "player_line": "Check the text message above the screenshot: did she mention Oak Ridge #0412, or Westside #0189 across town?",
+                "customer_reply": "Hang on, scrolling up... she wrote 'Oak Ridge off the pike.' That's this one, right?",
+                "next": "confirm",
+                "trust": 2,
+                "minutes": 1
+              },
+              {
+                "label": "Head right to Store Pickup. One scan tells you which store fast.",
+                "player_line": "Head right over to Store Pickup. One zap on their scanner tells you if it's staged here or across town.",
+                "customer_reply": "Smart, I'll ask them to scan it before waiting behind a return.",
+                "route": "Store Pickup",
+                "route_reply": "Heading right to Store Pickup with my screen brightness cranked up. Thanks, man!"
+              },
+              {
+                "label": "If you've got a barcode on your phone, it's definitely here.",
+                "player_line": "Long as you've got a Better Buy barcode on your phone, it's sitting right here.",
+                "customer_reply": "Uh, pickup screenshots look identical no matter which town she picked, bud.",
+                "route": "Store Pickup",
+                "route_reply": "Guess I'll walk over to Store Pickup on the right and pray I didn't drive to the wrong zip code.",
+                "trust": -1
+              }
+            ]
+          },
+          "confirm": {
+            "line": "",
+            "choices": [
+              {
+                "label": "Yep, this is Oak Ridge! Pickup on the right can scan and grab it.",
+                "player_line": "Yep, you're in the right building! Walk right over to Store Pickup and I'll radio them to scan your toaster oven tag.",
+                "customer_reply": "Huge relief. Rush-hour traffic across town would've broken me tonight.",
+                "route": "Store Pickup",
+                "route_reply": "Walking right over to Store Pickup now. Appreciate the sanity check!",
+                "trust": 2,
+                "walkie_sender": "STORE PICKUP",
+                "walkie_line": "Copy Host, Oak Ridge toaster oven order coming up. Tell him turn his brightness up so the scanner reads the screenshot!"
+              },
+              {
+                "label": "Can't pull orders from the stand, so have Pickup scan to verify.",
+                "player_line": "Yep, this is Oak Ridge! I don't have an order terminal on this stand, so have Store Pickup on the right scan it to confirm it's staged.",
+                "customer_reply": "Totally fair. At least I know I'm in the right parking lot!",
+                "route": "Store Pickup",
+                "route_reply": "Heading right to Store Pickup to have 'em scan the screenshot. Thanks!",
+                "trust": 1
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": "tv_mount_question",
+      "name": "First-Apartment Couple",
+      "sprite": "res://assets/podium/customers/tutorial_cable_guy.png",
+      "portrait": "",
+      "use_procedural_dna": true,
+      "floor_sprite": "res://assets/sprites/customer_suit.png",
+      "voice": "shopper_mid",
+      "appearance_profile": "everyday_customer",
+      "greeting": "We just got keys to our first apartment and want to hang our TV, except the walls sound super hollow. Can somebody help us pick a mount before we wreck the drywall?",
+      "correct_department": "Home Theater",
+      "fetch_item": "Apartment TV Mount Advice",
+      "fetch_room": "home_theater",
+      "walkie_query_label": "Ask Floor: Apartment TV Mounts",
+      "player_walkie_ask": "Host to Home Theater, new renters up front asking about TV mounts for hollow apartment walls.",
+      "floor_walkie_reply_sender": "HOME THEATER",
+      "floor_walkie_reply": "Send 'em straight back to Home Theater Aisle 8! Tell 'em check their lease before lag-bolting into apartment studs.",
+      "correct_reply": "Home Theater straight back. We'll ask what fits the wall before buying a box!",
+      "wrong_reply": "We really don't want to buy a mount that rips out of our apartment wall...",
+      "radio_correct_sender": "HOME THEATER",
+      "radio_correct": "Got your renters heading to Aisle 8 in Home Theater. We'll check TV weight and wall studs before selling a mount.",
+      "radio_wrong_sender": "MOD",
+      "radio_wrong": "Host, TV wall-mount questions belong straight back in Home Theater!",
+      "dialogue_tree": {
+        "start": "start",
+        "nodes": {
+          "start": {
+            "line": "(Comparing phone photos of a blank apartment living-room wall.)",
+            "choices": [
+              {
+                "label": "Do you know if it's wood studs, metal studs, or brick drywall?",
+                "player_line": "Old installer habit: do you know if there's wood studs or thin metal apartment studs behind it, and does your lease allow drilling?",
+                "customer_reply": "Ooh, good catch. Sounds tinny like metal studs, and the lease says maintenance has to sign off before we drill.",
+                "next": "lease",
+                "trust": 1,
+                "minutes": 1
+              },
+              {
+                "label": "Home Theater in the back can match your TV and compare mounts.",
+                "player_line": "Head straight back to Home Theater on Aisle 8. They can check your TV size and walk you through mount options.",
+                "customer_reply": "Awesome, we snapped a photo of the back label on our phone!",
+                "route": "Home Theater",
+                "route_reply": "We'll walk straight back to Home Theater and compare options before buying anything. Thanks!",
+                "trust": 1
+              },
+              {
+                "label": "Every mount fits every wall. Just grab whichever box is on sale.",
+                "player_line": "Honestly, mounts are pretty much universal. Just grab whichever tilting box is on sale in the back.",
+                "customer_reply": "Uh, tell that to our security deposit if our TV pulls out of apartment drywall.",
+                "route": "Home Theater",
+                "route_reply": "We'll go ask somebody back in Home Theater who won't cost us our deposit.",
+                "trust": -2
+              }
+            ]
+          },
+          "lease": {
+            "line": "",
+            "choices": [
+              {
+                "label": "Wait on maintenance sign-off, or check stands in Home Theater.",
+                "player_line": "Definitely get maintenance approval before drilling metal studs. Head back to Home Theater to price mounts, or check tabletop VESA stands that need zero wall holes.",
+                "customer_reply": "Wait, a center stand with zero wall holes? You just saved our security deposit!",
+                "route": "Home Theater",
+                "route_reply": "Heading straight back to Home Theater to check both mounts and no-drill stands. Thank you so much!",
+                "trust": 2,
+                "walkie_sender": "HOME THEATER",
+                "walkie_line": "Copy Host, renters headed back to Aisle 8! Smart call mentioning tabletop VESA stands for metal-stud apartments."
+              },
+              {
+                "label": "Just sink the biggest bolts in the box and putty when you move.",
+                "player_line": "Eh, just sink the biggest lag bolts in the box and dab spackle over the holes when your lease ends.",
+                "customer_reply": "Lag bolts into hollow metal studs? Yeah, our TV would hit the floor by midnight.",
+                "route": "Home Theater",
+                "route_reply": "We're walking back to Home Theater to get a real opinion before touching a drill.",
+                "trust": -3
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": "virus_popup_scam_senior",
+      "name": "Worried Grandfather",
+      "sprite": "res://assets/podium/customers/tutorial_ink_guy.png",
+      "portrait": "",
+      "use_procedural_dna": true,
+      "floor_sprite": "res://assets/sprites/customer_suit.png",
+      "voice": "shopper_low",
+      "greeting": "My laptop started screaming with a red siren saying 'MACROSOFT SECURITY ALERT DO NOT TURN OFF' and asking for gift cards. I unplugged the wall cord and brought it straight here!",
+      "correct_department": "Tech Bench",
+      "fetch_item": "Browser Scam Cleanup",
+      "fetch_room": "store_pickup",
+      "walkie_query_label": "Ask Floor: Fake Macrosoft Siren Popup",
+      "player_walkie_ask": "Host to Tech Bench, gentleman up front got hit with a fake Macrosoft gift-card siren popup. Can you clear his browser?",
+      "floor_walkie_reply_sender": "TECH BENCH",
+      "floor_walkie_reply": "Good catch keeping him away from the gift-card rack! Send him straight right to Tech Bench, two-minute browser reset.",
+      "correct_reply": "Oh thank heaven I didn't buy the gift cards! Heading right to Tech Bench now.",
+      "wrong_reply": "Please, I don't want to buy a new computer, I just want that siren off my screen!",
+      "radio_correct_sender": "TECH BENCH",
+      "radio_correct": "Good save, Host. Classic browser scareware popup. Send him right to Tech Bench, we'll clear it in two minutes so nobody scams him.",
+      "radio_wrong_sender": "MOD",
+      "radio_wrong": "Host, scam-popup cleanups go straight right to Tech Bench!"
     },
     {
       "id": "cracked_screen_appointment",
       "name": "Shattered Tablet Dad",
       "sprite": "res://assets/podium/customers/tutorial_ink_guy.png",
+      "portrait": "",
+      "use_procedural_dna": true,
       "floor_sprite": "res://assets/sprites/customer_cap.png",
       "voice": "shopper_mid",
       "greeting": "My six-year-old spiked our PearPad onto the kitchen tile. I booked a 7:20 protection-plan claim online. Where do I sign in?",
       "correct_department": "Tech Bench",
       "fetch_item": "PearPad Claim Check-In",
       "fetch_room": "store_pickup",
+      "walkie_query_label": "Ask Floor: PearPad Protection Claim",
+      "player_walkie_ask": "Host to Tech Bench, 7:20 PearPad protection-plan check-in walking in.",
+      "floor_walkie_reply_sender": "TECH BENCH",
+      "floor_walkie_reply": "Send him right past Store Pickup to Tech Bench! Tell him grab chair eleven.",
       "correct_reply": "Right side past checkout, got it. Looks like a full waiting row over there...",
       "wrong_reply": "I'm not buying a new one yet, I have a protection appointment!",
       "radio_correct_sender": "TECH BENCH",
@@ -162,15 +681,44 @@
       "radio_wrong": "Host, protection-plan check-ins have to go right to Tech Bench. Sales can't process broken-screen claims."
     },
     {
+      "id": "wifi_deadzone_mesh",
+      "name": "Two-Story Homeowner",
+      "sprite": "res://assets/podium/customers/tutorial_car_radio.png",
+      "portrait": "",
+      "use_procedural_dna": true,
+      "floor_sprite": "res://assets/sprites/customer_suit.png",
+      "voice": "shopper_low",
+      "greeting": "My router's in the basement and the Wi-Fi dies the second I walk upstairs. Somebody told me I need a 'three-pack of little white Wi-Fi pods'?",
+      "correct_department": "Computers",
+      "fetch_item": "Whole-Home Mesh Wi-Fi 3-Pack",
+      "fetch_room": "computers",
+      "walkie_query_label": "Ask Floor: Mesh Wi-Fi 3-Pack",
+      "player_walkie_ask": "Host to floor, where's the networking cage for three-pack mesh Wi-Fi routers?",
+      "floor_walkie_reply_sender": "COMPUTERS",
+      "floor_walkie_reply": "Computers on the left, Aisle 4 networking cage! Grabbing lockbox keys now.",
+      "correct_reply": "Computers, networking aisle. Appreciate it, man.",
+      "wrong_reply": "Wait, routers aren't over in Computers? Okay...",
+      "radio_correct_sender": "COMPUTERS",
+      "radio_correct": "Copy, mesh Wi-Fi guy's headed our way. Aisle 4 networking cage is locked, I'll grab keys in a sec.",
+      "radio_wrong_sender": "HOME THEATER",
+      "radio_wrong": "Host, guy's back in Home Theater asking for Wi-Fi routers. Networking is over in Computers!"
+    },
+    {
       "id": "streaming_stick_senior",
       "name": "Retired Couple",
       "sprite": "res://assets/podium/customers/tutorial_hard_drive.png",
+      "portrait": "",
+      "use_procedural_dna": true,
       "floor_sprite": "res://assets/sprites/customer_pink.png",
       "voice": "shopper_high",
       "greeting": "Excuse me! Our cable bill hit two hundred dollars, so our daughter told us to buy a 'streaming fire dongle' that plugs into the back of the television?",
       "correct_department": "Home Theater",
       "fetch_item": "4K Streaming Stick",
       "fetch_room": "home_theater",
+      "walkie_query_label": "Ask Floor: 4K TV Streaming Sticks",
+      "player_walkie_ask": "Host to Home Theater, couple looking for plug-in HDMI streaming sticks to ditch cable.",
+      "floor_walkie_reply_sender": "HOME THEATER",
+      "floor_walkie_reply": "Stacked high on the Home Theater front endcap straight back! Send 'em over.",
       "correct_reply": "Home Theater straight back. Thank you, young man!",
       "wrong_reply": "Oh dear, alright, we'll go ask over there.",
       "radio_correct_sender": "HOME THEATER",
@@ -182,12 +730,18 @@
       "id": "car_amp_wiring_kit",
       "name": "Subwoofer Kid",
       "sprite": "res://assets/podium/customers/tutorial_cable_guy.png",
+      "portrait": "",
+      "use_procedural_dna": true,
       "floor_sprite": "res://assets/sprites/customer_cap.png",
       "voice": "shopper_mid",
       "greeting": "Yo, do you guys carry 4-gauge amp wiring kits with the inline fuse block? Putting two twelves in my trunk tonight.",
       "correct_department": "Portable Audio",
       "fetch_item": "4-Gauge Amp Wiring Kit",
       "fetch_room": "portable_audio",
+      "walkie_query_label": "Ask Floor: 4-Gauge Car Amp Wiring",
+      "player_walkie_ask": "Host to Audio, do we still stock 4-gauge car amp wiring kits with fuse blocks?",
+      "floor_walkie_reply_sender": "PORTABLE AUDIO",
+      "floor_walkie_reply": "Bottom shelf on Aisle 11 in Portable Audio, right underneath the Trailblazer car decks!",
       "correct_reply": "Left side back wall in Portable Audio. Sick, appreciate you.",
       "wrong_reply": "Wait, car audio's over there? Alright.",
       "radio_correct_sender": "PORTABLE AUDIO",
@@ -196,15 +750,44 @@
       "radio_wrong": "Host, kid with subwoofers just asked Tech Bench for trunk wiring. Car audio parts live left in Portable Audio!"
     },
     {
+      "id": "universal_remote_dog",
+      "name": "Golden-Retriever Owner",
+      "sprite": "res://assets/podium/customers/tutorial_hard_drive.png",
+      "portrait": "",
+      "use_procedural_dna": true,
+      "floor_sprite": "res://assets/sprites/customer_pink.png",
+      "voice": "shopper_high",
+      "greeting": "Hi! Our golden retriever ate the remote for our Sunsung TV, tooth marks right through the power button. Do you sell universal remotes that already work out of the box?",
+      "correct_department": "Home Theater",
+      "fetch_item": "Sunsung Replacement Remote",
+      "fetch_room": "home_theater",
+      "walkie_query_label": "Ask Floor: Sunsung Replacement Remote",
+      "player_walkie_ask": "Host to Home Theater, guest needs a pre-programmed replacement Sunsung TV remote.",
+      "floor_walkie_reply_sender": "HOME THEATER",
+      "floor_walkie_reply": "Aisle 7 accessories pegs back in Home Theater! Tell her to hide this one from the dog.",
+      "correct_reply": "Home Theater accessories aisle. Thank you so much!",
+      "wrong_reply": "Oh, I figured TV remotes were back with the TVs...",
+      "radio_correct_sender": "HOME THEATER",
+      "radio_correct": "Replacement Sunsung remotes are Aisle 7 in Home Theater. Tell her to hide this one from the dog!",
+      "radio_wrong_sender": "STORE PICKUP",
+      "radio_wrong": "Host, replacement TV remotes are on the pegs back in Home Theater!"
+    },
+    {
       "id": "wireless_printer_usb_myth",
       "name": "Home Office Mom",
-      "sprite": "res://assets/podium/customers/panicked_aunt.png",
+      "sprite": "res://assets/podium/customers/tutorial_hard_drive.png",
+      "portrait": "",
+      "use_procedural_dna": true,
       "floor_sprite": "res://assets/sprites/customer_pink.png",
       "voice": "shopper_high",
       "greeting": "Hi! My H-Pee Wi-Fi printer refuses to stay on the Wi-Fi, so I give up. I just want the old-fashioned square-end printer cord to plug it straight into my laptop.",
       "correct_department": "Computers",
       "fetch_item": "USB-A to USB-B Printer Cable",
       "fetch_room": "computers",
+      "walkie_query_label": "Ask Floor: USB-B Printer Cord",
+      "player_walkie_ask": "Host to Computers, where do we hang the old square-tip USB-B printer cables?",
+      "floor_walkie_reply_sender": "COMPUTERS",
+      "floor_walkie_reply": "Aisle 5 right next to the H-Pee ink wall in Computers!",
       "correct_reply": "Aisle 5 in Computers. Honestly a six-foot cord beats fighting that app any day. Thanks!",
       "wrong_reply": "Hmm, I thought printers were with the computers...",
       "radio_correct_sender": "COMPUTERS",
@@ -215,13 +798,19 @@
     {
       "id": "data_recovery_click_drive",
       "name": "Wedding Photographer",
-      "sprite": "res://assets/podium/customers/business_traveler.png",
+      "sprite": "res://assets/podium/customers/tutorial_car_radio.png",
+      "portrait": "",
+      "use_procedural_dna": true,
       "floor_sprite": "res://assets/sprites/customer_suit.png",
       "voice": "shopper_low",
       "greeting": "Please tell me your repair techs are still clocked in. My backup drive is making a 'click-click-whir' sound and it has Saturday's wedding shoot on it.",
       "correct_department": "Tech Bench",
       "fetch_item": "Emergency Drive Diagnostics",
       "fetch_room": "store_pickup",
+      "walkie_query_label": "Ask Floor: Clicking Hard Drive Recovery",
+      "player_walkie_ask": "Host to Tech Bench, wedding photographer up front with a clicking backup platter drive. Can you check it in?",
+      "floor_walkie_reply_sender": "TECH BENCH",
+      "floor_walkie_reply": "Tell him don't plug it in again! Send him straight right to Tech Bench, we'll squeeze him in.",
       "correct_reply": "Tech Bench on the right. Praying they can pull the RAW files. Thanks.",
       "wrong_reply": "No, I don't need a new drive yet, I need data recovery!",
       "radio_correct_sender": "TECH BENCH",
@@ -232,13 +821,19 @@
     {
       "id": "noise_canceling_flight",
       "name": "Red-Eye Flyer",
-      "sprite": "res://assets/podium/customers/impatient_shopper.png",
+      "sprite": "res://assets/podium/customers/tutorial_browser.png",
+      "portrait": "",
+      "use_procedural_dna": true,
       "floor_sprite": "res://assets/sprites/customer_pink.png",
       "voice": "shopper_high",
       "greeting": "I fly to Seattle at six AM tomorrow and I need over-ear noise-canceling headphones that completely erase crying babies.",
       "correct_department": "Portable Audio",
       "fetch_item": "QuietWave ANC Headphones",
       "fetch_room": "portable_audio",
+      "walkie_query_label": "Ask Floor: Over-Ear ANC Headphones",
+      "player_walkie_ask": "Host to Audio, traveler looking for over-ear noise-canceling headphones. Someone got keys for Aisle 9?",
+      "floor_walkie_reply_sender": "PORTABLE AUDIO",
+      "floor_walkie_reply": "Aisle 9 demo wall in Portable Audio! Walking over with the spider-wrap magnet now.",
       "correct_reply": "Left to Portable Audio. Lifesaver, thank you!",
       "wrong_reply": "Over there for headphones? Okay...",
       "radio_correct_sender": "PORTABLE AUDIO",
@@ -249,13 +844,19 @@
     {
       "id": "seventy_five_inch_measure",
       "name": "Tape-Measure Couple",
-      "sprite": "res://assets/podium/customers/confused_husband.png",
+      "sprite": "res://assets/podium/customers/tutorial_cable_guy.png",
+      "portrait": "",
+      "use_procedural_dna": true,
       "floor_sprite": "res://assets/sprites/customer_cap.png",
       "voice": "shopper_mid",
       "greeting": "Hey boss, we brought a tape measure to see if a 75-inch Sunsung Q-LED actually fits above our fireplace mantel without looking crazy.",
       "correct_department": "Home Theater",
       "fetch_item": "75-inch Sunsung Spec Sheet",
       "fetch_room": "home_theater",
+      "walkie_query_label": "Ask Floor: 75-Inch Sunsung Display",
+      "player_walkie_ask": "Host to Home Theater, couple with a tape measure wants to measure the 75-inch Sunsung wall.",
+      "floor_walkie_reply_sender": "HOME THEATER",
+      "floor_walkie_reply": "Back wall in Home Theater! Send 'em straight back, Better Buy Card clipboard is ready.",
       "correct_reply": "Back wall in Home Theater. Time to settle a bet. Appreciate it!",
       "wrong_reply": "Wait, aren't the big TVs on the back wall?",
       "radio_correct_sender": "HOME THEATER",
@@ -267,6 +868,8 @@
       "id": "just_looking_kill_time",
       "name": "Oil-Change Neighbor",
       "sprite": "res://assets/podium/customers/tutorial_car_radio.png",
+      "portrait": "",
+      "use_procedural_dna": true,
       "floor_sprite": "res://assets/sprites/customer_suit.png",
       "voice": "shopper_low",
       "type": "no_route_browse",
@@ -276,13 +879,19 @@
     {
       "id": "ship_to_store_tv_pickup",
       "name": "Pickup Truck Buyer",
-      "sprite": "res://assets/podium/customers/basement_dad.png",
+      "sprite": "res://assets/podium/customers/tutorial_ink_guy.png",
+      "portrait": "",
+      "use_procedural_dna": true,
       "floor_sprite": "res://assets/sprites/customer_cap.png",
       "voice": "shopper_low",
       "greeting": "Got the barcode on my phone for a 65-inch ship-to-store order, backed my pickup near the doors. Do I check in at the counter first?",
       "correct_department": "Store Pickup",
       "fetch_item": "65-inch Ship-to-Store Order",
       "fetch_room": "store_pickup",
+      "walkie_query_label": "Ask Floor: 65-Inch TV Load-Out",
+      "player_walkie_ask": "Host to Pickup, guest backed up his truck for a paid 65-inch ship-to-store TV. Scan at counter first?",
+      "floor_walkie_reply_sender": "STORE PICKUP",
+      "floor_walkie_reply": "Yep! Have him scan his barcode right at Store Pickup first and Warehouse will wheel it out on a flatbed.",
       "correct_reply": "Store Pickup on the right first, then warehouse load-out. Got it, thanks!",
       "wrong_reply": "Wait, I already bought it online last week. I just need my order scanned!",
       "radio_correct_sender": "STORE PICKUP",
@@ -294,12 +903,18 @@
       "id": "gaming_ram_upgrade",
       "name": "PC Builder Teen",
       "sprite": "res://assets/podium/customers/tutorial_cable_guy.png",
+      "portrait": "",
+      "use_procedural_dna": true,
       "floor_sprite": "res://assets/sprites/customer_cap.png",
       "voice": "shopper_mid",
       "greeting": "Hey, where do you keep desktop DDR5 RAM sticks and thermal paste? Locked case back by PC components?",
       "correct_department": "Computers",
       "fetch_item": "32GB DDR5 RAM Kit",
       "fetch_room": "computers",
+      "walkie_query_label": "Ask Floor: DDR5 RAM & Thermal Paste",
+      "player_walkie_ask": "Host to Computers, builder looking for DDR5 desktop RAM and thermal paste. Aisle 2 cage?",
+      "floor_walkie_reply_sender": "COMPUTERS",
+      "floor_walkie_reply": "Aisle 2 PC components cage in Computers! Walking over with the lockbox keys.",
       "correct_reply": "Computers, PC components case. Bet, thanks!",
       "wrong_reply": "Uh, pretty sure thermal paste isn't over there, man...",
       "radio_correct_sender": "COMPUTERS",
@@ -308,32 +923,21 @@
       "radio_wrong": "Host, DDR5 RAM is over in Computers Aisle 2. Sending the kid left!"
     },
     {
-      "id": "virus_popup_scam_senior",
-      "name": "Worried Grandfather",
-      "sprite": "res://assets/podium/customers/tutorial_ink_guy.png",
-      "floor_sprite": "res://assets/sprites/customer_suit.png",
-      "voice": "shopper_low",
-      "greeting": "My laptop started screaming with a red siren saying 'MACROSOFT SECURITY ALERT DO NOT TURN OFF' and asking for gift cards. I unplugged the wall cord and brought it straight here!",
-      "correct_department": "Tech Bench",
-      "fetch_item": "Browser Scam Cleanup",
-      "fetch_room": "store_pickup",
-      "correct_reply": "Oh thank heaven I didn't buy the gift cards! Heading right to Tech Bench now.",
-      "wrong_reply": "Please, I don't want to buy a new computer, I just want that siren off my screen!",
-      "radio_correct_sender": "TECH BENCH",
-      "radio_correct": "Good save, Host. Classic browser scareware popup. Send him right to Tech Bench, we'll clear it in two minutes so nobody scams him.",
-      "radio_wrong_sender": "MOD",
-      "radio_wrong": "Host, scam-popup cleanups go straight right to Tech Bench!"
-    },
-    {
       "id": "bluetooth_jobsite_speaker",
       "name": "Drywall Contractor",
-      "sprite": "res://assets/podium/customers/confused_husband.png",
+      "sprite": "res://assets/podium/customers/tutorial_car_radio.png",
+      "portrait": "",
+      "use_procedural_dna": true,
       "floor_sprite": "res://assets/sprites/customer_cap.png",
       "voice": "shopper_low",
       "greeting": "Need a waterproof Bluetooth speaker loud enough to hear over a tile saw that won't die if it gets drywall dust on it.",
       "correct_department": "Portable Audio",
       "fetch_item": "RuggedBoom Waterproof Speaker",
       "fetch_room": "portable_audio",
+      "walkie_query_label": "Ask Floor: Jobsite Bluetooth Speakers",
+      "player_walkie_ask": "Host to Audio, contractor looking for a dustproof jobsite Bluetooth speaker.",
+      "floor_walkie_reply_sender": "PORTABLE AUDIO",
+      "floor_walkie_reply": "RuggedBoom speakers are on Aisle 10 left side in Portable Audio!",
       "correct_reply": "Portable Audio on the left. Awesome, appreciate it.",
       "wrong_reply": "Over there for portable speakers? Alright...",
       "radio_correct_sender": "PORTABLE AUDIO",
@@ -342,33 +946,22 @@
       "radio_wrong": "Host, portable waterproof speakers are Aisle 10 in Portable Audio, not wired home receivers!"
     },
     {
-      "id": "universal_remote_dog",
-      "name": "Golden-Retriever Owner",
-      "sprite": "res://assets/podium/customers/tutorial_hard_drive.png",
-      "floor_sprite": "res://assets/sprites/customer_pink.png",
-      "voice": "shopper_high",
-      "greeting": "Hi! Our golden retriever ate the remote for our Sunsung TV, tooth marks right through the power button. Do you sell universal remotes that already work out of the box?",
-      "correct_department": "Home Theater",
-      "fetch_item": "Sunsung Replacement Remote",
-      "fetch_room": "home_theater",
-      "correct_reply": "Home Theater accessories aisle. Thank you so much!",
-      "wrong_reply": "Oh, I figured TV remotes were back with the TVs...",
-      "radio_correct_sender": "HOME THEATER",
-      "radio_correct": "Replacement Sunsung remotes are Aisle 7 in Home Theater. Tell her to hide this one from the dog!",
-      "radio_wrong_sender": "STORE PICKUP",
-      "radio_wrong": "Host, replacement TV remotes are on the pegs back in Home Theater!"
-    },
-    {
       "id": "wrong_store_pickup_location",
-      "name": "Flustered Commuter",
-      "sprite": "res://assets/podium/customers/frustrated_pickup_regular.png",
+      "name": "Lunch-Run Husband",
+      "sprite": "res://assets/podium/customers/tutorial_ink_guy.png",
+      "portrait": "",
+      "use_procedural_dna": true,
       "floor_sprite": "res://assets/sprites/customer_suit.png",
       "voice": "shopper_mid",
-      "greeting": "Hey, my wife forwarded me the pickup barcode for a toaster oven. Pretty sure she picked Oak Ridge Pike, can someone at the counter look up her phone number?",
+      "greeting": "Hey, my wife placed an online order for a Cousin label maker under her phone number. Can somebody at the desk look it up without the email?",
       "correct_department": "Store Pickup",
       "fetch_item": "Order Lookup by Phone",
       "fetch_room": "store_pickup",
-      "correct_reply": "Right over to Store Pickup. Fingers crossed she didn't order it across town. Thanks!",
+      "walkie_query_label": "Ask Floor: Pickup Lookup by Phone",
+      "player_walkie_ask": "Host to Pickup, guest needs an online order looked up by his wife's phone number.",
+      "floor_walkie_reply_sender": "STORE PICKUP",
+      "floor_walkie_reply": "Send him right over to Store Pickup! Long as his name's on the pickup person list, we can pull it by phone.",
+      "correct_reply": "Right over to Store Pickup. Fingers crossed she put my name on the pickup list. Thanks!",
       "wrong_reply": "Wait, shouldn't I check the order at the pickup desk first?",
       "radio_correct_sender": "STORE PICKUP",
       "radio_correct": "Ten bucks says his wife accidentally set pickup to Store #0189 across town, happens ten times a day. Send him over!",
@@ -377,14 +970,20 @@
     },
     {
       "id": "chromebook_college_charger",
-      "name": "Night-Class Student",
+      "name": "Late-Paper Student",
       "sprite": "res://assets/podium/customers/tutorial_browser.png",
+      "portrait": "",
+      "use_procedural_dna": true,
       "floor_sprite": "res://assets/sprites/customer_pink.png",
       "voice": "shopper_high",
-      "greeting": "Left my laptop power brick in the library and my battery's at four percent with a paper due at midnight! Where are universal 65-watt laptop chargers?",
+      "greeting": "My cat chewed clean through my H-Pee laptop power cord and I've got a paper due at midnight! Where do you keep spare barrel-tip chargers?",
       "correct_department": "Computers",
       "fetch_item": "65W Universal Laptop Charger",
       "fetch_room": "computers",
+      "walkie_query_label": "Ask Floor: Universal Barrel Chargers",
+      "player_walkie_ask": "Host to Computers, student needs a multi-tip 65W universal charger for an H-Pee laptop.",
+      "floor_walkie_reply_sender": "COMPUTERS",
+      "floor_walkie_reply": "Universal 65W multi-tip bricks are Aisle 3 bottom peg in Computers!",
       "correct_reply": "Aisle 3 in Computers. Running, thank you!!",
       "wrong_reply": "Wait, laptop chargers aren't in Computers?!",
       "radio_correct_sender": "COMPUTERS",
@@ -394,14 +993,20 @@
     },
     {
       "id": "aux_cassette_adapter",
-      "name": "2004 Civic Driver",
+      "name": "2004 Sedan Driver",
       "sprite": "res://assets/podium/customers/tutorial_ink_guy.png",
+      "portrait": "",
+      "use_procedural_dna": true,
       "floor_sprite": "res://assets/sprites/customer_cap.png",
       "voice": "shopper_mid",
       "greeting": "Weird question, man: do you still carry those Bluetooth FM transmitters that plug into a car cigarette lighter? Driving an '04 sedan with zero aux jack.",
       "correct_department": "Portable Audio",
       "fetch_item": "Bluetooth FM Car Transmitter",
       "fetch_room": "portable_audio",
+      "walkie_query_label": "Ask Floor: Car Bluetooth FM Transmitter",
+      "player_walkie_ask": "Host to Audio, do we still carry 12-volt cigarette-lighter Bluetooth FM transmitters?",
+      "floor_walkie_reply_sender": "PORTABLE AUDIO",
+      "floor_walkie_reply": "Still hanging on Aisle 11 in Portable Audio right beside the dash mounts!",
       "correct_reply": "Left side in Portable Audio, Aisle 11. Heck yeah, thanks!",
       "wrong_reply": "Huh, alright, I'll check over there.",
       "radio_correct_sender": "PORTABLE AUDIO",

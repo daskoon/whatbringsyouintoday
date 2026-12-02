@@ -75,9 +75,14 @@ var player_aging_stage: int = 0
 var trainwreck_strikes: int = 0
 var trainwreck_history: Array[Dictionary] = []
 
+const CustomerDNAScript: Script = preload("res://scripts/customer_dna.gd")
+
 # Podium / Customer state
 var customer_index: int = 0
+var appearance_roll_counter: int = 0
 var active_customer: Dictionary = {}
+var customer_relationships: Dictionary = {}
+var served_customer_returns: Dictionary = {}
 var ungreeted_walk_ins: int = 0
 var routed_correct: int = 0
 var routed_wrong: int = 0
@@ -142,15 +147,15 @@ func get_day_calendar_label(day_num: int) -> String:
 func get_day_baseline_vestibule_carts(day_num: int) -> int:
 	match day_num:
 		1:
-			return 15 # Night 1: 10 carts out
+			return 19 # Night 1: 6 carts out
 		2:
-			return 10 # Night 2: 15 carts out
+			return 15 # Night 2: 10 carts out
 		_:
-			return 5  # Night 3: 20 carts out
+			return 10 # Night 3: 15 carts out
 
 
 func get_day_floor_min_carts(day_num: int) -> int:
-	return get_day_baseline_vestibule_carts(day_num) + _alibi_carts_banked_today
+	return mini(TOTAL_STORE_CARTS - 1, get_day_baseline_vestibule_carts(day_num) + _alibi_carts_banked_today)
 
 
 func get_cart_type_label(cart_type: String) -> String:
@@ -543,9 +548,12 @@ func start_new_game_prologue() -> void:
 	player_aging_stage = 0
 	trainwreck_strikes = 0
 	trainwreck_history.clear()
+	customer_relationships.clear()
+	served_customer_returns.clear()
 	triggered_ambushes.clear()
 	walkie_log.clear()
 	customer_index = 0
+	appearance_roll_counter = 1
 	play_cutscene_id("scene_0_1_strike_three")
 
 
@@ -676,7 +684,7 @@ func start_day1_solo_close() -> void:
 	Sfx.start_shift_audio("light")
 	add_walkie(
 		"MOD",
-		"8:00 PM: Dale's twelve-to-eight shift is wrapped. Hold the podium till 8:45, Host, then I'll cover the stand while you bring in the 10 carts outside.",
+		"8:00 PM: Dale's twelve-to-eight shift is wrapped. Hold the podium till 8:45, Host, then I'll cover the stand while you bring in the 6 carts outside.",
 		"normal"
 	)
 	mode_changed.emit("PODIUM")
@@ -938,33 +946,107 @@ func get_pickup_task_data() -> Dictionary:
 	return {}
 
 
+func _attach_customer_dna_if_needed(cust: Dictionary) -> void:
+	if not bool(cust.get("use_procedural_dna", false)):
+		return
+	var cid: String = str(cust.get("id", ""))
+	if not cid.is_empty() and customer_relationships.has(cid):
+		var rel: Variant = customer_relationships[cid]
+		if rel is Dictionary and (rel as Dictionary).get("dna") is Dictionary:
+			var cached_dna: Dictionary = ((rel as Dictionary).get("dna") as Dictionary).duplicate(true)
+			if not cached_dna.is_empty():
+				cust["dna"] = cached_dna
+				if cached_dna.has("floor_sprite"):
+					cust["floor_sprite"] = str(cached_dna.get("floor_sprite"))
+				return
+	appearance_roll_counter += 1
+	var rolled_dna: Dictionary = CustomerDNAScript.call("roll_dna", appearance_roll_counter + current_day * 97) as Dictionary
+	cust["dna"] = rolled_dna
+	if rolled_dna.has("floor_sprite"):
+		cust["floor_sprite"] = str(rolled_dna.get("floor_sprite"))
+
+
 func get_next_customer() -> Dictionary:
 	if customers_pool.is_empty():
 		return {}
+	if current_day >= 2 and phase_target_customers > 0 and phase_routed_count >= maxi(2, phase_target_customers - 2):
+		for customer_value in customers_pool:
+			if not (customer_value is Dictionary):
+				continue
+			var returning_customer: Dictionary = customer_value as Dictionary
+			var returning_id: String = str(returning_customer.get("id", ""))
+			if int(returning_customer.get("return_visit_day", -1)) != current_day:
+				continue
+			if served_customer_returns.has(returning_id) or not customer_relationships.has(returning_id):
+				continue
+			var return_copy: Dictionary = returning_customer.duplicate(true)
+			return_copy["is_return_visit"] = true
+			_attach_customer_dna_if_needed(return_copy)
+			served_customer_returns[returning_id] = true
+			active_customer = return_copy
+			_update_crowd_audio()
+			state_updated.emit()
+			return return_copy
+
 	var cust: Dictionary = (customers_pool[customer_index % customers_pool.size()] as Dictionary).duplicate(true)
 	customer_index += 1
+	_attach_customer_dna_if_needed(cust)
 	active_customer = cust
 	_update_crowd_audio()
 	state_updated.emit()
 	return cust
 
 
-func record_route_result(is_correct: bool, customer: Dictionary) -> void:
+func get_customer_relationship(customer_id: String) -> Dictionary:
+	var relationship: Variant = customer_relationships.get(customer_id, {})
+	return (relationship as Dictionary).duplicate(true) if relationship is Dictionary else {}
+
+
+func record_customer_relationship(customer: Dictionary, trust_delta: int, memory_note: String = "") -> void:
+	var customer_id: String = str(customer.get("id", ""))
+	if customer_id.is_empty():
+		return
+	var relationship: Dictionary = get_customer_relationship(customer_id)
+	relationship["trust"] = clampi(int(relationship.get("trust", 0)) + trust_delta, -6, 6)
+	relationship["interactions"] = int(relationship.get("interactions", 0)) + 1
+	if customer.get("dna") is Dictionary and not (customer.get("dna") as Dictionary).is_empty():
+		relationship["dna"] = (customer.get("dna") as Dictionary).duplicate(true)
+	if not memory_note.is_empty():
+		var memories: Array = relationship.get("memories", []) if relationship.get("memories", []) is Array else []
+		memories.append(memory_note)
+		while memories.size() > 3:
+			memories.pop_front()
+		relationship["memories"] = memories
+	customer_relationships[customer_id] = relationship
+
+
+func add_host_interaction_time(minutes: int) -> void:
+	var added_minutes: int = maxi(0, minutes)
+	if added_minutes == 0 or mode == "CART_LOT":
+		return
+	shift_minutes += added_minutes
+	state_updated.emit()
+	if shift_minutes >= 1245 and not _closing_triggered_today:
+		_closing_triggered_today = true
+		call_deferred("start_cart_lot_night", -1)
+
+
+func record_route_result(is_correct: bool, customer: Dictionary, radio_override: Dictionary = {}) -> void:
 	phase_routed_count += 1
 	clear_podium_walkie_query()
 	if is_correct:
 		routed_correct += 1
 		csat_score = mini(100, csat_score + 2)
 		Sfx.play_confirm()
-		var ok_sender: String = str(customer.get("radio_correct_sender", str(customer.get("correct_department", "FLOOR")).to_upper()))
-		var ok_line: String = str(customer.get("radio_correct", "Copy, Host. Heading over right after I pitch this Better Buy Card."))
+		var ok_sender: String = str(radio_override.get("sender", customer.get("radio_correct_sender", str(customer.get("correct_department", "FLOOR")).to_upper())))
+		var ok_line: String = str(radio_override.get("line", customer.get("radio_correct", "Copy, Host. Heading over right after I pitch this Better Buy Card.")))
 		add_walkie(ok_sender, ok_line, "normal")
 	else:
 		routed_wrong += 1
 		csat_score = maxi(0, csat_score - 7)
 		Sfx.play_wrong()
-		var err_sender: String = str(customer.get("radio_wrong_sender", "MOD"))
-		var err_line: String = str(customer.get("radio_wrong", "Wrong department, Host. Sending this shopper back toward the front podium."))
+		var err_sender: String = str(radio_override.get("sender", customer.get("radio_wrong_sender", "MOD")))
+		var err_line: String = str(radio_override.get("line", customer.get("radio_wrong", "Wrong department, Host. Sending this shopper back toward the front podium.")))
 		add_walkie(err_sender, err_line, "warn")
 
 	active_customer = {}
@@ -1116,7 +1198,7 @@ func set_mode(new_mode: String, start_room: String = "store_pickup") -> void:
 		var cart_label: String = get_cart_type_label(pushing_day_cart_type)
 		pushing_day_cart = false
 		pushing_day_cart_type = ""
-		carts_in_vestibule = mini(TOTAL_STORE_CARTS, carts_in_vestibule + 1)
+		carts_in_vestibule = mini(TOTAL_STORE_CARTS - 1, carts_in_vestibule + 1)
 		_alibi_carts_banked_today += 1
 		Sfx.play_cart_nest_clunk()
 		if was_gone >= 12.0:
