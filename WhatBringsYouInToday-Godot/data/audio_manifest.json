@@ -1,11 +1,11 @@
 {
   "version": 1,
   "gm_muzak_config": {
-    "start_on_probability": 0.55,
-    "gm_remember_check_min_sec": 35.0,
-    "gm_remember_check_max_sec": 75.0,
-    "gm_remember_probability": 0.45,
-    "gm_accidentally_kill_probability": 0.12
+    "start_on_probability": 1.0,
+    "gm_remember_check_min_sec": 45.0,
+    "gm_remember_check_max_sec": 90.0,
+    "gm_remember_probability": 1.0,
+    "gm_accidentally_kill_probability": 0.0
   },
   "ambient_chaos_config": {
     "min_interval_sec": 8.0,
@@ -20,9 +20,17 @@
   },
   "muzak": [
     {
+      "id": "muzak_sunday_special",
+      "path": "res://assets/audio/muzak/muzak_sunday_special.wav",
+      "volume_db": -8.0,
+      "loop": true,
+      "creator": "Antigravity (AI-synthesized stereo 16-bit retail bossa via Python/NumPy)",
+      "license": "Original / Project Asset (CC0)"
+    },
+    {
       "id": "muzak_bossa_aisle",
       "path": "res://assets/audio/muzak/muzak_bossa_aisle.ogg",
-      "volume_db": -16.0,
+      "volume_db": -7.5,
       "loop": true,
       "creator": "Antigravity (AI-synthesized via Python/NumPy/SciPy)",
       "license": "Original / Project Asset (CC0)"
@@ -30,25 +38,32 @@
     {
       "id": "muzak_smooth_electronics",
       "path": "res://assets/audio/muzak/muzak_smooth_electronics.ogg",
-      "volume_db": -16.0,
+      "volume_db": -7.5,
       "loop": true,
       "creator": "Antigravity (AI-synthesized via Python/NumPy/SciPy)",
       "license": "Original / Project Asset (CC0)"
     }
   ],
   "cutscene_bgm": {
+    "bgm_title_theme": {
+      "path": "res://assets/audio/cutscenes/bgm_title_theme.wav",
+      "volume_db": -7.5,
+      "loop": true,
+      "creator": "Antigravity (AI-synthesized stereo 16-bit retail pop via Python/NumPy)",
+      "license": "Original / Project Asset (CC0)"
+    },
     "bgm_prologue_fallout": {
       "path": "res://assets/audio/cutscenes/bgm_prologue_fallout.wav",
-      "volume_db": -15.5,
+      "volume_db": -8.0,
       "loop": true,
-      "creator": "Antigravity (AI-synthesized via Python/NumPy/SciPy)",
+      "creator": "Antigravity (AI-synthesized stereo 16-bit Rhodes via Python/NumPy)",
       "license": "Original / Project Asset (CC0)"
     },
     "bgm_interview_office": {
       "path": "res://assets/audio/cutscenes/bgm_interview_office.wav",
-      "volume_db": -16.5,
+      "volume_db": -8.0,
       "loop": true,
-      "creator": "Antigravity (AI-synthesized via Python/NumPy/SciPy)",
+      "creator": "Antigravity (AI-synthesized stereo 16-bit lounge via Python/NumPy)",
       "license": "Original / Project Asset (CC0)"
     }
   },
@@ -83,9 +98,23 @@
     },
     "night_lot_wind": {
       "path": "res://assets/audio/ambience/night_lot_wind.wav",
-      "volume_db": -18.0,
+      "volume_db": -18.5,
       "loop": true,
       "creator": "Antigravity (AI-synthesized via Python/NumPy/SciPy)",
+      "license": "Original / Project Asset (CC0)"
+    },
+    "bgm_night_lot": {
+      "path": "res://assets/audio/ambience/bgm_night_lot.wav",
+      "volume_db": -9.0,
+      "loop": true,
+      "creator": "Antigravity (AI-synthesized stereo nocturnal pulse via Python/NumPy)",
+      "license": "Original / Project Asset (CC0)"
+    },
+    "bgm_title_theme": {
+      "path": "res://assets/audio/cutscenes/bgm_title_theme.wav",
+      "volume_db": -7.5,
+      "loop": true,
+      "creator": "Antigravity (AI-synthesized stereo 16-bit retail pop via Python/NumPy)",
       "license": "Original / Project Asset (CC0)"
     },
     "amb_roadside_traffic": {
@@ -104,14 +133,14 @@
     },
     "bgm_prologue_fallout": {
       "path": "res://assets/audio/cutscenes/bgm_prologue_fallout.wav",
-      "volume_db": -15.5,
+      "volume_db": -8.0,
       "loop": true,
       "creator": "Antigravity (AI-synthesized via Python/NumPy/SciPy)",
       "license": "Original / Project Asset (CC0)"
     },
     "bgm_interview_office": {
       "path": "res://assets/audio/cutscenes/bgm_interview_office.wav",
-      "volume_db": -16.5,
+      "volume_db": -8.0,
       "loop": true,
       "creator": "Antigravity (AI-synthesized via Python/NumPy/SciPy)",
       "license": "Original / Project Asset (CC0)"

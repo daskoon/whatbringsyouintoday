@@ -1,5 +1,5 @@
 {
-  "version": 3,
+  "version": 4,
   "arc": "introduction",
   "script_reference": "res://story/INTRODUCTION.md",
   "scenes": [
@@ -27,6 +27,7 @@
         "police_flash_blue": "res://assets/cutscenes/prologue/van_police_flash_blue.png"
       },
       "audio": {
+        "bgm": "bgm_prologue_fallout",
         "ambience": [
           "amb_roadside_traffic",
           "amb_engine_hiss"
@@ -167,7 +168,6 @@
           "inner_thought": true,
           "sfx": "sfx_phone_hangup",
           "phone_badge": "",
-          "bgm_start": "bgm_prologue_fallout",
           "text": "Thirty days without a paycheck.\nStill... I'm not hurt. The other driver's not hurt. And I technically still have a foot in the door.\nCount your blessings. Start applying tonight."
         }
       ],
@@ -400,7 +400,7 @@
           "side": "right",
           "voice": "gm",
           "sfx": "ui_confirm",
-          "text": "\"Dale's been our Host forever, best guy in the district to shadow. Clock in at ten tomorrow. Welcome indoors.\""
+          "text": "\"Dale's been our Host forever, best guy in the district to shadow. Clock in at twelve-thirty tomorrow. Dale works opening ten-to-six-thirty, so you'll overlap through the afternoon rush and learn closing up front with our night manager. Welcome indoors.\""
         }
       ],
       "next_scene": "scene_1_1_day1_shadow_dale"
@@ -423,6 +423,7 @@
           "portrait": "res://assets/portraits/player_awkward.png",
           "side": "left",
           "inner_thought": true,
+          "set_clock_minutes": 750,
           "text": "Hold on. THIS is Dale? Kid looks like he's barely twenty-two. I've spent years terminating Ethernet in crawlspaces and fixing dead media racks... and I'm getting trained on how to stand behind a wooden box by somebody half my age?"
         },
         {
@@ -430,7 +431,7 @@
           "portrait": "res://assets/portraits/dale_grin.png",
           "side": "right",
           "voice": "dale",
-          "text": "\"Heyyy, the new guy! Field Tech, right? Heard you traded four wheels for four square feet of laminate.\""
+          "text": "\"Heyyy, twelve-thirty! Afternoon trainee's here! Field Tech, right? I've been holding down the door since ten open, and I heard you traded four wheels for four square feet of laminate.\""
         },
         {
           "speaker": "YOU",
@@ -495,7 +496,8 @@
           "portrait": "res://assets/portraits/dale_casual_wave.png",
           "side": "right",
           "voice": "dale",
-          "text": "\"Alright, it's one o'clock. I'm taking my thirty. Podium's all yours till 1:30. Stay upfront, hit 'em with 'What brings you in today?', and use your walkie whenever you need an aisle check from the floor. See you in half an hour.\""
+          "set_clock_minutes": 840,
+          "text": "\"Alright, it's two o'clock. I'm taking my thirty-minute lunch. Podium's all yours till 2:30. Stay upfront, hit 'em with 'What brings you in today?', and use your walkie whenever you need an aisle check from the floor. See you in half an hour.\""
         }
       ],
       "customer_pool_ref": "res://data/story/tutorial_customers.json#day1_dale_demo",
@@ -517,7 +519,8 @@
           "portrait": "res://assets/portraits/player_neutral.png",
           "side": "left",
           "inner_thought": true,
-          "text": "Okay. One o'clock. Thirty minutes without Dale next to me. Greet at the door, ask the floor on the walkie, point 'em clean."
+          "set_clock_minutes": 840,
+          "text": "Okay. Two o'clock. Thirty minutes without Dale next to me. Greet at the door, ask the floor on the walkie, point 'em clean."
         }
       ],
       "return_beats": [
@@ -526,7 +529,8 @@
           "portrait": "res://assets/portraits/dale_grin.png",
           "side": "right",
           "voice": "dale",
-          "text": "\"1:30 on the dot! Still standing, nobody on fire, podium's still in one piece! How'd it feel holding down the front?\""
+          "set_clock_minutes": 870,
+          "text": "\"2:30 on the dot! Still standing, nobody on fire, podium's still in one piece! How'd it feel holding down the front?\""
         },
         {
           "speaker": "YOU",
@@ -543,22 +547,57 @@
           "text": "\"Because you stayed upfront and didn't send anybody to the wrong corner of the store. That's literally ninety percent of the job.\""
         },
         {
+          "speaker": "DALE",
+          "portrait": "res://assets/portraits/dale_grin.png",
+          "side": "right",
+          "voice": "dale",
+          "text": "\"Grab some water if you need it. Afternoon rush is right behind me, so you take lead on the greetings and I'll ride shotgun till my shift wraps at six-thirty!\""
+        }
+      ],
+      "customer_pool_ref": "res://data/story/tutorial_customers.json#day1_break_solo",
+      "next_scene": "scene_1_2b_day1_afternoon"
+    },
+    {
+      "id": "scene_1_2b_day1_afternoon",
+      "phase": "DAY_1_AFTERNOON",
+      "type": "playable_podium_guided",
+      "title": "Day 1: Afternoon Rush with Dale",
+      "tutorial_safe_mode": true,
+      "dale_present": true,
+      "leave_desk_enabled": false,
+      "walkie_ask_floor_enabled": true,
+      "assets": {
+        "podium_bg": "res://assets/podium/front_doors_pov.png",
+        "dale_overlay": "res://assets/podium/dale_sidekick_overlay.png"
+      },
+      "intro_beats": [
+        {
+          "speaker": "DALE",
+          "portrait": "res://assets/portraits/dale_neutral.png",
+          "side": "right",
+          "voice": "dale",
+          "set_clock_minutes": 875,
+          "text": "\"Schools let out soon and the commuter wave rolls in right behind them. Take the wheel on the greetings, use your walkie whenever you want an aisle check, and I'm right beside you till 6:30.\""
+        }
+      ],
+      "outro_beats": [
+        {
           "speaker": "INNER THOUGHT",
           "portrait": "res://assets/portraits/player_neutral.png",
           "side": "left",
           "inner_thought": true,
-          "set_clock_minutes": 1200,
-          "text": "The afternoon blurs past beside Dale: cables, TVs, online pickups, non-stop door chimes, until the wall clock hits 8:00 PM."
+          "set_clock_minutes": 1110,
+          "text": "6:30 PM. Four straight hours of sliding glass chimes, cables, and pickups, and every single shopper walked straight to the right corner of the building."
         },
         {
           "speaker": "DALE",
           "portrait": "res://assets/portraits/dale_casual_wave.png",
           "side": "right",
           "voice": "dale",
-          "text": "\"Alright man, it's eight. My twelve-to-eight shift's done, so I'm clocking out. Looks like GM has you scheduled till nine close. Hold the stand till 8:45, then MOD'll cover the door while you bring the carts in out front. Catch you tomorrow!\""
+          "text": "\"Alright man, it's six-thirty. My ten-to-six-thirty is wrapped, so I'm clocking out. You've got the podium solo till 8:45, then MOD'll cover the door while you bring the carts in before nine close. Catch you tomorrow afternoon!\""
         }
       ],
-      "customer_pool_ref": "res://data/story/tutorial_customers.json#day1_break_solo",
+      "customer_pool_ref": "res://data/story/tutorial_customers.json#day1_afternoon_coop",
       "next_scene": "scene_1_3_day2_rhythm"
     },
     {
@@ -576,7 +615,8 @@
           "portrait": "res://assets/portraits/dale_neutral.png",
           "side": "right",
           "voice": "dale",
-          "text": "\"Day Two! Today you're driving, I'm just riding shotgun. One last by-the-book vs. real-world trick before the morning rush.\""
+          "set_clock_minutes": 750,
+          "text": "\"Day Two! Twelve-thirty crew's back on the clock. Today you're driving, I'm just riding shotgun. One last by-the-book vs. real-world trick before the afternoon wave hits.\""
         }
       ],
       "outro_beats": [
@@ -585,8 +625,8 @@
           "portrait": "res://assets/portraits/player_neutral.png",
           "side": "left",
           "inner_thought": true,
-          "set_clock_minutes": 1190,
-          "text": "Portable Audio and Computers out on the main floor, Home Theater straight back, Store Pickup and Tech Bench over on the right.\nMy feet ache a little, sure. But with Dale up here? Maybe this really is going to be alright."
+          "set_clock_minutes": 1095,
+          "text": "Portable Audio and Computers out on the main floor, Home Theater straight back, Store Pickup and Tech Bench over on the right.\nMy feet ache a little, sure. Still got evening close ahead of me, too. But with Dale up here? Maybe this really is going to be alright."
         },
         {
           "speaker": "STORE MANAGER (GM) - WALKIE",
@@ -595,17 +635,17 @@
           "voice": "gm",
           "walkie_call": {
             "sender": "GM",
-            "text": "Hey, Host trainee, before Dale's twelve-to-eight wraps up, pop back to my office for five minutes? Dale can hold the door.",
+            "text": "Hey, Host trainee, before Dale's shift wraps at six-thirty, pop back to my office for five minutes? Dale can hold the door.",
             "level": "normal"
           },
-          "text": "\"Hey, Host trainee, before Dale's twelve-to-eight wraps up, pop back to my office for five minutes? Dale can hold the door.\""
+          "text": "\"Hey, Host trainee, before Dale's shift wraps at six-thirty, pop back to my office for five minutes? Dale can hold the door.\""
         },
         {
           "speaker": "DALE",
           "portrait": "res://assets/portraits/dale_neutral.png",
           "side": "right",
           "voice": "dale",
-          "text": "\"Go on, man. Probably just your training sign-off paperwork. I got the door.\""
+          "text": "\"Go on, man. Probably just your training sign-off paperwork before I clock out. I got the door.\""
         }
       ],
       "customer_pool_ref": "res://data/story/tutorial_customers.json#day2_training",
@@ -676,21 +716,21 @@
           "portrait": "res://assets/portraits/gm_neutral.png",
           "side": "right",
           "voice": "gm",
-          "text": "\"And you picked it right up! You're officially our solo Host starting at ten AM tomorrow. Congrats, you're out of the nest!\""
+          "text": "\"And you picked it right up! HR hasn't filled a second Host req yet, so congrats, you're out of the nest!\""
         },
         {
           "speaker": "YOU",
           "portrait": "res://assets/portraits/player_dead_inside.png",
           "side": "left",
           "voice": "player",
-          "text": "\"Just... me? At the front door?\""
+          "text": "\"Just... me? At the front door all day?\""
         },
         {
           "speaker": "STORE MANAGER (GM)",
           "portrait": "res://assets/portraits/gm_clipboard.png",
           "side": "right",
           "voice": "gm",
-          "text": "\"You've got your walkie, you've got the floor team, and one of the three of us managers will always be on the floor. Oh, and start handing out those Better Buy Card flyers tomorrow. You've got forty-five minutes left on tonight's close. Finish strong!\""
+          "text": "\"You're officially our solo Host starting at ten AM tomorrow. Since nobody else is trained on the door yet, I had to put you down for open-to-close coverage tomorrow with pre-approved overtime and a full hour meal break. Oh, and start handing out those Better Buy Card flyers tomorrow. You've got till nine tonight after Dale leaves at six-thirty. Finish strong!\""
         },
         {
           "speaker": "DALE",
@@ -698,6 +738,7 @@
           "side": "right",
           "voice": "dale",
           "bg_key": "bg_exit",
+          "set_clock_minutes": 1110,
           "text": "\"Guess the GM finally told you, huh? Sorry man. Store #0189 is ten minutes from my apartment instead of forty-five on the highway. Put in for that transfer eight months ago and the spot finally opened up. They told me not to say anything until you got your legs under you.\""
         },
         {
@@ -712,7 +753,7 @@
           "portrait": "res://assets/portraits/dale_grin.png",
           "side": "right",
           "voice": "dale",
-          "text": "\"You don't need one. You've got the instincts. Just remember the gospel: stay upfront, say the line, trust the walkie. My twelve-to-eight's done, so I'm clocking out. Oh, and if anybody tries to drag you into Aisle 4 to look for ink for a printer from 2011?\""
+          "text": "\"You don't need one. You've got the instincts. Just remember the gospel: stay upfront, say the line, trust the walkie. My ten-to-six-thirty's done, so I'm clocking out. Oh, and if anybody tries to drag you into Aisle 4 to look for ink for a printer from 2011?\""
         },
         {
           "speaker": "YOU",
@@ -734,7 +775,7 @@
           "portrait": "res://assets/portraits/player_dead_inside.png",
           "side": "left",
           "inner_thought": true,
-          "text": "The heavy side exit door clicks shut behind him.\n8:00 PM. Forty-five minutes left before tonight's cart sweep, and tomorrow morning, nobody's standing next to the podium."
+          "text": "The heavy side exit door clicks shut behind him.\n6:30 PM. Two hours and change before tonight's cart sweep, and tomorrow morning at ten, nobody's standing next to the podium."
         }
       ],
       "next_scene": "scene_2_1_day3_all_alone"

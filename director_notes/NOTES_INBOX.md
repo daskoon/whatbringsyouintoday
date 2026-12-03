@@ -1,9 +1,70 @@
 # Director's Red-Pen & Script Edit Inbox
 
-- **Total Notes Logged:** `27`
+- **Total Notes Logged:** `35`
 - **Manifest JSON:** `notes_manifest.json`
 
 ---
+
+## `note_0035` [OPEN], PODIUM (`parking_lot_pickup`) • [Dialogue / Script, Art / Face]
+- **Logged:** `2026-12-02 19:58:54` | **Phase:** `DAY_1_SOLO_CLOSE` (`OCT 15 8:22 PM`)
+- **Source File:** `res://data/customers.json` (beat `-1`)
+- **Assets:** Portrait=`res://assets/portraits/impatient_shopper_neutral.png` | Plate/Sprite=`res://assets/podium/customers/impatient_shopper.png`
+- **Screenshot:** `shots/note_0035_marked.png` *(with Red-Pen markup)*
+- **Director Note:** alright if this is what i had you add in from the ai on last turn, we need to make some changes. it can't just completely change options and you should have brought this to my attention. we really need to rework this shit.
+- **On-Screen Line (`Impatient Online Shopper`):** > "Hi! I ordered a pPhone charger online like two minutes ago in the parking lot? The email says 'Wait for Ready' in giant red letters, so I figured I'd just grab it now."
+(Tapping the red 'Wait for Ready' banner on her phone screen.)
+
+## `note_0034` [OPEN], FLOOR (`store_pickup`) • [Art / Face]
+- **Logged:** `2026-12-02 19:56:45` | **Phase:** `DAY_1_SOLO_CLOSE` (`OCT 15 8:05 PM`)
+- **Source File:** `res://data/floor_events.json` (beat `-1`)
+- **Assets:** Portrait=`` | Plate/Sprite=`res://assets/rooms/store_pickup.png`
+- **Screenshot:** `shots/note_0034_marked.png` *(with Red-Pen markup)*
+- **Director Note:** why am i a midget??
+
+## `note_0033` [OPEN], PODIUM (`day_1_break`) • [Dialogue / Script, Art / Face]
+- **Logged:** `2026-12-02 19:55:48` | **Phase:** `DAY_1_BREAK` (`OCT 15 8:00 PM`)
+- **Source File:** `res://data/story/intro_manifest.json` (beat `4`)
+- **Assets:** Portrait=`res://assets/portraits/dale_casual_wave.png` | Plate/Sprite=`res://assets/podium/front_doors_pov.png`
+- **Screenshot:** `shots/note_0033_marked.png` *(with Red-Pen markup)*
+- **Director Note:** we started at 10. why is he starting at 10 if he has a 12 to eight shift. don't mention the time or make it make sense i don't see why you can't maintain a shred of consistency in such a small script
+- **On-Screen Line (`DALE`):** > "Alright man, it's eight. My twelve-to-eight shift's done, so I'm clocking out. Looks like GM has you scheduled till nine close. Hold the stand till 8:45, then MOD'll cover the door while you bring the carts in out front. Catch you tomorrow!"
+
+## `note_0032` [OPEN], PODIUM (`day_1_break`) • [Dialogue / Script, Art / Face]
+- **Logged:** `2026-12-02 19:53:55` | **Phase:** `DAY_1_BREAK` (`OCT 15 8:00 PM`)
+- **Source File:** `res://data/story/intro_manifest.json` (beat `3`)
+- **Assets:** Portrait=`res://assets/portraits/player_neutral.png` | Plate/Sprite=`res://assets/podium/front_doors_pov.png`
+- **Screenshot:** `shots/note_0032_marked.png` *(with Red-Pen markup)*
+- **Director Note:** why? why are we skipping past the entire day? this is a game, this isn't asking a voice AI to count to 100. 1,2, skip a few, 99, 100! there's no fucking content here!  it takes what? 4 or 5 people to get to 1 am then however many to get to 130 and then it's 8 oclock. get some god damn content in the game, and get it soon.
+- **On-Screen Line (`INNER THOUGHT`):** > The afternoon blurs past beside Dale: cables, TVs, online pickups, non-stop door chimes, until the wall clock hits 8:00 PM.
+
+## `note_0031` [OPEN], PODIUM (`break_green_email_pickup`) • [Art / Face]
+- **Logged:** `2026-12-02 19:50:45` | **Phase:** `DAY_1_BREAK` (`OCT 15 1:00 PM`)
+- **Source File:** `res://data/story/tutorial_customers.json` (beat `4`)
+- **Assets:** Portrait=`` | Plate/Sprite=`res://assets/podium/customers/impatient_shopper.png`
+- **Screenshot:** `shots/note_0031_marked.png` *(with Red-Pen markup)*
+- **Director Note:** where'd my podium go? this happens through the sequence
+
+## `note_0030` [OPEN], PODIUM (`break_printer_ink`) • [Art / Face]
+- **Logged:** `2026-12-02 19:49:18` | **Phase:** `DAY_1_BREAK` (`OCT 15 1:00 PM`)
+- **Source File:** `res://data/story/tutorial_customers.json` (beat `4`)
+- **Assets:** Portrait=`` | Plate/Sprite=`res://assets/podium/customers/tutorial_ink_guy.png`
+- **Screenshot:** `shots/note_0030_marked.png` *(with Red-Pen markup)*
+- **Director Note:** the fuck is wrong with dude's head?
+
+## `note_0029` [OPEN], CUTSCENE (`scene_0_1_strike_three`) • [Dialogue / Script, Art / Face]
+- **Logged:** `2026-12-02 19:44:16` | **Phase:** `PROLOGUE_CRASH` (`OCT 15 10:00 AM`)
+- **Source File:** `res://data/story/intro_manifest.json` (beat `6`)
+- **Assets:** Portrait=`res://assets/portraits/player_tech_composed.png` | Plate/Sprite=`res://assets/cutscenes/prologue/van_interior_dash.png`
+- **Screenshot:** `shots/note_0029_marked.png` *(with Red-Pen markup)*
+- **Director Note:** the car was in front of him then cocked to the side, then it's over on the right, let's fuckin' get some god damn consistency please? like this is mickey mouse shit...
+- **On-Screen Line (`YOU`):** > "Hey Marcus. It's me. I'm on Oak Ridge... there was a collision with a sedan at the light. Nobody's hurt. Police are already on the way, van's smoking from the radiator."
+
+## `note_0028` [OPEN], TITLE (`title_screen`) • [Art / Face]
+- **Logged:** `2026-12-02 19:42:31` | **Phase:** `TITLE` (`OCT 15 10:00 AM`)
+- **Source File:** `res://scripts/main.gd` (beat `-1`)
+- **Assets:** Portrait=`` | Plate/Sprite=`res://assets/podium/front_doors_pov.png`
+- **Screenshot:** `shots/note_0028_marked.png` *(with Red-Pen markup)*
+- **Director Note:** the circle, works...but the arrows...why? also, can you like, get some kinda BGM going here, and then also throughout the game? like i just noticed there's no music. you make claims of music created but like... i got nothin.
 
 ## `note_0027` [RESOLVED], PODIUM (`demo_optical_wire`) • [Dialogue / Script, Art / Face, UI / Layout]
 - **Logged:** `2026-11-30 03:56:59` | **Phase:** `DAY_1_SHADOW` (`OCT 15 10:00 AM`)

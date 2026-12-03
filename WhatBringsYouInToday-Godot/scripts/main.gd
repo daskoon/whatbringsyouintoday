@@ -110,6 +110,7 @@ func _build_shell() -> void:
 	_btn_cart_lot = Button.new()
 	_btn_cart_lot.text = "CART LOT"
 	_btn_cart_lot.custom_minimum_size = Vector2(98.0, 38.0)
+	_btn_cart_lot.visible = false # Accessible via CHAPTERS [C] and 8:45 PM shift close
 	UiTheme.style_button(_btn_cart_lot, Color("#8A4F1E"), UiTheme.COL_YELLOW, 12)
 	_btn_cart_lot.pressed.connect(_on_jump_cart_lot_pressed)
 	top_row.add_child(_btn_cart_lot)
@@ -249,6 +250,17 @@ func _build_chapters_overlay() -> void:
 	UiTheme.apply_display_font(ch_title, 18)
 	top_h.add_child(ch_title)
 
+	var btn_to_title: Button = Button.new()
+	btn_to_title.text = "Title Screen"
+	btn_to_title.custom_minimum_size = Vector2(118.0, 36.0)
+	UiTheme.style_button(btn_to_title, Color("#28354D"), UiTheme.COL_YELLOW, 13)
+	btn_to_title.pressed.connect(func() -> void:
+		Sfx.play_click()
+		_chapters_overlay.visible = false
+		ShiftState.go_to_title()
+	)
+	top_h.add_child(btn_to_title)
+
 	var btn_close: Button = Button.new()
 	btn_close.text = "Close [C / Esc]"
 	btn_close.custom_minimum_size = Vector2(132.0, 36.0)
@@ -269,18 +281,18 @@ func _build_chapters_overlay() -> void:
 	grid.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	vb.add_child(grid)
 
-	_add_chapter_jump_btn(grid, "Prologue 0.1 - Van Crash (Oak Ridge)", Color("#1D5E3A"), func() -> void: ShiftState.start_new_game_prologue())
-	_add_chapter_jump_btn(grid, "Prologue 0.2 - Career Portal (Unpaid)", UiTheme.COL_BLUE, func() -> void: ShiftState.play_cutscene_id("scene_0_2_thirty_days_unpaid"))
-	_add_chapter_jump_btn(grid, "Prologue 0.3 - GM Host Interview", UiTheme.COL_BLUE, func() -> void: ShiftState.play_cutscene_id("scene_0_3_the_interview"))
-	_add_chapter_jump_btn(grid, "Day 1 - Shadowing Dale (10:00 AM)", Color("#1E4C8A"), func() -> void: ShiftState.start_day1_shadow())
-	_add_chapter_jump_btn(grid, "Day 1 - Dale's 30-Min Break (1:00 PM)", Color("#1E4C8A"), func() -> void: ShiftState.start_day1_break())
-	_add_chapter_jump_btn(grid, "Night 1 - Closing Cart Lot (6 Out)", Color("#6B3F16"), func() -> void: ShiftState.start_cart_lot_night(1))
-	_add_chapter_jump_btn(grid, "Day 2 - With Dale (10:00 AM)", Color("#1E4C8A"), func() -> void: ShiftState.start_day2_rhythm())
-	_add_chapter_jump_btn(grid, "Day 2 - GM Office Transfer Bomb", Color("#4A2B5E"), func() -> void: ShiftState.start_day2_office_cutscene())
-	_add_chapter_jump_btn(grid, "Night 2 - Closing Cart Lot (10 Out)", Color("#6B3F16"), func() -> void: ShiftState.start_cart_lot_night(2))
-	_add_chapter_jump_btn(grid, "Day 3 - Solo Shift Opening Bell", Color("#7A2828"), func() -> void: ShiftState.start_day3_solo(true))
-	_add_chapter_jump_btn(grid, "Night 3 - Cart Lot Finale (15 Out)", Color("#8A4F1E"), func() -> void: ShiftState.start_cart_lot_night(3))
-	_add_chapter_jump_btn(grid, "Return to Title Screen", Color("#28354D"), func() -> void: ShiftState.go_to_title())
+	_add_chapter_jump_btn(grid, "Prologue 0.1: Van Crash (Oak Ridge)", Color("#1D5E3A"), func() -> void: ShiftState.start_new_game_prologue())
+	_add_chapter_jump_btn(grid, "Prologue 0.2: Career Portal (Unpaid)", UiTheme.COL_BLUE, func() -> void: ShiftState.play_cutscene_id("scene_0_2_thirty_days_unpaid"))
+	_add_chapter_jump_btn(grid, "Prologue 0.3: GM Host Interview", UiTheme.COL_BLUE, func() -> void: ShiftState.play_cutscene_id("scene_0_3_the_interview"))
+	_add_chapter_jump_btn(grid, "Day 1: Shadowing Dale (12:30 PM)", Color("#1E4C8A"), func() -> void: ShiftState.start_day1_shadow())
+	_add_chapter_jump_btn(grid, "Day 1: Dale's 30-Min Break (2:00 PM)", Color("#1E4C8A"), func() -> void: ShiftState.start_day1_break())
+	_add_chapter_jump_btn(grid, "Day 1: Afternoon Rush w/ Dale (2:30 PM)", Color("#1E4C8A"), func() -> void: ShiftState.start_day1_afternoon())
+	_add_chapter_jump_btn(grid, "Night 1: Closing Cart Lot (6 Out)", Color("#6B3F16"), func() -> void: ShiftState.start_cart_lot_night(1))
+	_add_chapter_jump_btn(grid, "Day 2: With Dale (12:30 PM)", Color("#1E4C8A"), func() -> void: ShiftState.start_day2_rhythm())
+	_add_chapter_jump_btn(grid, "Day 2: GM Office Transfer Talk (6:15 PM)", Color("#4A2B5E"), func() -> void: ShiftState.start_day2_office_cutscene())
+	_add_chapter_jump_btn(grid, "Night 2: Closing Cart Lot (10 Out)", Color("#6B3F16"), func() -> void: ShiftState.start_cart_lot_night(2))
+	_add_chapter_jump_btn(grid, "Day 3: Solo Shift Opening Bell (10:00 AM)", Color("#7A2828"), func() -> void: ShiftState.start_day3_solo(true))
+	_add_chapter_jump_btn(grid, "Night 3: Cart Lot Finale (15 Out)", Color("#8A4F1E"), func() -> void: ShiftState.start_cart_lot_night(3))
 
 
 func _add_chapter_jump_btn(parent: GridContainer, label_text: String, col: Color, action: Callable) -> void:
@@ -305,7 +317,7 @@ func _build_title_overlay() -> void:
 
 	# Darkened Storefront / Host Podium Backdrop
 	var bg_tex: TextureRect = TextureRect.new()
-	bg_tex.texture = ShiftState.safe_load_texture("res://assets/podium/front_doors_pov.png")
+	bg_tex.texture = ShiftState.safe_load_texture("res://assets/podium/front_doors_wide.png", "res://assets/podium/front_doors_pov.png")
 	bg_tex.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	bg_tex.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	bg_tex.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
@@ -321,28 +333,28 @@ func _build_title_overlay() -> void:
 
 	# Big-box Royal Blue top fascia band + Yellow bottom trim across hero sign
 	var hero_card: PanelContainer = PanelContainer.new()
-	hero_card.position = Vector2(140.0, 88.0)
-	hero_card.size = Vector2(1000.0, 544.0)
+	hero_card.position = Vector2(160.0, 104.0)
+	hero_card.size = Vector2(960.0, 512.0)
 	UiTheme.style_panel(hero_card, Color(0.04, 0.08, 0.16, 0.96), UiTheme.COL_YELLOW, 4, 26)
 	_title_overlay.add_child(hero_card)
 
 	var vb: VBoxContainer = VBoxContainer.new()
 	vb.alignment = BoxContainer.ALIGNMENT_CENTER
-	vb.add_theme_constant_override("separation", 16)
+	vb.add_theme_constant_override("separation", 20)
 	hero_card.add_child(vb)
 
 	# Royal-blue Better Buy retail awning stripe
 	var blue_fascia: PanelContainer = PanelContainer.new()
 	blue_fascia.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	blue_fascia.custom_minimum_size = Vector2(880.0, 12.0)
+	blue_fascia.custom_minimum_size = Vector2(840.0, 12.0)
 	UiTheme.style_panel(blue_fascia, UiTheme.COL_RETAIL_BLUE, UiTheme.COL_RETAIL_BLUE, 0, 0)
 	vb.add_child(blue_fascia)
 
-	# Iconic angled/notched Yellow Retail Price-Tag Sign Badge (#F7D02C + #0A1628 block lettering)
+	# Iconic angled/notched Yellow Retail Price-Tag Sign Badge (BETTER BUY only)
 	var tag_canvas: Control = Control.new()
 	tag_canvas.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	tag_canvas.custom_minimum_size = Vector2(468.0, 54.0)
-	tag_canvas.size = Vector2(468.0, 54.0)
+	tag_canvas.custom_minimum_size = Vector2(264.0, 56.0)
+	tag_canvas.size = Vector2(264.0, 56.0)
 	tag_canvas.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	tag_canvas.draw.connect(func() -> void:
 		UiTheme.draw_retail_price_tag(tag_canvas, UiTheme.COL_YELLOW, UiTheme.COL_RETAIL_NAVY, Vector2(5.0, 5.0))
@@ -350,13 +362,13 @@ func _build_title_overlay() -> void:
 	vb.add_child(tag_canvas)
 
 	var kicker_lbl: Label = Label.new()
-	kicker_lbl.text = "BETTER BUY  •  STORE #0412"
-	kicker_lbl.position = Vector2(26.0, 0.0)
-	kicker_lbl.size = Vector2(432.0, 54.0)
+	kicker_lbl.text = "BETTER BUY"
+	kicker_lbl.position = Vector2(24.0, 0.0)
+	kicker_lbl.size = Vector2(230.0, 56.0)
 	kicker_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	kicker_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	kicker_lbl.add_theme_color_override("font_color", UiTheme.COL_RETAIL_NAVY)
-	UiTheme.apply_display_font(kicker_lbl, 21)
+	UiTheme.apply_display_font(kicker_lbl, 23)
 	tag_canvas.add_child(kicker_lbl)
 
 	# Huge Heavy Geometric Retail Display Title
@@ -369,18 +381,11 @@ func _build_title_overlay() -> void:
 	title_lbl.add_theme_color_override("font_shadow_color", Color(0.01, 0.03, 0.07, 0.95))
 	title_lbl.add_theme_constant_override("shadow_offset_x", 4)
 	title_lbl.add_theme_constant_override("shadow_offset_y", 5)
-	UiTheme.apply_display_font(title_lbl, 44)
+	UiTheme.apply_display_font(title_lbl, 46)
 	vb.add_child(title_lbl)
 
-	var subtitle_lbl: Label = Label.new()
-	subtitle_lbl.text = "FRONT DOOR HOST  •  OAK RIDGE PIKE  •  EARLY DEMO"
-	subtitle_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	subtitle_lbl.add_theme_color_override("font_color", UiTheme.COL_TEXT)
-	UiTheme.apply_sans_bold_font(subtitle_lbl, 14)
-	vb.add_child(subtitle_lbl)
-
 	var spacer_top: Control = Control.new()
-	spacer_top.custom_minimum_size = Vector2(0.0, 12.0)
+	spacer_top.custom_minimum_size = Vector2(0.0, 10.0)
 	vb.add_child(spacer_top)
 
 	_btn_start_prologue = Button.new()
@@ -534,7 +539,14 @@ func _on_mode_changed(new_mode: String) -> void:
 	_cart_lot_view.visible = is_lot
 	_cutscene_player.visible = is_cutscene
 
-	if is_lot:
+	if is_title:
+		if _prev_mode == "CART_LOT":
+			Sfx.stop_cart_lot_audio(false)
+		if Sfx.has_method("play_title_bgm"):
+			Sfx.call("play_title_bgm")
+		else:
+			Sfx.play_cutscene_bgm("bgm_title_theme")
+	elif is_lot:
 		Sfx.start_cart_lot_audio()
 		_cart_lot_view.on_entered_cart_lot()
 	else:

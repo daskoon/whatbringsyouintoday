@@ -670,12 +670,12 @@ func _sync_dialog_position() -> void:
 		return
 	_dialog_panel.size = Vector2(DIALOG_W, 0.0)
 	var min_sz: Vector2 = _dialog_panel.get_combined_minimum_size()
-	var h: float = clampf(min_sz.y, 120.0, 380.0)
+	var h: float = clampf(min_sz.y, 120.0, 330.0)
 	_dialog_panel.size = Vector2(DIALOG_W, h)
 
-	var anchor_x: float = POS_LOW.x if _vol_state == VOL_STATE_LOW else POS_FULL.x
-	var x_pos: float = maxf(24.0, anchor_x - DIALOG_W - 12.0)
-	var y_pos: float = clampf(SCREEN_H - h - 14.0, 74.0, SCREEN_H - h - 10.0)
+	var x_pos: float = SCREEN_W - DIALOG_W - 18.0
+	var max_bottom: float = (POS_LOW.y - 8.0) if _vol_state == VOL_STATE_LOW else (POS_FULL.y - 6.0)
+	var y_pos: float = clampf(max_bottom - h, 74.0, maxf(74.0, max_bottom - h))
 	_dialog_panel.position = Vector2(x_pos, y_pos)
 
 

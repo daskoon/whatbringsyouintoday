@@ -148,16 +148,16 @@ func _build_ui() -> void:
 	_npc_layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_npc_layer)
 
-	# Blue Shirt Player (top-down pixel tier)
+	# Blue Shirt Player (matched to 1280x656 store room adult NPC proportions)
 	_player_shadow = ColorRect.new()
 	_player_shadow.color = Color(0.0, 0.0, 0.0, 0.45)
-	_player_shadow.size = Vector2(36.0, 10.0)
+	_player_shadow.size = Vector2(68.0, 18.0)
 	_player_shadow.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_player_shadow)
 
 	_pushed_cart_sprite = Sprite2D.new()
 	_pushed_cart_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	_pushed_cart_sprite.scale = Vector2(1.12, 1.12)
+	_pushed_cart_sprite.scale = Vector2(1.85, 1.85)
 	_pushed_cart_sprite.visible = false
 	add_child(_pushed_cart_sprite)
 
@@ -166,7 +166,7 @@ func _build_ui() -> void:
 	_player_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	_player_sprite.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	_player_sprite.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	_player_sprite.size = Vector2(46.0, 82.0)
+	_player_sprite.size = Vector2(92.0, 164.0)
 	_player_sprite.z_index = 1
 	_player_sprite.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_player_sprite)
@@ -331,17 +331,17 @@ func _refresh_room_visuals() -> void:
 		var c_pos: Vector2 = cart_info.get("pos", Vector2(960.0, 440.0)) as Vector2
 		var cart_shadow: ColorRect = ColorRect.new()
 		cart_shadow.color = Color(0.0, 0.0, 0.0, 0.40)
-		cart_shadow.size = Vector2(40.0, 14.0)
-		cart_shadow.position = c_pos - Vector2(20.0, 2.0)
+		cart_shadow.size = Vector2(64.0, 20.0)
+		cart_shadow.position = c_pos - Vector2(32.0, 4.0)
 		cart_shadow.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		_npc_layer.add_child(cart_shadow)
 
 		_room_cart_sprite = Sprite2D.new()
 		_room_cart_sprite.texture = _get_cart_texture_or_fallback(c_type)
 		_room_cart_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-		_room_cart_sprite.position = c_pos - Vector2(0.0, 16.0)
+		_room_cart_sprite.position = c_pos - Vector2(0.0, 28.0)
 		_room_cart_sprite.rotation = -0.22
-		_room_cart_sprite.scale = Vector2(1.15, 1.15)
+		_room_cart_sprite.scale = Vector2(1.85, 1.85)
 		_npc_layer.add_child(_room_cart_sprite)
 
 	var ambush_id: String = str(cfg.get("ambush_id", ""))
@@ -361,14 +361,14 @@ func _refresh_room_visuals() -> void:
 				_npc_node.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 				_npc_node.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 				_npc_node.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-				_npc_node.size = Vector2(48.0, 86.0)
-				_npc_node.position = pos - Vector2(24.0, 72.0)
+				_npc_node.size = Vector2(94.0, 168.0)
+				_npc_node.position = pos - Vector2(47.0, 152.0)
 				_npc_layer.add_child(_npc_node)
 				var ex: Label = Label.new()
 				ex.text = "?"
-				ex.position = Vector2(16.0, -24.0)
+				ex.position = Vector2(38.0, -28.0)
 				ex.add_theme_color_override("font_color", UiTheme.COL_YELLOW)
-				ex.add_theme_font_size_override("font_size", 22)
+				ex.add_theme_font_size_override("font_size", 26)
 				_npc_node.add_child(ex)
 				break
 
@@ -514,8 +514,8 @@ func _process(delta: float) -> void:
 
 
 func _update_player_node() -> void:
-	_player_sprite.position = _player_pos - Vector2(23.0, 72.0)
-	_player_shadow.position = _player_pos - Vector2(18.0, 4.0)
+	_player_sprite.position = _player_pos - Vector2(46.0, 148.0)
+	_player_shadow.position = _player_pos - Vector2(34.0, 8.0)
 	if _pushed_cart_sprite == null:
 		return
 	if ShiftState.pushing_day_cart:
@@ -523,19 +523,19 @@ func _update_player_node() -> void:
 		_pushed_cart_sprite.texture = _get_cart_texture_or_fallback(ShiftState.pushing_day_cart_type)
 		match _facing:
 			"up":
-				_pushed_cart_sprite.position = _player_pos + Vector2(0.0, -56.0)
+				_pushed_cart_sprite.position = _player_pos + Vector2(0.0, -104.0)
 				_pushed_cart_sprite.rotation = 0.0
 				_pushed_cart_sprite.z_index = 0
 			"down":
-				_pushed_cart_sprite.position = _player_pos + Vector2(0.0, 14.0)
+				_pushed_cart_sprite.position = _player_pos + Vector2(0.0, 22.0)
 				_pushed_cart_sprite.rotation = PI
 				_pushed_cart_sprite.z_index = 2
 			"right":
-				_pushed_cart_sprite.position = _player_pos + Vector2(38.0, -22.0)
+				_pushed_cart_sprite.position = _player_pos + Vector2(62.0, -38.0)
 				_pushed_cart_sprite.rotation = PI * 0.5
 				_pushed_cart_sprite.z_index = 2
 			_:
-				_pushed_cart_sprite.position = _player_pos + Vector2(-38.0, -22.0)
+				_pushed_cart_sprite.position = _player_pos + Vector2(-62.0, -38.0)
 				_pushed_cart_sprite.rotation = -PI * 0.5
 				_pushed_cart_sprite.z_index = 2
 	else:

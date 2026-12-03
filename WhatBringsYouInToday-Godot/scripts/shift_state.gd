@@ -20,6 +20,7 @@ var tutorial_pools: Dictionary = {}
 
 const TOTAL_STORE_CARTS: int = 25
 const MAX_TRAINWRECK_STRIKES: int = 3
+const MVP_FLOOR_WALKING_ENABLED: bool = false
 
 const CART_TYPE_LABELS: Dictionary = {
 	"flatbed_tv": "Flatbed TV Cart",
@@ -319,7 +320,7 @@ func _load_json_data() -> void:
 			var parsed_t: Variant = JSON.parse_string(tfile.get_as_text())
 			if parsed_t is Dictionary:
 				var tdict: Dictionary = parsed_t as Dictionary
-				for key_name in ["day1_dale_demo", "day1_break_solo", "day2_training"]:
+				for key_name in ["day1_dale_demo", "day1_break_solo", "day1_afternoon_coop", "day2_training"]:
 					if tdict.get(key_name) is Array:
 						tutorial_pools[key_name] = tdict.get(key_name)
 			else:
@@ -523,7 +524,7 @@ func start_intro_crawl() -> void:
 func go_to_title() -> void:
 	_reset_transient_shift_flags()
 	dale_at_podium = false
-	leave_desk_locked = false
+	leave_desk_locked = true
 	tutorial_safe_mode = false
 	day3_opening_pending = false
 	active_cutscene_id = ""
@@ -532,6 +533,10 @@ func go_to_title() -> void:
 	Sfx.stop_cart_lot_audio(false)
 	Sfx.stop_all_cutscene_audio(false)
 	Sfx.stop_shift_audio()
+	if Sfx.has_method("play_title_bgm"):
+		Sfx.call("play_title_bgm")
+	else:
+		Sfx.play_cutscene_bgm("bgm_title_theme")
 	mode_changed.emit("TITLE")
 	campaign_phase_changed.emit("TITLE")
 	walkie_floor_query_updated.emit()
@@ -602,7 +607,7 @@ func start_day1_shadow() -> void:
 	current_day = 1
 	current_night_index = 1
 	calendar_label = get_day_calendar_label(1)
-	shift_minutes = 600 # 10:00 AM
+	shift_minutes = 750 # 12:30 PM (Player's 12:30-9:00 PM closing shift; Dale works 10:00-6:30 PM)
 	_closing_triggered_today = false
 	_alibi_carts_banked_today = 0
 	carts_in_vestibule = get_day_baseline_vestibule_carts(1)
@@ -613,14 +618,14 @@ func start_day1_shadow() -> void:
 	tutorial_safe_mode = true
 	day3_opening_pending = false
 	phase_routed_count = 0
-	phase_target_customers = 0
+	phase_target_customers = maxi(3, get_tutorial_pool("day1_dale_demo").size())
 
 	campaign_phase = "DAY_1_SHADOW"
 	mode = "PODIUM"
 	Sfx.start_shift_audio("light")
 	add_walkie(
 		"GM",
-		"Morning team! New Front Door Host is shadowing Dale up at the podium today. Give 'em a hand on the walkie!",
+		"Afternoon team! Our new Closing Host just clocked in at twelve-thirty to shadow Dale up at the podium. Give 'em a hand on Channel 1!",
 		"normal"
 	)
 	mode_changed.emit("PODIUM")
@@ -635,7 +640,7 @@ func start_day1_break() -> void:
 	current_day = 1
 	current_night_index = 1
 	calendar_label = get_day_calendar_label(1)
-	shift_minutes = 780 # 1:00 PM
+	shift_minutes = 840 # 2:00 PM (Dale's 2:00-2:30 PM lunch break)
 	_closing_triggered_today = false
 	carts_in_vestibule = get_day_baseline_vestibule_carts(1)
 
@@ -644,18 +649,49 @@ func start_day1_break() -> void:
 	tutorial_safe_mode = true
 	day3_opening_pending = false
 	phase_routed_count = 0
-	phase_target_customers = 4
+	phase_target_customers = maxi(4, get_tutorial_pool("day1_break_solo").size())
 
 	campaign_phase = "DAY_1_BREAK"
 	mode = "PODIUM"
 	Sfx.start_shift_audio("light")
 	add_walkie(
 		"COMPUTERS",
-		"Dale's on his thirty-minute lunch. Floor team's got your back on the walkie if you need an aisle check, rookie!",
+		"Dale's on his thirty-minute lunch till 2:30. Floor team's got your back on the walkie if you need an aisle check, rookie!",
 		"normal"
 	)
 	mode_changed.emit("PODIUM")
 	campaign_phase_changed.emit("DAY_1_BREAK")
+	walkie_floor_query_updated.emit()
+	task_updated.emit()
+	state_updated.emit()
+
+
+func start_day1_afternoon() -> void:
+	_reset_transient_shift_flags()
+	current_day = 1
+	current_night_index = 1
+	calendar_label = get_day_calendar_label(1)
+	shift_minutes = 870 # 2:30 PM (Dale returns from lunch; afternoon rush till Dale's 6:30 PM clock-out)
+	_closing_triggered_today = false
+	carts_in_vestibule = get_day_baseline_vestibule_carts(1)
+
+	dale_at_podium = true
+	leave_desk_locked = true
+	tutorial_safe_mode = true
+	day3_opening_pending = false
+	phase_routed_count = 0
+	phase_target_customers = maxi(5, get_tutorial_pool("day1_afternoon_coop").size())
+
+	campaign_phase = "DAY_1_AFTERNOON"
+	mode = "PODIUM"
+	Sfx.start_shift_audio("light")
+	add_walkie(
+		"DALE",
+		"Back from lunch on Channel 1! Afternoon rush is picking up, trainee's taking lead at the front doors!",
+		"normal"
+	)
+	mode_changed.emit("PODIUM")
+	campaign_phase_changed.emit("DAY_1_AFTERNOON")
 	walkie_floor_query_updated.emit()
 	task_updated.emit()
 	state_updated.emit()
@@ -666,25 +702,25 @@ func start_day1_solo_close() -> void:
 	current_day = 1
 	current_night_index = 1
 	calendar_label = get_day_calendar_label(1)
-	shift_minutes = 1200 # 8:00 PM
+	shift_minutes = 1110 # 6:30 PM (Dale's 10:00 AM - 6:30 PM shift ends; Player holds till 8:45 PM)
 	_closing_triggered_today = false
 	_alibi_carts_banked_today = 0
 	carts_in_vestibule = get_day_baseline_vestibule_carts(1)
 	_spawn_daytime_stray_carts()
 
 	dale_at_podium = false
-	leave_desk_locked = false
+	leave_desk_locked = not MVP_FLOOR_WALKING_ENABLED
 	tutorial_safe_mode = false
 	day3_opening_pending = false
 	phase_routed_count = 0
-	phase_target_customers = 4
+	phase_target_customers = 6
 
 	campaign_phase = "DAY_1_SOLO_CLOSE"
 	mode = "PODIUM"
 	Sfx.start_shift_audio("light")
 	add_walkie(
 		"MOD",
-		"8:00 PM: Dale's twelve-to-eight shift is wrapped. Hold the podium till 8:45, Host, then I'll cover the stand while you bring in the 6 carts outside.",
+		"6:30 PM: Dale's ten-to-six-thirty shift is wrapped. Hold the podium solo through the evening wave till 8:45, Host, then I'll cover the stand while you bring in the 6 carts outside.",
 		"normal"
 	)
 	mode_changed.emit("PODIUM")
@@ -699,7 +735,7 @@ func start_day2_rhythm() -> void:
 	current_day = 2
 	current_night_index = 2
 	calendar_label = get_day_calendar_label(2)
-	shift_minutes = 600 # 10:00 AM
+	shift_minutes = 750 # 12:30 PM
 	_closing_triggered_today = false
 	_alibi_carts_banked_today = 0
 	carts_in_vestibule = get_day_baseline_vestibule_carts(2)
@@ -710,14 +746,14 @@ func start_day2_rhythm() -> void:
 	tutorial_safe_mode = true
 	day3_opening_pending = false
 	phase_routed_count = 0
-	phase_target_customers = 5
+	phase_target_customers = maxi(6, get_tutorial_pool("day2_training").size())
 
 	campaign_phase = "DAY_2_RHYTHM"
 	mode = "PODIUM"
 	Sfx.start_shift_audio("light")
 	add_walkie(
 		"DALE",
-		"Radio check! Day Two up at the front doors, trainee's driving the podium today!",
+		"Afternoon radio check! Day Two up at the front doors, trainee's driving the podium today!",
 		"normal"
 	)
 	mode_changed.emit("PODIUM")
@@ -731,7 +767,7 @@ func start_day2_office_cutscene() -> void:
 	current_day = 2
 	current_night_index = 2
 	calendar_label = get_day_calendar_label(2)
-	shift_minutes = 1192 # 7:52 PM
+	shift_minutes = 1095 # 6:15 PM (15 minutes before Dale's 6:30 PM clock-out)
 	play_cutscene_id("scene_1_4_day2_office_meeting")
 
 
@@ -740,25 +776,25 @@ func start_day2_solo_close() -> void:
 	current_day = 2
 	current_night_index = 2
 	calendar_label = get_day_calendar_label(2)
-	shift_minutes = 1200 # 8:00 PM
+	shift_minutes = 1110 # 6:30 PM
 	_closing_triggered_today = false
 	_alibi_carts_banked_today = 0
 	carts_in_vestibule = get_day_baseline_vestibule_carts(2)
 	_spawn_daytime_stray_carts()
 
 	dale_at_podium = false
-	leave_desk_locked = false
+	leave_desk_locked = not MVP_FLOOR_WALKING_ENABLED
 	tutorial_safe_mode = false
 	day3_opening_pending = false
 	phase_routed_count = 0
-	phase_target_customers = 5
+	phase_target_customers = 7
 
 	campaign_phase = "DAY_2_SOLO_CLOSE"
 	mode = "PODIUM"
 	Sfx.start_shift_audio("light")
 	add_walkie(
 		"MOD",
-		"8:00 PM: Dale's clocked out on his twelve-to-eight. Forty-five minutes left till closing cart sweep, Host. Hold down the stand.",
+		"6:30 PM: Dale's clocked out on his final Store 412 shift. Hold the front podium through evening traffic till 8:45 cart sweep, Host.",
 		"normal"
 	)
 	mode_changed.emit("PODIUM")
@@ -782,11 +818,11 @@ func start_day3_solo(with_opening_bell: bool = true) -> void:
 
 	# Day 3+: Dale is 100% GONE
 	dale_at_podium = false
-	leave_desk_locked = false
+	leave_desk_locked = not MVP_FLOOR_WALKING_ENABLED
 	tutorial_safe_mode = false
 	day3_opening_pending = with_opening_bell
 	phase_routed_count = 0
-	phase_target_customers = 8
+	phase_target_customers = 14
 
 	campaign_phase = "DAY_3_SOLO"
 	mode = "PODIUM"
@@ -1031,8 +1067,33 @@ func add_host_interaction_time(minutes: int) -> void:
 		call_deferred("start_cart_lot_night", -1)
 
 
+func advance_phase_clock_for_customer() -> void:
+	if mode == "CART_LOT":
+		return
+	match campaign_phase:
+		"DAY_1_SHADOW":
+			shift_minutes = mini(835, shift_minutes + 18)
+		"DAY_1_BREAK":
+			shift_minutes = mini(869, shift_minutes + 5)
+		"DAY_1_AFTERNOON":
+			shift_minutes = mini(1105, shift_minutes + 38)
+		"DAY_1_SOLO_CLOSE":
+			shift_minutes = mini(1242, shift_minutes + 21)
+		"DAY_2_RHYTHM":
+			shift_minutes = mini(1090, shift_minutes + 42)
+		"DAY_2_SOLO_CLOSE":
+			shift_minutes = mini(1242, shift_minutes + 18)
+		"DAY_3_SOLO":
+			shift_minutes = mini(1242, shift_minutes + 45)
+			if phase_routed_count == 5:
+				add_walkie("MOD", "1:45 PM check-in: Pickup line's backed up past the waiting chairs, Host. Keep calling clean handoffs from the front stand!", "normal")
+			elif phase_routed_count == 10:
+				add_walkie("COMPUTERS", "Dinner wave's rolling in off Oak Ridge. Hang in there up front, Host, homestretch to nine close!", "normal")
+
+
 func record_route_result(is_correct: bool, customer: Dictionary, radio_override: Dictionary = {}) -> void:
 	phase_routed_count += 1
+	advance_phase_clock_for_customer()
 	clear_podium_walkie_query()
 	if is_correct:
 		routed_correct += 1
@@ -1052,8 +1113,7 @@ func record_route_result(is_correct: bool, customer: Dictionary, radio_override:
 	active_customer = {}
 	_update_crowd_audio()
 
-	# On Day 3 Solo, after 2 routed shoppers, trigger the grounded Management "Cover Store Pickup (Rachel)" call!
-	if campaign_phase == "DAY_3_SOLO" and not _pickup_triggered and phase_routed_count >= 2:
+	if MVP_FLOOR_WALKING_ENABLED and campaign_phase == "DAY_3_SOLO" and not _pickup_triggered and phase_routed_count >= 2:
 		_pickup_triggered = true
 		trigger_pickup_task()
 	state_updated.emit()
@@ -1093,7 +1153,7 @@ func complete_pickup_task() -> void:
 
 
 func start_fetch_mission(customer: Dictionary) -> void:
-	if leave_desk_locked:
+	if not MVP_FLOOR_WALKING_ENABLED or leave_desk_locked:
 		Sfx.play_wrong()
 		return
 	clear_podium_walkie_query()
@@ -1154,6 +1214,8 @@ func add_floor_delay_seconds(sec: float) -> void:
 
 func set_mode(new_mode: String, start_room: String = "store_pickup") -> void:
 	if new_mode == "FLOOR":
+		if not MVP_FLOOR_WALKING_ENABLED:
+			return
 		if leave_desk_locked:
 			Sfx.play_wrong()
 			if dale_at_podium:
@@ -1231,7 +1293,9 @@ func enter_floor_mode(start_room: String = "store_pickup") -> void:
 func return_to_podium() -> void:
 	if mode == "CART_LOT":
 		if campaign_phase in ["DAY_1_SOLO_CLOSE", "DAY_2_SOLO_CLOSE"]:
-			shift_minutes = 1200
+			shift_minutes = 1110
+		elif campaign_phase in ["DAY_1_SHADOW", "DAY_2_RHYTHM"]:
+			shift_minutes = 750
 		else:
 			shift_minutes = 600
 		_closing_triggered_today = false
@@ -1328,15 +1392,20 @@ func get_active_objective_text() -> String:
 
 	match campaign_phase:
 		"DAY_1_SHADOW":
-			return "DAY 1 TRAINING: Shadow Dale at the Front Door Host Podium"
+			return "DAY 1: Shadow Dale at Podium"
 		"DAY_1_BREAK":
-			return "DALE'S 30-MIN BREAK: Greet shoppers & use your Walkie (%d/4)" % mini(4, phase_routed_count)
+			var b_target: int = maxi(4, phase_target_customers)
+			return "DALE'S BREAK (%d/%d)" % [mini(b_target, phase_routed_count), b_target]
+		"DAY_1_AFTERNOON":
+			var a_target: int = maxi(5, phase_target_customers)
+			return "AFTERNOON W/ DALE (%d/%d)" % [mini(a_target, phase_routed_count), a_target]
 		"DAY_1_SOLO_CLOSE":
-			return "8:00 PM SOLO CLOSE: Hold podium till 8:45 PM cart sweep (%d/%d)" % [mini(phase_target_customers, phase_routed_count), phase_target_customers]
+			return "EVENING CLOSE (%d/%d)" % [mini(phase_target_customers, phase_routed_count), phase_target_customers]
 		"DAY_2_RHYTHM":
-			return "DAY 2 WITH DALE: Take point at the door (%d/5)" % mini(5, phase_routed_count)
+			var d2_target: int = maxi(6, phase_target_customers)
+			return "DAY 2 W/ DALE (%d/%d)" % [mini(d2_target, phase_routed_count), d2_target]
 		"DAY_2_SOLO_CLOSE":
-			return "8:00 PM SOLO CLOSE: Finish shift till 8:45 PM cart sweep (%d/%d)" % [mini(phase_target_customers, phase_routed_count), phase_target_customers]
+			return "DAY 2 CLOSE (%d/%d)" % [mini(phase_target_customers, phase_routed_count), phase_target_customers]
 
 	var alibi_suffix: String = "  [ALIBI CART SHIELD]" if pushing_day_cart else ""
 	if pickup_task_active:

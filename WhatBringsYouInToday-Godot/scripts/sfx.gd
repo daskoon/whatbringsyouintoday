@@ -41,6 +41,7 @@ var _current_cutscene_bgm_id: String = ""
 
 # Dedicated outdoor closing Cart-Lot audio decks
 var _lot_wind_player: AudioStreamPlayer
+var _lot_bgm_player: AudioStreamPlayer
 var _cart_single_loop_player: AudioStreamPlayer
 var _cart_stack_loop_player: AudioStreamPlayer
 var _cart_squeak_loop_player: AudioStreamPlayer
@@ -123,6 +124,7 @@ func _setup_players() -> void:
 		_cutscene_amb_players.append(cp)
 
 	_lot_wind_player = _make_lot_loop_player("NightLotWindPlayer")
+	_lot_bgm_player = _make_lot_loop_player("NightLotBgmPlayer")
 	_cart_single_loop_player = _make_lot_loop_player("CartSingleLoopPlayer")
 	_cart_stack_loop_player = _make_lot_loop_player("CartStackLoopPlayer")
 	_cart_squeak_loop_player = _make_lot_loop_player("CartSqueakLoopPlayer")
@@ -176,15 +178,14 @@ func _get_stream(path: String, want_loop: bool = false) -> AudioStream:
 		return _stream_cache[cache_key] as AudioStream
 
 	var res: AudioStream = null
-	if ResourceLoader.exists(clean_path):
+	if FileAccess.file_exists(clean_path) and clean_path.to_lower().ends_with(".wav"):
+		res = _load_raw_wav_file(clean_path)
+	if res == null and ResourceLoader.exists(clean_path):
 		var loaded: Resource = load(clean_path)
 		if loaded is AudioStream:
 			res = (loaded.duplicate() as AudioStream) if want_loop else (loaded as AudioStream)
-	elif FileAccess.file_exists(clean_path):
-		if clean_path.to_lower().ends_with(".wav"):
-			res = _load_raw_wav_file(clean_path)
-		elif clean_path.to_lower().ends_with(".ogg"):
-			res = AudioStreamOggVorbis.load_from_file(ProjectSettings.globalize_path(clean_path))
+	elif res == null and FileAccess.file_exists(clean_path) and clean_path.to_lower().ends_with(".ogg"):
+		res = AudioStreamOggVorbis.load_from_file(ProjectSettings.globalize_path(clean_path))
 
 	if res != null:
 		if want_loop and res is AudioStreamOggVorbis:
@@ -353,6 +354,13 @@ func play_sfx(sfx_id: String, pitch_jitter: float = 0.0, volume_offset_db: float
 # CUTSCENE BGM & AMBIENCE HELPERS
 # ==============================================================================
 
+func play_title_bgm() -> void:
+	stop_shift_audio()
+	stop_cart_lot_audio(false)
+	stop_cutscene_ambience()
+	play_cutscene_bgm("bgm_title_theme")
+
+
 func play_cutscene_bgm(bgm_id: String) -> void:
 	if DisplayServer.get_name() == "headless":
 		_current_cutscene_bgm_id = _normalize_key(bgm_id)
@@ -372,15 +380,15 @@ func play_cutscene_bgm(bgm_id: String) -> void:
 	var stream: AudioStream = _get_stream(str(entry.get("path", "")), true)
 	if stream == null:
 		return
-	var target_db: float = float(entry.get("volume_db", -15.5))
+	var target_db: float = float(entry.get("volume_db", -8.0))
 	_current_cutscene_bgm_id = norm_id
 	_cutscene_bgm_active = true
 	_cutscene_bgm_player.stream = stream
-	_cutscene_bgm_player.volume_db = -34.0
+	_cutscene_bgm_player.volume_db = -18.0
 	_cutscene_bgm_player.pitch_scale = 1.0
 	_cutscene_bgm_player.play()
 	var tw: Tween = create_tween()
-	tw.tween_property(_cutscene_bgm_player, "volume_db", target_db, 0.9)
+	tw.tween_property(_cutscene_bgm_player, "volume_db", target_db, 0.4)
 
 
 func stop_cutscene_bgm() -> void:
@@ -569,13 +577,13 @@ func _play_current_muzak_track(fade_in: bool = false) -> void:
 	var stream: AudioStream = _get_stream(str(entry.get("path", "")), false)
 	if stream == null:
 		return
-	var target_db: float = float(entry.get("volume_db", -16.0))
+	var target_db: float = float(entry.get("volume_db", -8.0))
 	_muzak_player.stream = stream
 	if fade_in:
-		_muzak_player.volume_db = -36.0
+		_muzak_player.volume_db = -22.0
 		_muzak_player.play()
 		var tw: Tween = create_tween()
-		tw.tween_property(_muzak_player, "volume_db", target_db, 1.2)
+		tw.tween_property(_muzak_player, "volume_db", target_db, 0.6)
 	else:
 		_muzak_player.volume_db = target_db
 		_muzak_player.play()
@@ -867,6 +875,16 @@ func start_cart_lot_audio() -> void:
 			if not _lot_wind_player.playing:
 				_lot_wind_player.play()
 
+	var lot_bgm_entry: Dictionary = _resolve_audio_entry("bgm_night_lot", true)
+	if not lot_bgm_entry.is_empty() and _lot_bgm_player != null:
+		var lot_bgm_stream: AudioStream = _get_stream(str(lot_bgm_entry.get("path", "")), true)
+		if lot_bgm_stream != null:
+			_lot_bgm_player.stream = lot_bgm_stream
+			_lot_bgm_player.volume_db = float(lot_bgm_entry.get("volume_db", -9.0))
+			_lot_bgm_player.pitch_scale = 1.0
+			if not _lot_bgm_player.playing:
+				_lot_bgm_player.play()
+
 	_prime_lot_loop_deck(_cart_single_loop_player, "cart_roll_loop_single", "cart_roll_1")
 	_prime_lot_loop_deck(_cart_stack_loop_player, "cart_roll_loop_stack", "cart_roll_2")
 	_prime_lot_loop_deck(_cart_squeak_loop_player, "cart_squeak_10yr_loop", "")
@@ -895,6 +913,7 @@ func stop_cart_lot_audio(resume_indoor: bool = true) -> void:
 	_cart_lot_active = false
 	var lot_players: Array[AudioStreamPlayer] = [
 		_lot_wind_player,
+		_lot_bgm_player,
 		_cart_single_loop_player,
 		_cart_stack_loop_player,
 		_cart_squeak_loop_player,
